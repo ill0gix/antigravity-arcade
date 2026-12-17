@@ -80,7 +80,7 @@ body{text-shadow:0 0 8px rgba(120,220,255,.5),0 0 18px rgba(120,220,255,.22)}
 <div id="wrap"><canvas id="c"></canvas></div>
 <div id="bar"><button class="btn" id="bb"><span data-ic="bomb"></span> Bombs <b id="bc">0</b></button><div id="tw"><div id="tt">Next bomb 1:00</div><div id="tr"><i id="tf"></i></div></div><button class="btn" id="sa">Stop attacks</button></div></div>
 <div id="bn" style="display:none"><span id="bnt"></span> <button class="btn" id="bnc">Cancel</button></div>
-<div id="ov"></div><div id="gmsg" style="display:none;position:fixed;top:8px;left:50%;transform:translateX(-50%);background:#111;color:#5ef;padding:8px 16px;border-radius:20px;border:1px solid #5ef;font-size:14px;z-index:9999;max-width:90vw;text-align:center;box-shadow:0 2px 12px #000a"></div>
+<div id="ov"></div><div id="gmsg" style="display:none;position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:50%;transform:translateX(-50%);background:rgba(8,14,26,.95);color:#5ef;padding:10px 18px;border-radius:20px;border:2px solid #5ef;font-size:15px;font-weight:700;z-index:2147483646;max-width:90vw;text-align:center;box-shadow:0 4px 24px rgba(0,0,0,.78),0 0 18px rgba(80,238,255,.45);pointer-events:none"></div>
 <button class="btn" id="hp">?</button>
 <div id="hl" class="hide"></div>
 <div id="tp" style="display:none"></div>
@@ -288,21 +288,30 @@ let online=false,netHost=false,netRoom=null,netMe=0,netNT=2,netMid=null,netUid=n
 let netHostIdx=0,netGen=0,netCode='',netLeft=new Set(),netLastSnapAt=0,netLastPbs=null,netLastTs=null,netWatchT=null,netToastT=null,netTickC=0,wGen=0;
 let netSaved='',netUchg=0,netDisp='',wProf=null,netCodeHash='';const CKEY='orbwars_ch',DKEY='orbwars_disp',UKEY='orbwars_uchg',UCD=18000000;const NKEY='orbwars_user',isH=o=>online?netHumans.has(o):(o===0&&!spectate);
 const ADMIN_NAMES=new Set(['ultimategamesyt','ultimategamesyt2']);
-let netGH='',netBio='',netVerified=false,netIsAdmin=false,netChatOn=true,homeChecked=false,adminTab='vault',adminQ='',adminProfiles=null,fbList=null,dmUid='',dmName='',dmUn2=null,dmList=[];
+let netGH='',netBio='',netVerified=false,netIsAdmin=false,netChatOn=true,homeChecked=false,adminTab='vault',adminQ='',adminProfiles=null,fbList=null,dmUid='',dmName='',dmVer=false,dmUn2=null,dmList=[],lastAccountP=null,lastAccountBack='home',statsBackKey='home';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nk=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
 const cleanName=s=>(s||'').replace(/[^A-Za-z0-9 _-]/g,'').trim().slice(0,16);
 const PCs=i=>{const p=PAL[i]||PAL[0];return `hsl(${p.h},${p.s}%,${p.l}%)`};
-function netShow(h,p,na){ovPage=p;ov.innerHTML=h;ov.className=na?'noanim':''}
+function netShow(h,p,na){ovPage=p;ov.innerHTML=h;ov.className=na?'noanim':'';if(typeof saveResumeState==='function')saveResumeState()}
 async function netInit(){if(netDB!==null)return !!netDB;netDB=false;try{if(window.AGOrbNet){const r=await AGOrbNet.init();if(r&&r.db){netUid=r.uid;netSid=r.uid+'_'+r.tabId;netDB=r.db}}}catch(e){}if(netDB)watchGlobal();return !!netDB}
 async function hashCodeG(c){const s='owg:'+c;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;return 'x'+h}}
 const GMKEY='orbwars_gmseen';let gmSeen=0,gmUn=null,gmInit=false;try{gmSeen=+localStorage.getItem(GMKEY)||0}catch(e){}
-function watchGlobal(){if(gmUn||!netDB)return;gmInit=false;gmUn=netDB.doc('global/announce').onSnapshot(s=>{if(!s.exists)return;const d=s.data();if(!d.t)return;
- if(!gmInit){gmInit=true;if(d.t>gmSeen){gmSeen=d.t;try{localStorage.setItem(GMKEY,String(gmSeen))}catch(e){}}return}
- if(d.t<=gmSeen)return;gmSeen=d.t;try{localStorage.setItem(GMKEY,String(gmSeen))}catch(e){}showGlobalMsg(d.text,d.by)},()=>{})}
-function showGlobalMsg(text,by){const el=document.getElementById('gmsg');if(!el)return;el.textContent='\ud83d\udce3 '+by+': '+text;el.style.display='block';
+function handleGlobalAnnounce(d,isInitial){
+ if(!d||!d.t||!d.text)return;
+ if(isInitial){
+  if(d.t>gmSeen&&Date.now()-d.t<12000){gmSeen=d.t;try{localStorage.setItem(GMKEY,String(gmSeen))}catch(e){}showGlobalMsg(d.text,d.by)}
+  else if(d.t>gmSeen){gmSeen=d.t;try{localStorage.setItem(GMKEY,String(gmSeen))}catch(e){}}
+  return;
+ }
+ if(d.t<=gmSeen)return;
+ gmSeen=d.t;try{localStorage.setItem(GMKEY,String(gmSeen))}catch(e){}
+ showGlobalMsg(d.text,d.by);
+}
+function watchGlobal(){if(gmUn||!netDB)return;gmInit=false;gmUn=netDB.doc('global/announce').onSnapshot(s=>{const first=!gmInit;gmInit=true;if(!s.exists)return;handleGlobalAnnounce(s.data(),first)},()=>{})}
+function showGlobalMsg(text,by){const el=document.getElementById('gmsg');if(!el)return;el.textContent='\ud83d\udce3 '+(by||'Admin')+': '+text;el.style.display='block';
  if(!muted&&ac()){const t=AC.currentTime;tone(1200,t,.08,'sine',.25);tone(1600,t+.1,.1,'sine',.2)}
- clearTimeout(window._gmT);window._gmT=setTimeout(()=>{el.style.display='none'},6000)}
+ clearTimeout(window._gmT);window._gmT=setTimeout(()=>{el.style.display='none'},6500)}
 function badge(v){return v?'<span title="Verified" style="display:inline-block;width:13px;height:13px;border-radius:50%;background:#2d95ff;vertical-align:middle;margin-right:3px;position:relative;top:-1px"><svg viewBox="0 0 24 24" width="13" height="13" style="display:block"><path fill="#fff" d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z"/></svg></span>':''}
 async function hashCode(c){const s='ow:'+netUid+':'+c;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;return 'x'+h}}
 function startNameHB(){
@@ -420,23 +429,52 @@ async function claimName(name,code){
  startNameHB();
  return '';
 }
-addEventListener('pagehide',()=>{
- // Hand off host cleanly if closing tab during a waiting room or active match
+const RESUME_KEY='ow_resume_v1';
+let _owRestoring=false;
+function saveResumeState(){
+ if(_owRestoring)return;
  try{
-  if(online&&!netOver)netCleanup();
-  else if(ovPage==='wait'&&wHost&&netMid&&wm&&wm.status==='waiting'){
-   const others=wp.filter(p=>p.id!==netSid).sort((a,b)=>(a.t||0)-(b.t||0)||String(a.id).localeCompare(String(b.id)));
-   if(others.length&&netDB){
-    const nx=others[0];
-    netDB.doc('lobbies/'+netMid+'/players/'+netSid).delete().catch(()=>{});
-    netDB.doc('lobbies/'+netMid).update({host:nx.id,hostName:nx.name,hostUser:nx.user||nx.name,hostVerified:!!nx.verified,hostGen:((wm&&wm.hostGen)||0)+1,count:others.length,cols:others.map(p=>p.color),t:Date.now()}).catch(()=>{});
-   }
+  const st={t:Date.now(),ovPage,running,online,paused,spectate,tutorial,dname,EN,pc,netCol,
+   statsTab,statsBackKey,adminTab,adminQ,cName,cMax,cPrivate,cCode,joinCodeDraft,
+   dmUid,dmName,dmVer,lastAccountP,lastAccountBack};
+  if(online&&!netOver&&netMid){
+   st.kind='online';
+   st.mid=netMid;st.host=netHost;st.code=netCode;st.gen=netGen;st.me=netMe;st.hostIdx=netHostIdx;
+   st.elim=netElim;st.left=[...netLeft];
+   st.info={order:netOrder,uids:netUids,cols:netCols,names:netNames,verified:netVerifieds,code:netCode,hostGen:netGen};
+   st.cells=cells.map(c=>({o:c.o,n:c.n,q:c.q||[]}));
+   st.clock=clock;st.bombT=bombT;
+   st.netPB=netPB;st.pb=pb;st.ts=TS;st.pk=netPk;
+  }else if(ovPage==='wait'&&netMid&&wm&&wm.status==='waiting'){
+   st.kind='wait';
+   st.mid=netMid;st.host=wHost;st.code=wm.code||'';st.gen=wm.hostGen||wGen||0;
+   st.wm=wm;st.wProf=wProf;
+  }else if(running&&!online){
+   st.kind=spectate?'spectate':(tutorial?'tutorial':'offline');
+   if(st.kind==='offline')save();
+   if(st.kind==='tutorial'){st.tutStep=tutStep;st.tutAI=tutAI}
+  }else{
+   st.kind='page';
   }
+  sessionStorage.setItem(RESUME_KEY,JSON.stringify(st));
  }catch(_){}
- // Release ONLY active session lock so another device/reload can resume cleanly — NEVER delete the account!
- if(netName&&netDB){try{netDB.doc('names/'+nk(netName)).update({sid:'',t:0})}catch(e){}}
- if(netName&&netDB)saveProf();
-});
+}
+function clearResumeMatch(){
+ try{
+  const raw=sessionStorage.getItem(RESUME_KEY);
+  if(!raw)return;
+  const st=JSON.parse(raw);
+  if(st&&(st.kind==='online'||st.kind==='wait'))sessionStorage.removeItem(RESUME_KEY);
+ }catch(_){}
+}
+function onPageExit(){
+ // Never leave matches or waiting rooms on refresh! Save full state to sessionStorage so reload resumes seamlessly.
+ try{save()}catch(_){}
+ try{saveResumeState()}catch(_){}
+ if(netName&&netDB){try{saveProf()}catch(_){}}
+}
+addEventListener('pagehide',onPageExit);
+addEventListener('beforeunload',onPageExit);
 function stopLobby(){lobUn.forEach(f=>{try{f()}catch(e){}});lobUn=[];if(wHB){clearInterval(wHB);wHB=null}}
 function cdLeft(){return Math.max(0,netUchg+UCD-Date.now())}
 function cdTxt(){const m=Math.ceil(cdLeft()/60000),h=Math.floor(m/60),r=m%60;return h?h+' h '+r+' min':r+' min'}
@@ -501,10 +539,11 @@ function saveProf(){
   t:Date.now()
  }).catch(()=>{});
 }
-function showDisp(err){netShow(`<h1 style="font-size:34px">DISPLAY NAME</h1><div class="how">This is the big name other players see. You can change it any time, and it does not have to be unique.</div><div style="text-align:center;font-size:20px;font-weight:700;color:#5ef;margin-bottom:6px">${badge(netVerified)}${esc(netDisp||netName)}</div><input type="text" id="dn" maxlength="20" placeholder="Display name" value="${esc(netDisp||netName)}"><div class="how">Bio, shown on your account page</div><textarea id="bioI" maxlength="400" rows="4" style="width:min(300px,80vw);background:#111;color:#fff;border:1px solid #444;border-radius:8px;padding:8px;font-family:inherit">${esc(netBio||'')}</textarea><div class="how" id="bioC" style="color:#889"></div><div class="how" style="color:#f88">${esc(err||'')}</div><button class="m" style="border-color:#6f6" id="ds">Save</button><button class="m" style="border-color:#888" id="db2">Back</button>`,'lobby');
+function showDisp(err){netShow(`<h1 style="font-size:34px">DISPLAY NAME</h1><div class="how">This is the big name other players see. You can change it any time, and it does not have to be unique.</div><div style="text-align:center;font-size:20px;font-weight:700;color:#5ef;margin-bottom:6px">${badge(netVerified)}${esc(netDisp||netName)}</div><input type="text" id="dn" maxlength="20" placeholder="Display name" value="${esc(netDisp||netName)}"><div class="how">Bio, shown on your account page</div><textarea id="bioI" maxlength="400" rows="4" style="width:min(300px,80vw);background:#111;color:#fff;border:1px solid #444;border-radius:8px;padding:8px;font-family:inherit">${esc(netBio||'')}</textarea><div class="how" id="bioC" style="color:#889"></div><div class="how" style="color:#f88">${esc(err||'')}</div><button class="m" style="border-color:#6f6" id="ds">Save</button><button class="m" style="border-color:#888" id="db2">Back</button>`,'disp');
  const bioEl=document.getElementById('bioI'),bioCount=()=>{document.getElementById('bioC').textContent=bioEl.value.length+' / 400 characters ('+(400-bioEl.value.length)+' left)'};bioCount();bioEl.oninput=bioCount;
  document.getElementById('db2').onclick=()=>showOnline();document.getElementById('ds').onclick=()=>{const sn=safeName(document.getElementById('dn').value,20);if(sn.err){showDisp(sn.err);return}const bv=(bioEl.value||'').trim();if(bv.length>400){showDisp('Keep your bio under 400 characters.');return}if(bv&&isBad(bv)){showDisp('That bio isn\u2019t allowed.');return}netDisp=sn.name;netBio=bv;try{localStorage.setItem(DKEY,netDisp)}catch(e){}saveProf();showOnline()}}
-function showAccount(p,back){
+function showAccount(p,back,backKey){
+ lastAccountP=p;lastAccountBack=backKey||lastAccountBack||'home';
  const col=p.color!=null?PCs(p.color):null;
  const st=(p.uid===netUid)?calcAccountStats():(p.stats||null);
  const stHtml=st?`<div class="lb" style="max-width:340px;margin:6px auto 10px">
@@ -538,7 +577,7 @@ function renderVault(forAdmin){const q=adminQ.toLowerCase();const list=(adminPro
  const aq=document.getElementById('aq');aq.oninput=()=>{adminQ=aq.value;renderVault(forAdmin)};aq.focus();aq.selectionStart=aq.selectionEnd=aq.value.length;
  if(forAdmin)ov.querySelectorAll('[data-at]').forEach(b=>b.onclick=()=>{adminTab=b.dataset.at;showAdmin()});
  document.getElementById('ab2').onclick=menu;
- ov.querySelectorAll('[data-open]').forEach(el=>el.onclick=()=>{const p=adminProfiles.find(x=>x.uid===el.dataset.open);if(p)showAccount({name:p.disp||p.user,user:p.user,bio:p.bio,verified:p.verified,isAdmin:p.isAdmin,uid:p.uid,stats:p.stats},()=>renderVault(forAdmin))});
+ ov.querySelectorAll('[data-open]').forEach(el=>el.onclick=()=>{const p=adminProfiles.find(x=>x.uid===el.dataset.open);if(p)showAccount({name:p.disp||p.user,user:p.user,bio:p.bio,verified:p.verified,isAdmin:p.isAdmin,uid:p.uid,stats:p.stats},()=>renderVault(forAdmin),forAdmin?'admin':'vault')});
  if(forAdmin)wireVaultBtns(forAdmin)}
 function wireVaultBtns(){
  ov.querySelectorAll('[data-v]').forEach(b=>b.onclick=async()=>{const uid=b.dataset.v,p=adminProfiles.find(x=>x.uid===uid);if(!p)return;await netDB.doc('profiles/'+uid).update({verified:!p.verified}).catch(()=>{});await loadVault(true);renderVault(true)});
@@ -549,7 +588,8 @@ function renderAdminFeedback(){const rows=(fbList||[]).slice(0,80).map(f=>`<div 
  adminHead(`<div class="lb">${rows||'<div class="how">No feedback yet.</div>'}</div>`)}
 function renderAdminAnnounce(){adminHead(`<div class="how">Send a short message that pops up at the top of everyone\u2019s screen with a beep.</div><input type="text" id="gmI" maxlength="120" placeholder="Announcement"><div class="how" style="color:#f88" id="gmE"></div><button class="m" style="border-color:#6f6" id="gmS">Send</button>`);
  document.getElementById('gmS').onclick=async()=>{const v=(document.getElementById('gmI').value||'').trim();const ge=document.getElementById('gmE');if(!v){ge.textContent='Type a message.';return}if(v.length>120){ge.textContent='Keep it under 120 characters.';return}if(isBad(v)){ge.textContent='That message isn\u2019t allowed.';return}
-  try{await netDB.doc('global/announce').set({text:v,by:netDisp||netName,t:Date.now()})}catch(e){ge.textContent='Could not send. Try again.';return}
+  const payload={text:v,by:netDisp||netName||'Admin',t:Math.max(Date.now(),gmSeen+1)};
+  try{await netDB.doc('global/announce').set(payload);if(netRoom)netRoom.emit('gmsg',payload).catch(()=>{})}catch(e){ge.textContent='Could not send. Try again.';return}
   ge.style.color='#6f6';ge.textContent='Sent!'}}
 function showFeedback(){netShow(`<h1 style="font-size:30px">FEEDBACK</h1><div class="how">Tell us what you think, up to 500 characters.</div><textarea id="fbT" maxlength="500" rows="6" style="width:min(340px,86vw);background:#111;color:#fff;border:1px solid #444;border-radius:8px;padding:8px;font-family:inherit"></textarea><div class="how" id="fbE" style="color:#f88"></div><button class="m" style="border-color:#6f6" id="fbS">Send</button><button class="m" style="border-color:#888" id="fbB">Back</button>`,'feedback');
  document.getElementById('fbB').onclick=menu;
@@ -559,7 +599,7 @@ function showFeedback(){netShow(`<h1 style="font-size:30px">FEEDBACK</h1><div cl
   try{await netDB.collection('feedback').doc().set({uid:netUid||'anon',name:netDisp||netName||'Player',user:netName||'',verified:netVerified,text:v,t:Date.now()})}catch(e){fe.textContent='Could not send. Try again.';return}
   fe.style.color='#6f6';fe.textContent='Thanks for the feedback!';document.getElementById('fbT').value=''}}
 function dmConvId(a,b){return [a,b].sort().join('_')}
-function openDM(uid,name,verified){if(!uid)return;dmUid=uid;dmName=name;dmList=[];ovPage='dm';
+function openDM(uid,name,verified){if(!uid)return;dmUid=uid;dmName=name;dmVer=!!verified;dmList=[];ovPage='dm';
  netShow(`<h1 style="font-size:28px">${badge(verified)}${esc(name)}</h1><div class="lb" id="dmMsgs" style="max-height:300px;overflow-y:auto"></div><input type="text" id="dmI" maxlength="300" placeholder="Message"><div class="how" id="dmE" style="color:#f88"></div><button class="m" style="border-color:#6f6" id="dmS">Send</button><button class="m" style="border-color:#888" id="dmB">Back</button>`,'dm');
  document.getElementById('dmB').onclick=()=>{if(dmUn2){dmUn2();dmUn2=null}menu()};
  document.getElementById('dmS').onclick=sendDM;
@@ -574,7 +614,7 @@ async function sendDM(){const v=(document.getElementById('dmI').value||'').trim(
  try{await netDB.collection('dms/'+cid+'/msgs').doc().set({from:netUid,text:v,t:Date.now()})}catch(e){de.textContent='Could not send. Try again.'}}
 function showProf(){const p=wProf,c=PCs(p.color|0);netShow(`<div style="width:14px;height:14px;border-radius:50%;background:${c};box-shadow:0 0 12px ${c}"></div><div style="font-size:42px;font-weight:700;line-height:1.1;margin-top:10px;word-break:break-word;max-width:90vw;text-align:center">${badge(p.verified)}${esc(p.name)}</div><div class="how" style="font-size:14px;color:#889;margin:4px 0 8px">@${esc(p.user||p.name)}${p.id===wm.host?' - host':''}${p.id===netSid?' - you':''}</div>${p.uid&&p.uid!==netUid?`<button class="m" style="border-color:#5ef" id="pmsg2">Message</button>`:''}<button class="m" style="border-color:#888" id="pb2">Back</button>`,'wait',true);const pm2=document.getElementById('pmsg2');if(pm2)pm2.onclick=()=>openDM(p.uid,p.name,p.verified);document.getElementById('pb2').onclick=()=>{wProf=null;renderWait()}}
 let cPrivate=false,cCode='',joinCodeDraft='';
-async function showOnline(msg){running=false;stopLobby();
+async function showOnline(msg){running=false;stopLobby();ovPage='lobby';
  if(!await netInit()){netShow(`<h1 style="font-size:34px">ONLINE</h1><div class="how">Online connection unavailable right now.</div><button class="m" style="border-color:#888" id="ob">Back</button>`,'lobby');document.getElementById('ob').onclick=menu;return}
  if(!netName){await loadProf();let s=netSaved;if(!s){showName('');return}const r=await claimName(s,netCodeHash?'__kept__':'');if(r&&!netCodeHash){showName(r);return}if(r&&r.includes('another device')){showName(r);return}if(!netName){netName=s;if(!netDisp)netDisp=s}}
  renderLobby(msg);
@@ -582,7 +622,7 @@ async function showOnline(msg){running=false;stopLobby();
  // Auto-join if ?room=CODE was passed in URL
  try{const sp=new URLSearchParams(window.location.search),rm=AGOrbNet.cleanCode(sp.get('room')||'');if(rm&&!window._owAutoJoined){window._owAutoJoined=true;joinByCode(rm)}}catch(_){}}
 let unDraft=null,ucDraft='';
-function showName(err){if(unDraft===null)unDraft=netName;netShow(`<h1 style="font-size:34px">USERNAME</h1><div class="how">Pick a unique username and secret 1–8 digit account code. Once signed in, no other device can sign into this account.</div><input type="text" id="un" maxlength="20" placeholder="Username" value="${esc(unDraft)}"><div class="how" style="font-size:12px;color:#889;margin-top:4px">Account code (1–8 digits)</div><input type="password" inputmode="numeric" id="uc" maxlength="8" autocomplete="off" placeholder="Secret code" value="${esc(ucDraft)}"><div class="how" id="ucv" style="font-family:monospace;color:#5ef"></div><div class="how" style="color:#f88">${esc(err||'')}</div><button class="m" style="border-color:#6f6" id="us">Continue</button><button class="m" style="border-color:#888" id="ub">Back</button>`,'lobby');
+function showName(err){if(unDraft===null)unDraft=netName;netShow(`<h1 style="font-size:34px">USERNAME</h1><div class="how">Pick a unique username and secret 1–8 digit account code. Once signed in, no other device can sign into this account.</div><input type="text" id="un" maxlength="20" placeholder="Username" value="${esc(unDraft)}"><div class="how" style="font-size:12px;color:#889;margin-top:4px">Account code (1–8 digits)</div><input type="password" inputmode="numeric" id="uc" maxlength="8" autocomplete="off" placeholder="Secret code" value="${esc(ucDraft)}"><div class="how" id="ucv" style="font-family:monospace;color:#5ef"></div><div class="how" style="color:#f88">${esc(err||'')}</div><button class="m" style="border-color:#6f6" id="us">Continue</button><button class="m" style="border-color:#888" id="ub">Back</button>`,'name');
  const un=document.getElementById('un'),uc=document.getElementById('uc'),ucv=document.getElementById('ucv'),showCode=()=>{ucv.textContent=uc.value?'Code: '+uc.value.padEnd(8,'_').split('').join(' '):''};
  un.oninput=()=>{unDraft=un.value};uc.oninput=()=>{uc.value=uc.value.replace(/[^0-9]/g,'');ucDraft=uc.value;showCode()};showCode();
  document.getElementById('ub').onclick=()=>{unDraft=null;ucDraft='';menu()};
@@ -597,7 +637,7 @@ function renderLobby(msg){const rows=lobList.map(m=>{const full=(m.count||1)>=m.
  jc.onkeydown=e=>{if(e.key==='Enter')document.getElementById('jcodeB').click()};
  document.getElementById('jcodeB').onclick=()=>joinByCode(jc.value);
  ov.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>joinMatch(lobList.find(m=>m.id===b.dataset.j)));
- document.getElementById('oacc').onclick=()=>showAccount({name:netDisp||netName,user:netName,bio:netBio,verified:netVerified,isAdmin:netIsAdmin,uid:netUid},()=>showOnline());
+ document.getElementById('oacc').onclick=()=>showAccount({name:netDisp||netName,user:netName,bio:netBio,verified:netVerified,isAdmin:netIsAdmin,uid:netUid},()=>showOnline(),'lobby');
  document.getElementById('ochat').onclick=()=>{netChatOn=netChatOn===false?true:false;saveProf();renderLobby(msg)};
  document.getElementById('oc').onclick=()=>{stopLobby();showName('')};document.getElementById('od').onclick=()=>{stopLobby();showDisp('')};document.getElementById('ocr').onclick=()=>{stopLobby();cCode=AGOrbNet.genCode(4);showCreate('')};document.getElementById('ob').onclick=()=>{stopLobby();menu()}}
 async function joinByCode(raw){const code=AGOrbNet.cleanCode(raw);if(!code){renderLobby('Enter a room code first.');return}
@@ -675,6 +715,7 @@ function showWaiting(mid,host){wProf=null;stopLobby();netMid=mid;wHost=host;wm=n
   const oldH=wm.host,oldG=wm.hostGen||0;
   setTimeout(()=>{
    if(ovPage!=='wait'||wHost||!wm||wm.status!=='waiting'||wm.host!==oldH)return;
+   if(Date.now()-(wm.t||0)<3500)return;
    const others=wp.filter(p=>p.id!==oldH).sort((a,b)=>(a.t||0)-(b.t||0)||String(a.id).localeCompare(String(b.id)));
    if(!others.length)return;
    const nx=others[0],ng=oldG+1;
@@ -688,7 +729,7 @@ function showWaiting(mid,host){wProf=null;stopLobby();netMid=mid;wHost=host;wm=n
     wGen=ng;
     if(wm.code)AGOrbNet.reconnectToHost(mid,wm.code,ng);
    }
-  },450);
+  },4500);
  }));
  if(host)startWaitHB()}
 async function hostSync(){if(wBusy||!wm||wm.status!=='waiting')return;const L=plist(),a=L.map(p=>p.color).sort().join(),b=(wm.cols||[]).slice().sort().join();if(L.length===wm.count&&a===b)return;wBusy=true;try{await netDB.doc('lobbies/'+netMid).update({count:L.length,cols:L.map(p=>p.color),t:Date.now()})}catch(e){}wBusy=false}
@@ -712,7 +753,7 @@ function renderWait(){if(ovPage!=='wait'||!wm)return;if(wProf){showProf();return
  const cpL=document.getElementById('cpLink');if(cpL)cpL.onclick=()=>copyMatchText(roomUrl,cpL,'Copy Link');
  ov.querySelectorAll('[data-ci]').forEach(b=>b.onclick=()=>{const c=+b.dataset.ci;if(taken.includes(c))return;netCol=c;netDB.doc('lobbies/'+netMid+'/players/'+netSid).update({color:c}).catch(()=>{})});
  ov.querySelectorAll('[data-p]').forEach(r=>r.onclick=()=>{wProf=plist().find(p=>p.id===r.dataset.p)||null;renderWait()});const st=document.getElementById('st');if(st)st.onclick=hostStart;document.getElementById('lv').onclick=leaveWait}
-async function leaveWait(){const mid=netMid,host=wHost,curWm=wm,curWp=wp.slice();stopLobby();try{
+async function leaveWait(){clearResumeMatch();const mid=netMid,host=wHost,curWm=wm,curWp=wp.slice();stopLobby();try{
  if(host){
   const others=curWp.filter(p=>p.id!==netSid).sort((a,b)=>(a.t||0)-(b.t||0)||String(a.id).localeCompare(String(b.id)));
   if(others.length){
@@ -784,28 +825,42 @@ function handleHostMigrate(d){
   netToast('Host left — '+(netNames[d.newHost]||'another player')+' is now the host!');
  }
 }
-async function startOnline(host,info){stopLobby();const n=info.order.length,me=host?0:info.order.indexOf(netSid);if(me<0){showOnline('The match started without you.');return}
+async function startOnline(host,info,resumeData){stopLobby();const n=info.order.length,me=resumeData&&Number.isInteger(resumeData.me)?resumeData.me:(host?0:info.order.indexOf(netSid));if(me<0){showOnline('The match started without you.');return}
  netCode=info.code||(wm&&wm.code)||'';
  try{netRoom=await AGOrbNet.joinLiveRoom(netMid,netCode)}catch(e){netRoom=null}
  if(!netRoom){netShow(`<h1 style="font-size:34px">ONLINE</h1><div class="how">The live connection isn’t available, so the match can’t run.</div><button class="m" style="border-color:#888" id="ob">Back</button>`,'lobby');document.getElementById('ob').onclick=menu;return}
- online=true;netHost=host;netMe=me;netNT=n;netHostIdx=0;netGen=info.hostGen||(wm&&wm.hostGen)||0;netLeft=new Set();netLastSnapAt=Date.now();netLastPbs=null;netLastTs=null;netTickC=0;
- netOrder=info.order;netCols=info.cols;netNames=info.names;netVerifieds=info.verified||[];netUids=info.uids||[];netHumans=new Set([...Array(n).keys()]);netElim=false;netOver=false;netGot=host;netIds=new Set();netRec=false;netPk=[0,0];
+ online=true;netHost=host;netMe=me;netNT=n;netHostIdx=resumeData&&Number.isInteger(resumeData.hostIdx)?resumeData.hostIdx:(host?me:0);netGen=resumeData&&Number.isInteger(resumeData.gen)?resumeData.gen:(info.hostGen||(wm&&wm.hostGen)||0);netLeft=new Set((resumeData&&Array.isArray(resumeData.left))?resumeData.left:[]);netLeft.delete(me);netLastSnapAt=Date.now();netLastPbs=null;netLastTs=null;netTickC=0;
+ netOrder=info.order;netCols=info.cols;netNames=info.names;netVerifieds=info.verified||[];netUids=info.uids||[];netHumans=new Set([...Array(n).keys()]);netElim=!!(resumeData&&resumeData.elim);netOver=false;netGot=host||!!resumeData;netIds=new Set();netRec=false;netPk=(resumeData&&Array.isArray(resumeData.pk))?resumeData.pk:[0,0];
  for(let L=0;L<n;L++)tcol[L]=info.cols[(L+me)%n];pc=info.cols[me];
  spectate=false;tutorial=false;hideTut();focus=-1;spd=1;NT=n;spUI();setup('Normal');netPB=Array.from({length:n},()=>[]);pb=netPB[0];netBF=new Set();netMax=0;paused=false;document.getElementById('ps').textContent='Pause';running=true;
+ if(resumeData){
+  if(Array.isArray(resumeData.cells)&&resumeData.cells.length===100){
+   cells=resumeData.cells.map(c=>({o:c.o,n:c.n,q:Array.isArray(c.q)?c.q:[]}));
+  }
+  if(typeof resumeData.clock==='number')clock=resumeData.clock;
+  if(typeof resumeData.bombT==='number')bombT=resumeData.bombT;
+  if(Array.isArray(resumeData.netPB)&&resumeData.netPB.length===n){netPB=resumeData.netPB;pb=netPB[0]||[]}
+  else if(Array.isArray(resumeData.pb)){pb=resumeData.pb}
+  if(Array.isArray(resumeData.ts))TS=resumeData.ts;
+ }
  netUns=[
   netRoom.on('cmd',m=>{if(netHost)onCmd(m)}),
   netRoom.on('snap',m=>{if(!netHost&&m.data)netApply(m.data)}),
   netRoom.on('over',m=>{if(m.data)netOverMsg(m.data)}),
   netRoom.on('migrate',m=>{if(m.data)handleHostMigrate(m.data)}),
   netRoom.on('pleft',m=>{if(m.data&&Number.isInteger(m.data.who)){netLeft.add(m.data.who);if(netHost){const L=toL(m.data.who);if(L>=0)cells.forEach(c=>{if(c.o===L)c.q=[]})}}}),
-  AGOrbNet.onHostDrop(()=>{if(online&&!netHost&&!netOver&&running)setTimeout(()=>{if(online&&!netHost&&!netOver&&running&&Date.now()-netLastSnapAt>900)triggerFailoverHost()},500)})
+  netRoom.on('rejoin',m=>{if(m.data&&Number.isInteger(m.data.who))netLeft.delete(m.data.who)}),
+  netRoom.on('gmsg',m=>{if(m.data)handleGlobalAnnounce(m.data,false)}),
+  AGOrbNet.onHostDrop(()=>{if(online&&!netHost&&!netOver&&running)setTimeout(()=>{if(online&&!netHost&&!netOver&&running&&Date.now()-netLastSnapAt>2500)triggerFailoverHost()},2600)})
  ];
  if(netWatchT)clearInterval(netWatchT);
- netWatchT=setInterval(()=>{if(online&&!netHost&&!netOver&&running&&netGot&&Date.now()-netLastSnapAt>3500)triggerFailoverHost()},1000);
- if(host)ov.className='hide';else netShow('<h1 style="font-size:34px">STARTING</h1><div class="how">Waiting for the host…</div>','wait')}
+ netWatchT=setInterval(()=>{if(online&&!netHost&&!netOver&&running&&netGot&&Date.now()-netLastSnapAt>4500)triggerFailoverHost()},1000);
+ if(host||resumeData){ov.className='hide';ovPage='';if(host&&resumeData)hostTick(200);else if(!host&&resumeData)netRoom.emit('rejoin',{who:me}).catch(()=>{})}
+ else netShow('<h1 style="font-size:34px">STARTING</h1><div class="how">Waiting for the host…</div>','wait');
+ saveResumeState()}
 function netCmd(o){if(netRoom&&online)netRoom.emit('cmd',{...o,sid:netSid}).catch(()=>{})}
 function doSend(s,i){if(online&&!netHost)netCmd({c:'send',s,i});else send(s,i,cells[s].n)}
-function onCmd(m){const d=m.data||{},g=netOrder.indexOf(d.sid);if(g<0||!d.c||netUids[g]!==m.by)return;const t=toL(g),ok=i=>Number.isInteger(i)&&i>=0&&i<100;
+function onCmd(m){const d=m.data||{},g=netOrder.indexOf(d.sid);if(g<0||!d.c||netUids[g]!==m.by)return;if(netLeft.has(g))netLeft.delete(g);const t=toL(g),ok=i=>Number.isInteger(i)&&i>=0&&i<100;
  if(d.c==='send'&&ok(d.s)&&ok(d.i)&&cells[d.s].o===t&&d.s!==d.i)send(d.s,d.i,0);
  else if(d.c==='stop'&&ok(d.s)&&cells[d.s].o===t)cells[d.s].q=[];
  else if(d.c==='all'&&ok(d.i)){for(let s=0;s<100;s++)if(cells[s].o===t&&s!==d.i)send(s,d.i,0)}
@@ -845,10 +900,10 @@ function netHud(){let mine=0,orbs=0;const al=new Set();cells.forEach(c=>{if(c.o=
 function showElim(){netShow(`<h1 style="font-size:34px">ELIMINATED</h1><div class="how">You have no cells left. You can keep watching the match.</div><button class="m" style="border-color:#5ef" id="ew">Keep watching</button><button class="m" style="border-color:#888" id="el">Leave match</button>`,'elim');document.getElementById('ew').onclick=()=>{ov.className='hide'};document.getElementById('el').onclick=()=>{recordOnline(false,null);menu()}}
 function netEndCheck(mine){if(netOver)return;const al=new Set();cells.forEach(c=>{if(c.o>=0)al.add(c.o)});if(mine===0&&!netElim&&al.size>1){netElim=true;showElim()}if(al.size<=1)netFinish(al.size?[...al][0]:-1)}
 function netFinish(wLocal){const w=wLocal>=0?toG(wLocal):-1,ts=packGlobalTS();if(netRoom)netRoom.emit('over',{w,ts}).catch(()=>{});netOverMsg({w,ts})}
-function netOverMsg(d){if(netOver)return;netOver=true;const w=d.w,n=netNT,L=w>=0?(w-netMe+n)%n:-1;let t,msg;
+function netOverMsg(d){if(netOver)return;netOver=true;clearResumeMatch();const w=d.w,n=netNT,L=w>=0?(w-netMe+n)%n:-1;let t,msg;
  if(L===0){t='VICTORY';msg='You conquered every other player.'}else if(w>=0){t='DEFEAT';msg=(netNames[w]?badge(netVerifieds[w])+esc(netNames[w]):'Another player')+' ('+cname(L)+') won the match.'}else{t='MATCH OVER';msg='No teams remain on the grid.'}
  netShow(`<h1 style="font-size:34px">${t}</h1><div class="how" style="font-size:16px">${msg} Time: ${fmtLong(clock)}</div><button class="m" style="border-color:#888" id="om">Main menu</button>`,'netend');document.getElementById('om').onclick=menu;running=false;if(w>=0)recordOnline(L===0,d.ts)}
-function netCleanup(){const host=netHost,mid=netMid,r=netRoom,myIdx=netMe;
+function netCleanup(){clearResumeMatch();const host=netHost,mid=netMid,r=netRoom,myIdx=netMe;
  if(netWatchT){clearInterval(netWatchT);netWatchT=null}
  if(netToastT){clearTimeout(netToastT);netToastT=null}
  netUns.forEach(f=>{try{f()}catch(e){}});netUns=[];
@@ -894,7 +949,7 @@ function recordOnline(win,ts){if(netRec)return;netRec=true;try{const a=(ts&&ts[n
  const pk=netHost?[TS[0].pkc||0,TS[0].pko||0]:netPk;
  const e={t:Date.now(),on:true,mode:'Online',en:netNT-1,win:!!win,time:Math.round(clock),pts:Math.round(cn*10+on+a[0]*.5+a[3]*25),cells:cn,orbs:on,peakCells:Math.max(pk[0],cn),peakOrbs:Math.max(pk[1],on),dmg:a[0],taken:a[1],gain:a[2],kills:a[3],lost:a[4],claims:a[5],sent:a[6],bombs:0,bdmg:0};
  const s=atLoad();s.h.push(e);if(s.h.length>2000)s.h.shift();atRebuild(s);const j=JSON.stringify(s);localStorage.setItem(ATK,j);if(window.AGOrbNet)AGOrbNet.setKV(ATK,j);saveProf()}catch(x){}}
-function showStats(na,back){ovPage='stats';if(back)statsBack=back;if(!statsBack)statsBack=showHome;
+function showStats(na,back){ovPage='stats';if(back){statsBack=back;statsBackKey=(back===offMenu)?'menu':'home'}if(!statsBack)statsBack=showHome;
  const a=atLoad(),isOn=statsTab==='on',list=a.h.filter(e=>!!e.on===isOn),g=agg(list),t=g.tot,b=g.best,
  R=(k,v)=>`<div class="lr"><span class="nm">${k}</span><b>${v}</b></div>`,
  RD=(e,k,v)=>`<div class="lr"><span class="nm">${k}</span><b>${v}</b><button class="btn xb" data-d="${e.t}" title="Delete this game">${IC.x}</button></div>`,
@@ -913,7 +968,7 @@ ${isOn?'':`<div class="how">Wins by mode</div><div class="lb">${['Easy','Normal'
  ov.className=na?'noanim':'';let sure=false;
  ov.querySelectorAll('[data-tab]').forEach(btn=>btn.onclick=()=>{statsTab=btn.dataset.tab;showStats(true)});
  ov.querySelectorAll('[data-d]').forEach(btn=>{let arm=false;btn.onclick=()=>{if(!arm){arm=true;btn.classList.add('on');return}const a2=atLoad();a2.h=a2.h.filter(x=>String(x.t)!==btn.dataset.d);try{localStorage.setItem(ATK,JSON.stringify(a2))}catch(e){}const y=ov.scrollTop;showStats(true);ov.scrollTop=y}});
- const z=document.getElementById('stz');z.onclick=()=>{if(!sure){sure=true;z.firstChild.textContent='Tap again to erase everything';return}try{localStorage.removeItem(ATK);if(window.AGOrbNet)AGOrbNet.setKV(ATK,null);saveProf()}catch(e){}showStats(true)};document.getElementById('stx').onclick=statsBack}
+ const z=document.getElementById('stz');z.onclick=()=>{if(!sure){sure=true;z.firstChild.textContent='Tap again to erase everything';return}try{localStorage.removeItem(ATK);if(window.AGOrbNet)AGOrbNet.setKV(ATK,null);saveProf()}catch(e){}showStats(true)};document.getElementById('stx').onclick=statsBack;saveResumeState()}
 const SAFE_W='happy swift silly jolly lucky sunny fluffy mighty gentle kind smart cool funny sparkly bouncy tiny quick calm bright shiny sweet cozy merry bold super magic cosmic golden silver rainy snowy windy jumpy zippy zesty peppy plucky proud cheery cuddly dandy dreamy eager fancy fuzzy giddy glad grand great jazzy keen lively lovely loyal nifty noble perky playful polite pretty quiet rapid royal smiley snappy steady swell tidy twinkly witty wise young zany bubbly breezy clever candy minty misty lunar solar stellar atomic turbo mega ultra hyper epic noisy gleaming glowing humble sleepy cheerful friendly radiant dazzling red blue green pink purple orange yellow teal gold violet indigo coral lilac peach mint lemon lime ruby amber azure navy rosy sandy panda tiger lion bear fox wolf owl hawk eagle dolphin whale turtle bunny rabbit puppy kitten frog koala monkey giraffe horse pony penguin seal otter beaver deer moose sloth llama alpaca hedgehog squirrel mouse bee ladybug dragon unicorn robot rocket falcon parrot robin sparrow swan lamb goat cow pig chick chicken hen rooster ant spider snail crab lobster octopus starfish jellyfish badger bison camel yak lynx cheetah leopard panther jaguar puma gecko iguana newt toad pelican flamingo toucan raven finch wren lark dove gull kiwi gorilla hippo rhino elephant walrus narwhal manatee platypus kangaroo wombat star moon sun cloud rain snow wind storm river lake ocean wave island mountain forest meadow garden flower rose daisy tulip lotus maple oak pine acorn berry apple banana cherry melon pear plum mango cookie cupcake muffin waffle pancake pizza taco noodle pretzel popcorn jelly honey sugar cocoa cake pie toast bagel donut ship boat sail kite balloon bubble crayon pencil marble puzzle castle tower bridge comet planet galaxy meteor rainbow sparkle glitter ribbon bell drum flute piano guitar violin whistle lantern anchor treasure pirate wizard fairy ninja hero captain scout ranger sailor chef artist dancer racer pilot'.split(' '),SAFE=new Set(SAFE_W);
 const EXTRA='ultimate games game gamer gamers gaming play player players plays playing pro legend legendary champ champion boss king queen prince princess master ace official real true best top first the and of my our your one two three four five six seven eight nine ten zero hundred thousand million yt tv hd xd gg og ok me we no go us yo bruh bro bros dude fam yeah yay wow woah lit vibe vibes chill chilly rad sus lol yolo swag legit flex drip yeet slay sigma skibidi rizz pog poggers crazy wild extreme insane supreme maximum max mini micro nano giga alpha omega delta prime elite lord chief fast fastest flash shadow dark light electric magical mystic secret hidden big huge giant small tall new fresh cold icy frozen sour crispy crunchy salty yummy tasty delicious neon pastel black white gray grey brown pink circle square triangle heart diamond emerald pearl crystal gem pasta burger fries nugget nuggets chips sandwich cereal cheese bacon egg eggs rice sushi soup salad carrot potato tomato corn strawberry blueberry raspberry watermelon pineapple coconut avocado pumpkin brownie ice cream cat cats dog dogs kitty pup fish goldfish bird hamster bat dino dinosaur rex shark griffin sky space earth fire frost thunder lightning volcano desert jungle beach cave canyon leaf tree sand rock stone car cars truck bus train plane jet bike scooter ufo helicopter submarine soccer football basketball baseball tennis golf hockey skate skater surf surfer swim music song art draw paint build builder craft crafter code coder tech techie digital pixel cyber byte bit youtube tube youtuber twitch discord tiktok stream streamer clips vlog vlogs shorts live channel sub subs subscribe like fans squad crew team clan guild club family friends buddy pals minecraft roblox robux fortnite mario luigi zelda link pokemon pikachu sonic tails kirby yoshi bowser tetris pacman pong terraria stardew splatoon lego sims fifa madden nba nfl xbox nintendo playstation switch wii steam ps pc valorant apex overwatch stars clash royale clans subway surfers temple run geometry dash spyro rayman crash bandicoot animal smash metroid megaman kong donkey wario rosalina toadette hypixel mojang creeper enderman steve alex redstone pickaxe blocks block obby simulator adopt pet pets blox fruits piggy halo portal half life candy crush saga angry birds cut rope plants flappy chess checkers uno monopoly scrabble bingo domino tag hide seek among brawl speed crossing phoenix sing birdie'.split(' '),EXEMPT=new Set(['brawl','speed','crossing','phoenix','sing','birdie']);EXTRA.forEach(w=>{SAFE.add(w);SAFE_W.push(w)});
 'arena showdown tournament party lobby cup league zone land world kingdom challenge quest adventure mission hangout legendary turbo hyper'.split(' ').forEach(w=>{SAFE.add(w);SAFE_W.push(w)});
@@ -955,7 +1010,7 @@ function sbRender(){if(!sbIsOpen)return;const el=document.getElementById('sb');
  const r=document.getElementById('ar');if(r){const v=document.getElementById('av');r.oninput=()=>{v.textContent=r.value};document.getElementById('a1').onclick=()=>{r.value=Math.max(1,Math.floor(r.max/2));r.oninput()};document.getElementById('a2').onclick=()=>{r.value=r.max;r.oninput()};
   document.getElementById('ac').onclick=()=>{doFill(selBomb,fillSrc,+r.value);fillSrc=null;sbRender()};document.getElementById('ax').onclick=()=>{fillSrc=null;sbRender()}}}
 function menu(){offMenu();showHome()}
-function showHome(){ovPage='home';ov.innerHTML=`<h1>ORB WARS</h1><div class="how">Conquer the grid.${netName?` · Signed in as <b style="color:#5ef">${badge(netVerified)}${esc(netDisp||netName)}</b> (@${esc(netName)})`:``}</div><button class="m" style="border-color:#6f6;color:#6f6" id="hOn"><span style="color:#fff">Play online</span></button><button class="m" style="border-color:#5ef;color:#5ef" id="hOff"><span style="color:#fff">Play offline</span></button><button class="m" style="border-color:#fc6;color:#fc6" id="hSt"><span style="color:#fff">All-time stats</span></button><button class="m" style="border-color:#aaf;color:#aaf" id="hPl"><span style="color:#fff">Players</span></button><button class="m" style="border-color:#bbb;color:#bbb" id="hFb"><span style="color:#fff">Send feedback</span></button>${(ADMIN_NAMES.has(nk(netName))||netIsAdmin)?`<button class="m" style="border-color:#f66;color:#f66" id="hAd"><span style="color:#fff">Admin</span></button>`:''}`;ov.className='';document.getElementById('hOn').onclick=()=>showOnline();document.getElementById('hOff').onclick=offMenu;document.getElementById('hSt').onclick=()=>showStats(false,showHome);document.getElementById('hPl').onclick=()=>showVault(false);document.getElementById('hFb').onclick=()=>showFeedback();const hAd=document.getElementById('hAd');if(hAd)hAd.onclick=()=>openAdmin();
+function showHome(){ovPage='home';ov.innerHTML=`<h1>ORB WARS</h1><div class="how">Conquer the grid.${netName?` · Signed in as <b style="color:#5ef">${badge(netVerified)}${esc(netDisp||netName)}</b> (@${esc(netName)})`:``}</div><button class="m" style="border-color:#6f6;color:#6f6" id="hOn"><span style="color:#fff">Play online</span></button><button class="m" style="border-color:#5ef;color:#5ef" id="hOff"><span style="color:#fff">Play offline</span></button><button class="m" style="border-color:#fc6;color:#fc6" id="hSt"><span style="color:#fff">All-time stats</span></button><button class="m" style="border-color:#aaf;color:#aaf" id="hPl"><span style="color:#fff">Players</span></button><button class="m" style="border-color:#bbb;color:#bbb" id="hFb"><span style="color:#fff">Send feedback</span></button>${(ADMIN_NAMES.has(nk(netName))||netIsAdmin)?`<button class="m" style="border-color:#f66;color:#f66" id="hAd"><span style="color:#fff">Admin</span></button>`:''}`;ov.className='';document.getElementById('hOn').onclick=()=>showOnline();document.getElementById('hOff').onclick=offMenu;document.getElementById('hSt').onclick=()=>showStats(false,showHome);document.getElementById('hPl').onclick=()=>showVault(false);document.getElementById('hFb').onclick=()=>showFeedback();const hAd=document.getElementById('hAd');if(hAd)hAd.onclick=()=>openAdmin();saveResumeState();
  if(!homeChecked){homeChecked=true;(async()=>{if(await netInit()){if(!netName)await loadProf();const rm=new URLSearchParams(window.location.search).get('room');if(rm&&!window._owBootRm){window._owBootRm=true;showOnline();return}if(ovPage==='home')showHome()}})()}}
 function stepFx(dt){for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.t+=dt/(f.B?1000:f.R?450:f.M?260:f.P?320:f.X?200:f.big?600:420);if(f.t>=1)fx.splice(i,1)}cells.forEach(c=>{if(c.fl>0)c.fl=Math.max(0,c.fl-dt/260);if(c.hf>0)c.hf=Math.max(0,c.hf-dt/300);if(c.hg>0)c.hg=Math.max(0,c.hg-dt/300)})}
 function tap(e){const r=cv.getBoundingClientRect();if(!LQ)fx.push({x:e.clientX-r.left,y:e.clientY-r.top,t:0,R:1})}
@@ -1049,13 +1104,14 @@ function end(win){running=false;clearSave();ovPage='end';atRecord(win);const s=M
  ov.className='';document.getElementById('ag').onclick=()=>go(dname);document.getElementById('bm').onclick=menu}
 function spUI(){const b=document.getElementById('sp');b.style.display=spectate?'':'none';b.textContent=spd+'x';document.getElementById('all').style.display=spectate?'none':'';const y=document.getElementById('you');y.textContent=spectate?(focus>=0?'● Team '+cname(focus):'● ALL TEAMS'):'● YOU';y.style.color=spectate&&focus<0?'#fff':col(spectate?focus:0,1);document.getElementById('l2').textContent=spectate&&focus<0?'Teams alive':'Rivals';document.getElementById('fo').style.display=spectate&&focus>=0?'':'none';document.getElementById('bb').style.display=spectate?'none':'';document.getElementById('lbb').style.display='';document.getElementById('ps').style.display=online?'none':'';document.getElementById('sa').style.display=spectate?'none':''}
 function endSpec(w){running=false;ovPage='endspec';const c=col(w,1);ov.innerHTML=`<h1>WINNER</h1><div class="how" style="font-size:18px;color:${c}">● Team ${cname(w)} conquered the grid on ${dname} in ${fmtLong(clock)}</div><button class="m" style="border-color:#c9f" id="wa">Watch again</button><button class="m" style="border-color:#888" id="bm">Main menu</button>`;ov.className='';document.getElementById('wa').onclick=()=>watch(dname);document.getElementById('bm').onclick=menu}
-function watch(n){spectate=true;spd=1;focus=-1;NT=EN+1;tutorial=false;hideTut();setup(n);paused=false;document.getElementById('ps').textContent='Pause';running=true;ov.className='hide';spUI()}
-function go(n){spectate=false;spd=1;spUI();NT=EN+1;tutorial=false;hideTut();setup(n);paused=false;document.getElementById('ps').textContent='Pause';running=true;ov.className='hide'}
+function watch(n){spectate=true;spd=1;focus=-1;NT=EN+1;tutorial=false;hideTut();setup(n);paused=false;document.getElementById('ps').textContent='Pause';running=true;ov.className='hide';ovPage='';spUI();saveResumeState()}
+function go(n){spectate=false;spd=1;spUI();NT=EN+1;tutorial=false;hideTut();setup(n);paused=false;document.getElementById('ps').textContent='Pause';running=true;ov.className='hide';ovPage='';saveResumeState()}
+function showWatchMenu(){ovPage='watch';ov.innerHTML=`<h1>WATCH</h1><div class="how">Pick the AI difficulty all 10 teams will use.</div>`+Object.keys(DIFF).map(k=>`<button class="m" style="border-color:${DIFF[k].c};color:${DIFF[k].c}" data-w="${k}"><span style="color:#fff">${k}</span></button>`).join('')+`<button class="m" style="border-color:#888" id="wb">Back</button>`;ov.className='';ov.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>watch(b.dataset.w));document.getElementById('wb').onclick=offMenu;saveResumeState()}
 function offMenu(){if(online)netCleanup();stopLobby();sbClose();running=false;paused=false;spectate=false;focus=-1;modal=false;fillMode=null;armed=-1;banner(false);ovPage='menu';tutorial=false;hideTut();spd=1;spUI();document.getElementById('ps').textContent='Pause';setup(dname);
  ov.innerHTML=`<h1>ORB WARS</h1><div class="how">Conquer the grid. You are the team marked YOU. Drag from one of your cells to where you want to attack. Tap a cell that is sending to stop it. Press Send ALL, then tap any cell to rally every tower of yours onto it. Beat all the rival teams.</div>`+
  (load()?`<button class="m" style="border-color:#fff" id="ct">Continue saved game</button>`:'')+SWROW()+ENROW()+Object.keys(DIFF).map(k=>`<button class="m" style="border-color:${DIFF[k].c};color:${DIFF[k].c}" data-d="${k}"><span style="color:#fff">${k}</span></button>`).join('')+
  `<button class="m" style="border-color:#ffd400;color:#ffd400" id="tub"><span style="color:#fff">Tutorial</span></button><button class="m" style="border-color:#c9f;color:#c9f" id="wt"><span style="color:#fff">Watch AI battle</span></button><button class="m" style="border-color:#fc6;color:#fc6" id="stb"><span style="color:#fff">All-time stats</span></button><button class="m" style="border-color:#8a8;color:#8a8" id="lqb"><span style="color:#fff">Less lag mode: ${LQ?'ON':'OFF'}</span></button><div class="how">Every cell grows +1 every 0.3s. Orbs launch in waves every 0.4s and each hit removes 1 orb from the enemy. Neutral cells hold 5. Drag onto another of YOUR cells to send it ammo. Tip: gang up with several cells, grab neutrals early, and strike weakened cells.</div><button class="m" style="border-color:#888" id="hmb">Back</button>`;
- ov.className='';ov.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>go(b.dataset.d));ov.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{pc=+b.dataset.i;setHues();document.getElementById('you').style.color=col(0,1);offMenu()});const ct=document.getElementById('ct');if(ct)ct.onclick=()=>resume(load());document.getElementById('en').oninput=e=>{EN=+e.target.value;document.getElementById('ec').textContent=EN;try{localStorage.setItem('orbwars_en',EN)}catch(x){}};document.getElementById('hmb').onclick=showHome;document.getElementById('tub').onclick=startTut;document.getElementById('stb').onclick=()=>showStats(false,offMenu);document.getElementById('lqb').onclick=()=>{setLQ(!LQ);offMenu()};document.getElementById('wt').onclick=()=>{ovPage='watch';ov.innerHTML=`<h1>WATCH</h1><div class="how">Pick the AI difficulty all 10 teams will use.</div>`+Object.keys(DIFF).map(k=>`<button class="m" style="border-color:${DIFF[k].c};color:${DIFF[k].c}" data-w="${k}"><span style="color:#fff">${k}</span></button>`).join('')+`<button class="m" style="border-color:#888" id="wb">Back</button>`;ov.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>watch(b.dataset.w));document.getElementById('wb').onclick=offMenu}}
+ ov.className='';ov.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>go(b.dataset.d));ov.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{pc=+b.dataset.i;setHues();document.getElementById('you').style.color=col(0,1);offMenu()});const ct=document.getElementById('ct');if(ct)ct.onclick=()=>resume(load());document.getElementById('en').oninput=e=>{EN=+e.target.value;document.getElementById('ec').textContent=EN;try{localStorage.setItem('orbwars_en',EN)}catch(x){}};document.getElementById('hmb').onclick=showHome;document.getElementById('tub').onclick=startTut;document.getElementById('stb').onclick=()=>showStats(false,offMenu);document.getElementById('lqb').onclick=()=>{setLQ(!LQ);offMenu()};document.getElementById('wt').onclick=showWatchMenu;saveResumeState()}
 document.getElementById('mn').onclick=()=>{save();menu()};
 
 function cellAt(e){const r=cv.getBoundingClientRect(),x=e.clientX-r.left-pad,y=e.clientY-r.top-pad;
@@ -1066,11 +1122,11 @@ function clearSave(){try{localStorage.removeItem('orbwars');if(window.AGOrbNet)A
 function resume(s){if(!s)return;tutorial=false;hideTut();dname=s.d;diff=DIFF[dname];pc=s.p>=0&&s.p<10?s.p:5;setHues();cells=s.c;fa=s.fa;clock=s.clock;grow=s.grow;emit=s.emit;pb=s.pb||[];bombT=s.bombT||0;TS=s.ts||newTS();NT=s.nt||10;bombsFly=[];modal=false;fillMode=null;armed=-1;fx=[];sel=[];resize();
  balls=s.b.map(b=>{const[sx,sy]=ctr(b.a),[tx,ty]=ctr(b.b);return{...b,sx,sy,tx,ty}});running=true;paused=false;setPause(true)}
 addEventListener('pagehide',save);addEventListener('beforeunload',save);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
-setInterval(save,3000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){save();saveResumeState()}});
+setInterval(()=>{save();if(online&&!netOver&&running)saveResumeState()},2500);
 let paused=false,spectate=false,spd=1,focus=-1,crownCell=-1,modal=false,fillMode=null,armed=-1,pb=[],bombT=0,bombsFly=[],PM=[];
 function setPause(v){if(!running||modal||online)return;paused=v;if(v)save();src=-1;sel=[];setAll(false);document.getElementById('ps').textContent=v?'Resume':'Pause';
- if(v){ovPage='pause';ov.innerHTML=`<h1>PAUSED</h1><button class="m" style="border-color:#5ef" id="rs">Resume</button><button class="m" style="border-color:#888" id="bm2">Save &amp; main menu</button>`;ov.className='';document.getElementById('rs').onclick=()=>setPause(false);document.getElementById('bm2').onclick=()=>{save();menu()}}else ov.className='hide'}
+ if(v){ovPage='pause';ov.innerHTML=`<h1>PAUSED</h1><button class="m" style="border-color:#5ef" id="rs">Resume</button><button class="m" style="border-color:#888" id="bm2">Save &amp; main menu</button>`;ov.className='';document.getElementById('rs').onclick=()=>setPause(false);document.getElementById('bm2').onclick=()=>{save();menu()}}else{ov.className='hide';ovPage=''}saveResumeState()}
 document.getElementById('ps').onclick=()=>setPause(!paused);
 document.getElementById('sp').onclick=()=>{spd=spd===1?2:spd===2?4:1;spUI()};
 document.getElementById('fo').onclick=()=>{focus=-1;spUI()};
@@ -1142,10 +1198,123 @@ function render(){const NTR=LQ?0:heavy?1:balls.length>160?2:balls.length>70?3:6;
   if(LQ){ctx.fillStyle=col(b.o,1,75);ctx.beginPath();ctx.arc(x,y,cs*.09,0,7);ctx.fill()}else{const r=cs*.3;ctx.drawImage(spr(b.o),x-r,y-r,r*2,r*2)}});
  bombsFly.forEach(b=>{const t=b.t,x=b.sx+(b.tx-b.sx)*t,y=b.sy+(b.ty-b.sy)*t-Math.sin(Math.PI*t)*b.arc*2,r=cs*(.16+.1*Math.sin(Math.PI*t));ctx.shadowColor='#ff7a00';ctx.shadowBlur=18;ctx.fillStyle='#111';ctx.strokeStyle=col(b.o,1);ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.stroke();ctx.fillStyle='#ffb300';ctx.beginPath();ctx.arc(x+r*.6,y-r*.9,r*.28,0,7);ctx.fill()});
  ctx.shadowBlur=0}
+HELP.name=HELP.lobby;HELP.disp=HELP.lobby;
 let last=performance.now();
 function loop(now){const dt=Math.min(50,now-last);last=now;T=now;ft=ft*.92+dt*.08;heavy=ft>26;stepFx(dt);if(tutorial)tutCheck();if(running&&!paused)for(let n=0;n<spd&&running;n++)update(dt);render();requestAnimationFrame(loop)}
-setup('Normal');menu();requestAnimationFrame(loop);
-try{if(new URLSearchParams(window.location.search).get('room'))showOnline()}catch(_){}
+async function bootResume(){
+ setup('Normal');
+ let st=null;
+ try{const raw=sessionStorage.getItem(RESUME_KEY);if(raw){const p=JSON.parse(raw);if(p&&Date.now()-(p.t||0)<180000)st=p}}catch(_){}
+ const urlRm=(()=>{try{return AGOrbNet.cleanCode(new URLSearchParams(window.location.search).get('room')||'')}catch(_){return ''}})();
+ if(urlRm&&(!st||(st.kind!=='online'&&st.kind!=='wait'))){
+  menu();showOnline();return;
+ }
+ if(!st){menu();return}
+ _owRestoring=true;
+ try{
+  if(st.dname&&DIFF[st.dname])dname=st.dname;
+  if(st.EN>=1&&st.EN<=99)EN=st.EN;
+  if(st.pc>=0&&st.pc<10){pc=st.pc;setHues()}
+  if(st.netCol>=0&&st.netCol<10)netCol=st.netCol;
+  if(st.statsTab)statsTab=st.statsTab;
+  if(st.statsBackKey)statsBackKey=st.statsBackKey;
+  if(st.adminTab)adminTab=st.adminTab;
+  if(st.adminQ)adminQ=st.adminQ;
+  if(st.cName)cName=st.cName;
+  if(st.cMax>=2&&st.cMax<=10)cMax=st.cMax;
+  cPrivate=!!st.cPrivate;
+  if(st.cCode)cCode=st.cCode;
+  if(st.joinCodeDraft)joinCodeDraft=st.joinCodeDraft;
+  if(st.kind==='offline'){
+   const s=load();
+   if(s){resume(s);if(!st.paused)setPause(false)}else menu();
+   netInit().then(ok=>{if(ok&&!netName)loadProf()});
+  }else if(st.kind==='spectate'){
+   watch(dname);
+   netInit().then(ok=>{if(ok&&!netName)loadProf()});
+  }else if(st.kind==='tutorial'){
+   startTut();
+   if(st.tutStep>0&&st.tutStep<TUT.length){tutStep=st.tutStep;tutAI=!!st.tutAI;enterTut()}
+   netInit().then(ok=>{if(ok&&!netName)loadProf()});
+  }else if(st.kind==='online'&&st.mid&&st.info){
+   ov.innerHTML='<h1 style="font-size:34px">RECONNECTING</h1><div class="how">Returning to your match…</div>';ov.className='';
+   if(!await netInit()){menu();return}
+   if(!netName)await loadProf();
+   const lobSnap=await netDB.doc('lobbies/'+st.mid).get();
+   const lob=lobSnap.exists?lobSnap.data():null;
+   const curGen=Math.max(st.gen||0,(lob&&lob.hostGen)||0);
+   const stillHost=!!(st.host&&(!lob||!lob.host||lob.host===netSid));
+   netMid=st.mid;
+   if(stillHost){
+    AGOrbNet.hostMatchRoom(st.mid,st.code,curGen);
+    if(lob)netDB.doc('lobbies/'+st.mid).update({host:netSid,hostGen:curGen,t:Date.now()}).catch(()=>{});
+   }else{
+    AGOrbNet.reconnectToHost(st.mid,st.code,curGen);
+   }
+   const resData={...st,gen:curGen,hostIdx:stillHost?st.me:((lob&&lob.host&&st.info.order.indexOf(lob.host)>=0)?st.info.order.indexOf(lob.host):st.hostIdx)};
+   await startOnline(stillHost,st.info,resData);
+  }else if(st.kind==='wait'&&st.mid){
+   ov.innerHTML='<h1 style="font-size:34px">RECONNECTING</h1><div class="how">Returning to your waiting room…</div>';ov.className='';
+   if(!await netInit()){menu();return}
+   if(!netName)await loadProf();
+   let mid=st.mid;
+   let lobSnap=await netDB.doc('lobbies/'+mid).get();
+   if(!lobSnap.exists&&st.host&&st.wm){
+    const w0={...st.wm,host:netSid,t:Date.now()};
+    await netDB.doc('lobbies/'+mid).set(w0).catch(()=>{});
+    await netDB.doc('lobbies/'+mid+'/players/'+netSid).set({uid:netUid,name:netDisp||netName,user:netName,color:netCol,verified:netVerified,t:Date.now()}).catch(()=>{});
+    lobSnap=await netDB.doc('lobbies/'+mid).get();
+   }else if(!lobSnap.exists&&!st.host&&st.code){
+    const found=await AGOrbNet.connectMatchByCode(st.code);
+    if(found&&found.id){mid=found.id;lobSnap=await netDB.doc('lobbies/'+mid).get()}
+   }
+   if(lobSnap.exists){
+    const lob=lobSnap.data();
+    if(lob.status==='playing'){
+     netMid=mid;
+     if(lob.host===netSid)AGOrbNet.hostMatchRoom(mid,lob.code||st.code,lob.hostGen||0);
+     else AGOrbNet.reconnectToHost(mid,lob.code||st.code,lob.hostGen||0);
+     await startOnline(lob.host===netSid,lob);
+    }else{
+     const isHost=(lob.host===netSid)||(st.host&&(!lob.host||lob.host===netSid));
+     if(isHost){
+      AGOrbNet.hostMatchRoom(mid,lob.code||st.code,lob.hostGen||st.gen||0);
+      await netDB.doc('lobbies/'+mid).update({t:Date.now()}).catch(()=>{});
+     }else{
+      await AGOrbNet.attachClientMatchRoom(mid,lob.code||st.code,lob.hostGen||0);
+     }
+     const pSnap=await netDB.doc('lobbies/'+mid+'/players/'+netSid).get();
+     if(!pSnap.exists){
+      await netDB.doc('lobbies/'+mid+'/players/'+netSid).set({uid:netUid,name:netDisp||netName,user:netName,color:netCol,verified:netVerified,t:Date.now()}).catch(()=>{});
+     }
+     showWaiting(mid,isHost);
+    }
+   }else{
+    await showOnline('That match ended while you were away.');
+   }
+  }else{
+   const p=st.ovPage||'home';
+   if(p==='menu'){offMenu();netInit().then(ok=>{if(ok&&!netName)loadProf()})}
+   else if(p==='watch'){offMenu();showWatchMenu();netInit().then(ok=>{if(ok&&!netName)loadProf()})}
+   else if(p==='stats'){showStats(false,statsBackKey==='menu'?offMenu:showHome);netInit().then(ok=>{if(ok&&!netName)loadProf()})}
+   else if(p==='feedback'){showFeedback();netInit().then(ok=>{if(ok&&!netName)loadProf()})}
+   else if(p==='lobby'){await showOnline()}
+   else if(p==='name'){await netInit();if(!netName)await loadProf();showName('')}
+   else if(p==='disp'){await netInit();if(!netName)await loadProf();showDisp('')}
+   else if(p==='create'){await netInit();if(!netName)await loadProf();showCreate('')}
+   else if(p==='vault'){await showVault(false)}
+   else if(p==='admingate'){await netInit();if(!netName)await loadProf();openAdmin()}
+   else if(p==='admin'){await netInit();if(!netName)await loadProf();if(netIsAdmin||ADMIN_NAMES.has(nk(netName))){netIsAdmin=true;await showAdmin()}else openAdmin()}
+   else if(p==='account'){await netInit();if(!netName)await loadProf();if(st.lastAccountP)showAccount(st.lastAccountP,lastAccountBack==='lobby'?()=>showOnline():(lastAccountBack==='vault'?()=>showVault(false):menu),lastAccountBack);else menu()}
+   else if(p==='dm'){await netInit();if(!netName)await loadProf();if(st.dmUid)openDM(st.dmUid,st.dmName,st.dmVer);else menu()}
+   else menu();
+  }
+ }catch(e){console.error(e);menu()}
+ _owRestoring=false;
+ saveResumeState();
+}
+requestAnimationFrame(loop);
+bootResume();
 </script>
 <style id="ag-arcade-bar-css">
 #ag-arcade-nav{position:fixed;top:8px;left:10px;z-index:2147483647;display:flex;align-items:center;gap:4px;padding:3px 6px;border-radius:999px;background:rgba(15,23,42,.78);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(6px);font-family:system-ui,-apple-system,sans-serif;font-size:11.5px;line-height:1;opacity:.68;transition:opacity .15s}

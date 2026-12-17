@@ -137,7 +137,13 @@
     setKV(UID_KEY, uid, true);
     return uid;
   }
-  const tabId = 't_' + randId(8);
+  const TAB_KEY = 'ag_orbwars_tab_v1';
+  let tabId = '';
+  try { tabId = sessionStorage.getItem(TAB_KEY) || ''; } catch (_) {}
+  if (!tabId) {
+    tabId = 't_' + randId(8);
+    try { sessionStorage.setItem(TAB_KEY, tabId); } catch (_) {}
+  }
 
   function persistAllLocal(dbOp, kvPatch) {
     lsSetJson(DB_KEY, store);
@@ -236,6 +242,7 @@
       if (!isPrivatePath(path)) sendHubOp({ op, path, data: store[path] });
       const lm = /^lobbies\/([^/]+)/.exec(path);
       if (lm) sendMatchDbOp(lm[1], { op, path, data: store[path] });
+      else if (path.startsWith('global/') && activeMatch) sendMatchDbOp(activeMatch.mid, { op, path, data: store[path] });
     }
   }
 
@@ -255,7 +262,7 @@
   });
 
   // ---------------- Public Directory Hub (Zero-Setup PeerJS) ----------------
-  let hubPeer = null, isHub = false, hubConn = null;
+  let hubPeer = null, isHub = false, hubConn = null, hubRetryT = null;
   const hubClients = new Set();
 
   function getPublicSnapshot() {
@@ -290,15 +297,26 @@
     }
   }
 
+  function scheduleHubReconnect(delayMs) {
+    if (hubRetryT) clearTimeout(hubRetryT);
+    hubRetryT = setTimeout(() => {
+      hubRetryT = null;
+      if (isHub || (hubConn && hubConn.open)) return;
+      if (hubPeer) { try { hubPeer.destroy(); } catch (_) {} hubPeer = null; }
+      startPublicHub();
+    }, delayMs || 2500);
+  }
+
   function startPublicHub() {
     if (typeof global.Peer === 'undefined' || hubPeer) return;
     try {
       const p = new global.Peer(undefined, ICE_CFG);
       hubPeer = p;
       p.on('open', () => {
+        if (p !== hubPeer) return;
         const c = p.connect(HUB_ID, { reliable: true });
         let opened = false;
-        const fallbackT = setTimeout(() => { if (!opened) becomeHub(); }, 2200);
+        const fallbackT = setTimeout(() => { if (!opened && p === hubPeer) becomeHub(); }, 2200);
         c.on('open', () => {
           opened = true; clearTimeout(fallbackT); hubConn = c; isHub = false;
           c.send({ kind: 'sync', snap: getPublicSnapshot() });
@@ -308,10 +326,13 @@
           if (msg.kind === 'sync') mergeSnapshot(msg.snap);
           else if (msg.kind === 'dbop' && msg.pkt) applyOpLocal(msg.pkt.op, msg.pkt.path, msg.pkt.data, true);
         });
-        c.on('close', () => { hubConn = null; setTimeout(() => { if (!isHub) becomeHub(); }, 900); });
-        c.on('error', () => { clearTimeout(fallbackT); if (!opened) becomeHub(); });
+        c.on('close', () => {
+          if (hubConn === c) hubConn = null;
+          if (!isHub) setTimeout(() => { if (!isHub && (!hubConn || !hubConn.open)) becomeHub(); }, 900);
+        });
+        c.on('error', () => { clearTimeout(fallbackT); if (!opened && p === hubPeer) becomeHub(); });
       });
-      p.on('error', () => {});
+      p.on('error', () => { if (!isHub && (!hubConn || !hubConn.open)) scheduleHubReconnect(3000); });
     } catch (_) {}
   }
 
@@ -319,9 +340,10 @@
     if (typeof global.Peer === 'undefined' || isHub) return;
     try {
       if (hubPeer) { try { hubPeer.destroy(); } catch (_) {} hubPeer = null; }
+      hubConn = null;
       const hp = new global.Peer(HUB_ID, ICE_CFG);
       hubPeer = hp;
-      hp.on('open', () => { isHub = true; });
+      hp.on('open', () => { if (hp === hubPeer) isHub = true; });
       hp.on('connection', (conn) => {
         conn.on('open', () => { hubClients.add(conn); conn.send({ kind: 'sync', snap: getPublicSnapshot() }); });
         conn.on('data', (msg) => {
@@ -337,7 +359,13 @@
         conn.on('close', () => hubClients.delete(conn));
         conn.on('error', () => hubClients.delete(conn));
       });
-      hp.on('error', () => { isHub = false; });
+      hp.on('error', (err) => {
+        if (hp !== hubPeer) return;
+        isHub = false;
+        // Another peer already owns HUB_ID — reconnect as a hub client!
+        if (err && err.type === 'unavailable-id') scheduleHubReconnect(600);
+        else scheduleHubReconnect(3000);
+      });
     } catch (_) {}
   }
 
@@ -454,27 +482,37 @@
     return gen > 0 ? ('ag-ow-rm-' + code + '-h' + gen) : ('ag-ow-rm-' + code);
   }
 
-  function hostMatchRoom(mid, rawCode) {
+  function claimHostPeer(m, peerId, attempt) {
+    if (typeof global.Peer === 'undefined' || m !== activeMatch || !m.isHost) return;
+    try {
+      const peer = new global.Peer(peerId, ICE_CFG);
+      m.peer = peer;
+      wireHostPeer(m, peer);
+      peer.on('error', (err) => {
+        if (err && err.type === 'unavailable-id' && attempt < 6 && m === activeMatch && m.isHost) {
+          try { peer.destroy(); } catch (_) {}
+          if (m.peer === peer) m.peer = null;
+          setTimeout(() => claimHostPeer(m, peerId, attempt + 1), 1200);
+        }
+      });
+    } catch (_) {}
+  }
+
+  function hostMatchRoom(mid, rawCode, gen) {
     closeMatchRoom();
     const code = cleanCode(rawCode) || genCode(4);
-    const m = { mid, code, gen: 0, isHost: true, peer: null, codePeer: null, conns: new Set(), hostConn: null, bc: null, reconnTimer: null, topicHandlers: new Map() };
+    const g = Math.max(0, gen | 0);
+    const m = { mid, code, gen: g, isHost: true, peer: null, codePeer: null, conns: new Set(), hostConn: null, bc: null, reconnTimer: null, topicHandlers: new Map() };
     activeMatch = m;
     ensureMatchBC(m);
-
-    if (typeof global.Peer !== 'undefined') {
-      try {
-        const peer = new global.Peer(hostPeerId(code, 0), ICE_CFG);
-        m.peer = peer;
-        wireHostPeer(m, peer);
-      } catch (_) {}
-    }
+    claimHostPeer(m, hostPeerId(code, g), 0);
     return code;
   }
 
   // Promote an existing client match room in-place to become the new Host (preserving topicHandlers & BC)
   function promoteToHost(mid, rawCode, gen, forLobby) {
     const code = cleanCode(rawCode || (activeMatch && activeMatch.code) || '') || genCode(4);
-    const g = Math.max(1, gen | 0);
+    const g = Math.max(0, gen | 0);
     if (!activeMatch || (mid && activeMatch.mid && activeMatch.mid !== mid)) {
       activeMatch = { mid, code, gen: g, isHost: true, peer: null, codePeer: null, conns: new Set(), hostConn: null, bc: null, reconnTimer: null, topicHandlers: new Map() };
     }
@@ -488,13 +526,9 @@
     ensureMatchBC(m);
 
     if (typeof global.Peer !== 'undefined') {
-      try {
-        const peer = new global.Peer(hostPeerId(code, g), ICE_CFG);
-        m.peer = peer;
-        wireHostPeer(m, peer);
-      } catch (_) {}
+      claimHostPeer(m, hostPeerId(code, g), 0);
       // In waiting room, also try to reclaim the base room-code peer ID so brand-new code joiners can connect
-      if (forLobby) {
+      if (forLobby && g > 0) {
         const tryClaimBase = (attempt) => {
           if (m !== activeMatch || !m.isHost) return;
           try {
