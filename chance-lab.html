@@ -1,0 +1,1757 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="generator" content="Google Antigravity">
+<script>(function(){try{const k='__ag_t__';window.localStorage.setItem(k,'1');window.localStorage.removeItem(k);}catch(e){const m=Object.create(null);const s={getItem:k=>k in m?m[k]:null,setItem:(k,v)=>{m[k]=String(v)},removeItem:k=>{delete m[k]},clear:()=>{for(const k in m)delete m[k]},key:i=>Object.keys(m)[i]||null,get length(){return Object.keys(m).length}};try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(_){}}})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chance Lab · Google Antigravity</title>
+<meta name="description" content="A coin flipper, percentage tally, dice roller and wheel spinner. Flip a gold coin, count taps on named buttons with a pie chart, roll dice with odds, spin a wheel of your own choices, or roll a 5-digit number and see its patterns. Dark green table look.">
+<style>
+:root{--bg:#e7efe9;--card:#fff;--ink:#14332b;--mute:#5d756d;--gold:#f2b632;--gold2:#b9800f;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f2a23;--card:#173a31;--ink:#eef6f1;--mute:#9bbab0;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f2a23;--card:#173a31;--ink:#eef6f1;--mute:#9bbab0;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Fredoka',ui-rounded,'SF Pro Rounded','Quicksand',system-ui,sans-serif;font-size:18px}
+main{max-width:460px;margin:auto;padding:24px 18px;text-align:center}
+section{display:none}section.on{display:block}
+h1{font-size:2.6rem;margin:24px 0}h2{margin:8px 0 16px}
+select,textarea{font:inherit;color:inherit;background:var(--card);border:0;border-radius:14px;padding:12px;width:100%}
+#disc{width:240px;height:240px;border-radius:50%;margin:0 auto 12px;border:8px solid var(--card);transition:transform 3s cubic-bezier(.15,.7,.1,1)}
+#key .amt{flex:0 0 72px;padding:12px 8px}
+#key .pc{flex:0 0 48px;font-size:.8rem}
+#key .x{padding:12px}
+#code{font-size:4rem;font-weight:600;letter-spacing:.12em;background:var(--card);border-radius:20px;padding:16px 0;font-variant-numeric:tabular-nums}
+.traits{list-style:none;padding:0;text-align:left}
+.traits li{display:flex;justify-content:space-between;gap:12px;background:var(--card);border-radius:12px;padding:10px 14px;margin:6px 0}
+.traits small{white-space:nowrap}
+.where{font-variant-numeric:tabular-nums;letter-spacing:.1em;color:var(--mute)}
+.where mark{background:var(--gold);color:#3a2800}
+.nums,#hist{padding:0;list-style:none}
+.nums button,#hist button{width:100%;margin:0}
+.nums li,#hist li{margin:6px 0}
+#dnum{font-size:3rem;letter-spacing:.12em}
+.badge{display:inline-block;padding:4px 14px;border-radius:99px;font-weight:600;color:#10241e;text-align:center}
+.badge:empty{display:none}
+.rated{border:4px solid var(--c)}
+.t3{box-shadow:0 0 18px var(--c)}
+.t4,.t5{box-shadow:0 0 34px var(--c);animation:pulse 1.2s ease-in-out infinite}
+.t6{animation:pulse 1.2s ease-in-out infinite,rainbow 3s linear infinite}
+@keyframes pulse{50%{box-shadow:0 0 70px 12px var(--c);transform:scale(1.05)}}
+@keyframes rainbow{to{filter:hue-rotate(360deg)}}
+.flash{position:fixed;inset:0;pointer-events:none;opacity:0;animation:flash 1.8s ease-out}
+@keyframes flash{25%{opacity:.45}}
+.bit{position:fixed;top:-20px;width:10px;height:16px;pointer-events:none;animation:fall 2.5s linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(900deg)}}
+.shake{animation:shake .12s linear 5}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@media(prefers-reduced-motion:reduce){.rated{animation:none}}
+#chips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
+.chip{padding:8px 0;font-variant-numeric:tabular-nums}
+#demo{font-size:2.5rem;font-weight:600;background:var(--card);border-radius:20px;padding:24px 0;margin:24px 12px 12px}
+.warnbox{background:#ffd9d4;color:#5a1208;border-radius:12px;padding:10px 14px;font-weight:600}
+.dlog{text-align:left;padding-left:30px}
+.chk{display:flex;gap:8px;align-items:center;margin:6px 0;text-align:left}
+input[type=checkbox]{width:auto;flex:0 0 auto}
+fieldset{border:0;padding:0;margin:12px 0}
+#credbar{position:fixed;z-index:30;top:calc(8px + env(safe-area-inset-top,0px));right:10px;padding:6px 14px;border-radius:99px;box-shadow:0 2px 8px #0003;font-variant-numeric:tabular-nums}
+.star{color:var(--gold2)}
+#credpop{position:fixed;z-index:30;top:calc(48px + env(safe-area-inset-top,0px));right:14px;font-weight:600;color:var(--ink);background:var(--gold);color:#3a2800;padding:2px 10px;border-radius:99px;opacity:0;transform:translateY(-6px);transition:opacity .2s,transform .2s;pointer-events:none}
+#credpop.show{opacity:1;transform:none}
+main{padding-top:64px}
+.tale,.guide{text-align:left;line-height:1.55}
+.guide h3{margin:22px 0 6px}
+.guide table{width:100%;border-collapse:collapse;font-size:.9rem}
+.guide td,.guide th{padding:6px 8px;border-bottom:1px solid var(--bg);text-align:left;vertical-align:top}
+.guide table{background:var(--card);border-radius:12px}
+.sw{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px}
+.pointer{color:var(--gold2);font-size:1.6rem;line-height:1}
+@media(prefers-reduced-motion:reduce){#disc,#pie{transition:none}}
+button,input{font:inherit;color:inherit;border:0;border-radius:14px;padding:12px 16px}
+button{background:var(--card);cursor:pointer;font-weight:600;overflow-wrap:anywhere}
+button:active{transform:scale(.97)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input{background:var(--card);min-width:0;width:100%}
+.big{display:block;width:100%;margin:14px 0;padding:20px;font-size:1.3rem}
+.gold{background:var(--gold);color:#3a2800}
+.back{display:block;margin-right:auto;padding:8px 14px}
+.coin{width:190px;height:190px;border-radius:50%;margin:30px auto;display:grid;place-items:center;font-size:2rem;font-weight:600;color:#5a3c00;background:var(--gold);border:10px double var(--gold2)}
+.coin.spin{animation:flip 1s ease-in-out}
+@keyframes flip{30%{transform:translateY(-70px) rotateX(540deg)}70%{transform:translateY(-30px) rotateX(1260deg)}100%{transform:rotateX(1800deg)}}
+@media(prefers-reduced-motion:reduce){.coin.spin{animation-duration:.01s}}
+.row{display:flex;gap:8px;margin:8px 0;align-items:center}.row>*{flex:1}
+.row .x,.row .dot{flex:0 0 auto}
+.dot{width:18px;height:18px;border-radius:50%}
+#pie{transition:transform 3s cubic-bezier(.15,.7,.1,1);width:220px;height:220px;border-radius:50%;margin:12px auto;border:6px solid var(--card)}
+.opt{display:flex;justify-content:space-between;gap:12px;width:100%;border-left:12px solid;text-align:left}
+small{color:var(--mute)}
+
+.traits li{cursor:pointer;transition:transform .12s,box-shadow .18s,border-color .18s;border:2px solid transparent}
+.traits li:hover{border-color:var(--gold);box-shadow:0 0 12px rgba(250,204,21,.28)}
+.traits li:active{transform:scale(.98)}
+.tap-hint{display:inline-block;font-size:.75rem;color:var(--gold2);margin-left:6px;opacity:.85}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin:14px 0;text-align:left}
+.fcard{display:flex;flex-direction:column;justify-content:space-between;gap:6px;padding:12px;border-radius:14px;cursor:pointer;text-align:left;transition:transform .12s,box-shadow .2s;min-height:86px}
+.fcard:active{transform:scale(.97)}
+.fcard.got{background:linear-gradient(145deg,#fef08a,#facc15);color:#3a2500;border:2px solid #fde047;box-shadow:0 0 18px rgba(250,204,21,.65),inset 0 0 10px rgba(255,255,255,.55)}
+.fcard.got small{color:#6b4600}
+.fcard.lock{background:#2d3340;color:#9aa3b2;border:2px solid #3f4756;opacity:.82}
+.fcard.lock small{color:#7c8596}
+.fcard .ftit{font-weight:700;font-size:.95rem;line-height:1.25}
+.fbar{height:10px;background:var(--card);border-radius:999px;overflow:hidden;margin:10px 0 14px}
+.fbar i{display:block;height:100%;background:linear-gradient(90deg,#f59e0b,#fde047);box-shadow:0 0 10px rgba(250,204,21,.6);transition:width .3s}
+.ftabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+.ftabs button{padding:8px 14px;font-size:.9rem}
+.ftabs button.on{background:var(--gold);color:#3a2800}
+#texp{position:fixed;inset:0;z-index:1000;background:rgba(10,14,24,.78);backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;padding:16px}
+#texp.on{display:flex}
+.tbox{width:min(540px,95vw);max-height:88vh;overflow-y:auto;background:var(--bg);color:var(--ink);border:2px solid var(--gold);border-radius:20px;padding:20px;text-align:left;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+.tbox h3{margin:0 0 8px;font-size:1.35rem;line-height:1.25}
+.tbadges{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+.tbadge{display:inline-block;padding:4px 10px;border-radius:999px;font-size:.78rem;font-weight:700}
+.tbadge.got{background:#facc15;color:#3a2500;box-shadow:0 0 12px rgba(250,204,21,.65)}
+.tbadge.lock{background:#374151;color:#d1d5db}
+.tbadge.cat{background:rgba(124,92,255,.22);color:#d8ccff;border:1px solid rgba(167,139,250,.45)}
+.tcard{background:var(--card);border-radius:12px;padding:12px 14px;margin:10px 0;font-size:.93rem;line-height:1.55}
+.tsec{margin-top:10px}
+.tsec:first-child{margin-top:0}
+.tsec h4{margin:0 0 4px;font-size:.78rem;text-transform:uppercase;letter-spacing:.07em;color:var(--gold)}
+.tsec p{margin:0}
+.tpart{background:rgba(255,255,255,.04);border:1px solid rgba(250,204,21,.28);border-radius:12px;padding:11px 13px;margin-top:10px}
+.tpart-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px;border-bottom:1px solid rgba(255,255,255,.1);padding-bottom:5px}
+.tpart-h strong{font-size:1rem;color:#fde047}
+.tpart-h span{font-size:.78rem;color:var(--mute)}
+.tnum{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:1.45rem;font-weight:700;letter-spacing:.14em;margin-bottom:4px}
+.tnum mark{background:var(--gold);color:#3a2500;border-radius:5px;padding:0 3px}
+
+</style>
+<script>
+window.CLStore=(function(){
+  const WN='AG_CL_STATE:',IDB='ag_chancelab_persist_v1';
+  let cache={},diskOk=null,idbP=null;
+  // Seed from localStorage & window.name synchronously
+  try{if(typeof window.name==='string'&&window.name.startsWith(WN)){Object.assign(cache,JSON.parse(window.name.slice(WN.length)))}}catch(_){}
+  try{for(const k of Object.keys(localStorage)){if(/^(rolled[2-5]?|slot|credits|firsts|cday|opts|cl_coin|cl_wheel|cl_dice|cl_del|cl_found)$/.test(k))cache[k]=localStorage.getItem(k)}}catch(_){}
+  function openIDB(){
+    if(idbP)return idbP;
+    idbP=new Promise(res=>{try{if(!indexedDB)return res(null);const r=indexedDB.open(IDB,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('kv'))r.result.createObjectStore('kv')};r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(_){res(null)}});
+    return idbP;
+  }
+  function idbGet(){return openIDB().then(d=>d?new Promise(res=>{try{const r=d.transaction('kv','readonly').objectStore('kv').get('all');r.onsuccess=()=>res(r.result||null);r.onerror=()=>res(null)}catch(_){res(null)}}):null)}
+  function idbPut(obj){openIDB().then(d=>{if(!d)return;try{d.transaction('kv','readwrite').objectStore('kv').put(obj,'all')}catch(_){}})}
+  function writeWN(){try{const str=WN+JSON.stringify(cache);if(str.length<1800000)window.name=str}catch(_){}}
+  function postDisk(patch){
+    if(diskOk===false)return;
+    try{fetch('./api/cl-store',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(patch),keepalive:true}).then(r=>{if(r.status===404||r.status===405)diskOk=false;else if(r.ok)diskOk=true}).catch(()=>{diskOk=false})}catch(_){diskOk=false}
+  }
+  function get(k){
+    try{const v=localStorage.getItem(k);if(v!==null&&v!=='')return v}catch(_){}
+    return cache[k]!==undefined?cache[k]:null;
+  }
+  function set(k,v){
+    if(v===null||v===undefined){delete cache[k];try{localStorage.removeItem(k)}catch(_){}}
+    else{const sv=String(v);cache[k]=sv;try{localStorage.setItem(k,sv)}catch(_){}}
+    writeWN();idbPut(cache);postDisk({[k]:v===undefined?null:(v===null?null:String(v))});
+  }
+  async function hydrate(){
+    let merged=false;
+    const absorb=(obj)=>{
+      if(!obj||typeof obj!=='object')return;
+      for(const[k,v]of Object.entries(obj)){
+        if(v===null||v===undefined||v==='')continue;
+        const cur=cache[k];
+        if(!cur||String(v).length>String(cur).length||(k==='credits'&&+v>+cur)){
+          cache[k]=String(v);try{localStorage.setItem(k,String(v))}catch(_){}
+          merged=true;
+        }
+      }
+    };
+    absorb(await idbGet());
+    try{
+      const r=await fetch('./api/cl-store',{cache:'no-store'});
+      if(r.ok){diskOk=true;absorb(await r.json())}else diskOk=false;
+    }catch(_){diskOk=false}
+    if(merged){writeWN();idbPut(cache)}
+    return merged;
+  }
+  return {get,set,hydrate,flushAll:()=>{writeWN();idbPut(cache);postDisk(cache)}};
+})();
+</script>
+</head>
+<body>
+<button id="credbar" aria-label="Credits. Tap to read how credits work"><span class="star">★</span> <span id="credn">0</span></button>
+<span id="credpop" aria-hidden="true"></span>
+<main>
+<section id="menu" class="on">
+<h1>Chance Lab</h1>
+<button class="big gold" data-go="flip">Flip a coin</button>
+<button class="big" data-go="pct">%</button>
+<button class="big" data-go="dice">Roll dice</button>
+<button class="big" data-go="wheel">Spin the wheel</button>
+<button class="big" data-go="lucky">Number roller</button>
+<button class="big" data-go="findings">All number findings</button>
+</section>
+
+<section id="flip">
+<button class="back" data-go="menu">Menu</button>
+<div class="coin" id="coin">?</div>
+<h2 id="res" aria-live="polite">Ready to flip</h2>
+<button class="big gold" id="toss">Flip</button>
+<small id="score">Heads 0, tails 0</small>
+</section>
+
+<section id="dice">
+<button class="back" data-go="menu">Menu</button>
+<h2>Roll dice</h2>
+<div class="row">
+<label>How many<input id="dn" type="number" min="1" max="10" value="2"></label>
+<label>Sides<input id="ds" type="number" min="2" max="1000" value="6" inputmode="numeric"></label>
+</div>
+<div class="coin" id="total_d">?</div>
+<p id="rolls" aria-live="polite">Ready to roll</p>
+<button class="big gold" id="roll">Roll</button>
+<small id="odds"></small>
+</section>
+
+<section id="wheel">
+<button class="back" data-go="menu">Menu</button>
+<h2>Spin the wheel</h2>
+<div class="pointer">▼</div>
+<div id="disc"></div>
+<h2 id="win" aria-live="polite">Ready to spin</h2>
+<label>Spins (1 to 100, random within 5 more or less)<input id="wrot" type="number" min="1" max="100" value="5" inputmode="numeric"></label>
+<button class="big gold" id="spin">Spin</button>
+<p><small>Type each choice and its amount. An amount of 10 takes as much room as ten choices worth 1.</small></p>
+<div id="key"></div>
+<button class="big" id="more">Add choice</button>
+</section>
+
+<section id="lucky">
+<button class="back" data-go="menu">Menu</button>
+<h2>Number roller</h2>
+<p id="warn" role="alert" class="warnbox" style="display:none"></p>
+<div id="code">?????</div>
+<p><span id="rar" class="badge"></span></p>
+<button id="mute">Sound on</button>
+<button class="big gold" id="gen">Roll a number</button>
+<div class="row"><label>Rolls per second (1 to 200)<input id="cps" type="number" min="1" max="200" value="10" inputmode="numeric"></label><button id="auto">Start auto roll</button></div>
+<fieldset id="stops"><legend>Pause on these ratings</legend></fieldset>
+<label class="chk"><input type="checkbox" id="full"> Stop auto roll completely when one hits</label>
+<button class="big gold" data-go="findings" id="findbtn">All findings (0 / 66)</button>
+<button class="big" data-go="ratings">All ratings</button>
+<button class="big" data-go="clear">Clear roll history</button>
+<button class="big" data-go="deleted">Deleted rolls</button>
+<h2 id="found" aria-live="polite">What’s inside your number?</h2>
+<ul id="traits" class="traits"></ul>
+<button class="big" data-go="saves">Change roll history</button>
+<h2 id="htitle">Your numbers, best first</h2>
+<p><small id="save">Saved on this device</small></p>
+<ol id="hist"></ol>
+<button id="older">Show more</button>
+</section>
+
+
+<section id="findings">
+<button class="back" id="fback" data-go="lucky">Back</button>
+<h2>All Number Findings</h2>
+<p id="fprog">Discovered 0 of 66 key things. Glowing yellow = found! Tap any card for a full explanation.</p>
+<div class="fbar"><i id="fbarf" style="width:0%"></i></div>
+<div class="ftabs">
+  <button class="on" data-ff="all">All</button>
+  <button data-ff="got">Found ★</button>
+  <button data-ff="lock">Not found</button>
+</div>
+<div class="fgrid" id="fgrid"></div>
+</section>
+
+<div id="texp" role="dialog" aria-modal="true" aria-labelledby="texp-title">
+  <div class="tbox">
+    <div class="tbadges">
+      <span id="texp-badge" class="tbadge"></span>
+      <span id="texp-cat" class="tbadge cat" style="display:none"></span>
+    </div>
+    <h3 id="texp-title"></h3>
+    <div id="texp-ctx" class="tcard" style="display:none"></div>
+    <div id="texp-desc" class="tcard"></div>
+    <div id="texp-meta" class="tcard"></div>
+    <button class="big gold" id="texp-close" style="margin:10px 0 0;padding:12px">Got it</button>
+  </div>
+</div>
+
+<section id="ratings">
+<button class="back" data-go="lucky">Back to roller</button>
+<h2>All ratings</h2>
+<div id="tiers"></div>
+<div id="can"><div id="demo" style="display:none"></div><p><span id="demotag" class="badge"></span></p><h2 id="canhead"></h2><div id="chips"></div><button id="canmore" style="display:none">Show more</button></div>
+<ol id="tnums" class="nums"></ol>
+</section>
+
+<section id="clear">
+<button class="back" data-go="lucky">Back to roller</button>
+<h2>Clear roll history</h2>
+<p><small>Only clears the history you’re using.</small></p>
+<label>Clear the last<input id="amt" type="number" min="1" value="5" inputmode="numeric"></label>
+<div class="row"><button id="cmin">Minutes</button><button id="chour">Hours</button><button id="cday">Days</button></div>
+<label>Delete the worst<input id="worstn" type="number" min="1" value="100" inputmode="numeric"></label>
+<button class="big" id="cworst">Delete worst</button>
+<button class="big" id="call">Clear all</button>
+<p id="cmsg" aria-live="polite">Cleared numbers can’t be brought back.</p>
+</section>
+
+<section id="saves">
+<button class="back" data-go="lucky">Back to roller</button>
+<h2>Roll histories</h2>
+<div id="slots"></div>
+</section>
+
+<section id="deleted">
+<button class="back" data-go="lucky">Back to roller</button>
+<h2>Deleted rolls</h2>
+<p><small><span class="dcount">0</span> deleted so far. Newest first, showing up to 200.</small></p>
+<ol class="dlog"></ol>
+</section>
+
+<section id="story">
+<button class="back" id="sback" data-go="menu">Back</button>
+<h2>Credits</h2>
+<p><strong>Your credits: <span id="credline">0</span></strong></p>
+<div class="guide">
+<h3>What this is</h3>
+<p>Chance Lab is a set of luck tools. Pick one from the main menu, play with it, and earn credits while you do. Credits don’t buy anything yet.</p>
+<h3>The screens</h3>
+<ul>
+<li><strong>Flip a coin:</strong> heads or tails, and it keeps count.</li>
+<li><strong>%:</strong> make your own named buttons and press them to count. A pie chart shows each one’s share, and you can spin the pie: bigger slices win more often.</li>
+<li><strong>Roll dice:</strong> 1 to 10 dice with any number of sides from 2 to 1,000. It shows your total and the odds of rolling that or higher.</li>
+<li><strong>Spin the wheel:</strong> type your choices and an amount for each. An amount of 10 takes as much room as ten choices worth 1.</li>
+<li><strong>Number roller:</strong> rolls a 5-digit number from 00000 to 99999 and lists everything special in it, like pairs, palindromes, famous numbers and brainrot numbers, each worth points.</li>
+</ul>
+<h3>Number ratings</h3>
+<p>A number’s points decide its rating. Rarer things inside it are worth more, and a number’s total adds up. 99999 and 00000 are always Godly.</p>
+<table><tr><th>Rating</th><th>Points</th><th>Numbers out of 100,000</th></tr><tr><td><span class="sw" style="background:#b8c2bd"></span>Common</td><td>0+</td><td>50,507</td></tr><tr><td><span class="sw" style="background:#6fdc8c"></span>Uncommon</td><td>60+</td><td>34,853</td></tr><tr><td><span class="sw" style="background:#5cb8ff"></span>Rare</td><td>150+</td><td>11,788</td></tr><tr><td><span class="sw" style="background:#c08bff"></span>Epic</td><td>300+</td><td>2,585</td></tr><tr><td><span class="sw" style="background:#ffc233"></span>Legendary</td><td>700+</td><td>254</td></tr><tr><td><span class="sw" style="background:#ff5d73"></span>Mythic</td><td>2,000+</td><td>9</td></tr><tr><td><span class="sw" style="background:#5ffbf1"></span>Godly</td><td>4,500+</td><td>4</td></tr></table>
+<p>Epic and above glow and play special sounds, and Legendary and above add a flash and confetti.</p>
+<h3>Number roller extras</h3>
+<ul>
+<li><strong>Auto roll:</strong> up to 200 rolls per second. You choose which ratings it pauses or stops on.</li>
+<li><strong>Roll histories:</strong> 5 separate histories, each keeping your best 15,000 rolls. When one is full, the lowest-scoring roll is deleted to make room.</li>
+<li><strong>Deleted rolls and clearing:</strong> every deleted number is listed, and you can clear by time, delete the worst, or clear everything.</li>
+</ul>
+<h3>How you earn credits</h3>
+<table>
+<tr><th>Action</th><th>Credits</th></tr>
+<tr><td>Press a button</td><td>1</td></tr>
+<tr><td>Flip a coin</td><td>5, plus a bonus for 5 or more of the same side in a row</td></tr>
+<tr><td>Roll dice</td><td>3 or more, higher the rarer your total</td></tr>
+<tr><td>Spin the wheel or pie</td><td>5 per second it spins, plus a bonus for landing on a small slice</td></tr>
+<tr><td>Press a % button</td><td>Extra when it’s a small share</td></tr>
+<tr><td>Roll a number by hand</td><td>Rare 5, Epic 30, Legendary 200, Mythic 1,000, Godly 5,000</td></tr>
+<tr><td>Auto roll a number</td><td>Only Legendary 50, Mythic 250, Godly 1,000</td></tr>
+<tr><td>High numbers</td><td>Extra from 95,000 up, the most from 99,900</td></tr>
+<tr><td>Daily visit, each minute playing</td><td>25 and 3</td></tr>
+<tr><td>First time using each screen</td><td>10</td></tr>
+<tr><td>First time landing each rating</td><td>A one-time prize that grows with the rating</td></tr>
+</table>
+<h3>The rules</h3>
+<ul>
+<li>Button presses and small wins are limited to 5 credits per second on each screen, so mashing buttons doesn’t pay.</li>
+<li>Unearned credits build a reserve of up to 1,000 that bigger payouts can draw from.</li>
+<li>Big prizes, like Legendary and above, long coin streaks, lucky landings and high numbers, pay on top of that limit.</li>
+<li>Your credits, rolled numbers, wheel choices, coin score, and % buttons are saved automatically.</li>
+</ul>
+</div>
+<button class="big gold" data-go="tale">Read the story</button>
+</section>
+
+<section id="tale">
+<button class="back" data-go="story">Back to credits</button>
+<h2>The Chance Lab</h2>
+<div class="tale">
+<p>Long before the first coin was ever flipped here, a tinkerer named Mira dug a workshop into the side of a quiet hill and hung a hand-painted sign over the door: The Chance Lab. Her neighbors thought luck was a ghost, something that visited when it pleased and vanished when you reached for it. Mira thought luck was a machine nobody had bothered to open. So she built one honest machine at a time: a brass coin that spins true, dice that can have anywhere from 2 to 1,000 sides, and a great painted wheel with slices as wide as your hopes. Each one answers the same way every time: fairly, randomly, and without any favorites.</p>
+<p>But the machine she loved most stands at the back of the lab. The Number Roller holds every five-digit number there is, from 00000 to 99999, one hundred thousand of them, and every roll pulls one out of the dark. Each number secretly carries things: pairs, palindromes, straights, famous codes like 1337 and 404, even strange brainrot numbers like 67 and 55. Every thing found is worth points, and the rarer it is, the more it is worth. Add the points up and the number earns a rating: Common, Uncommon, Rare, Epic, Legendary, Mythic, and the colossal Godly. Epic numbers glow, Legendary ones pulse and throw confetti, and a Godly number, like the perfect 99999, makes the whole lab shake while a deep rumble rolls through the floor.</p>
+<p>Mira kept careful notes. Her percent corner lets you name your own buttons, press them as often as you like, and watch a pie chart grow to show who owns how much. When she got tired of just staring at the pie, she gave it a pointer and spun it, so bigger slices win more often. For the Number Roller she kept five notebooks, five separate roll histories that never touch each other, and each one holds her best 15,000 rolls. When a notebook is full, the weakest roll is crossed out to make room, and every crossed-out number is written on the Deleted rolls page so nothing vanishes without a trace. She even built an auto roller that can hammer the machine up to 200 times a second and pause only for the ratings you care about.</p>
+<p>Then, one stormy night, Mira invented credits. She called them sparks, tiny coins of curiosity that the lab pays out for doing things, and her one big rule was that the rarer something is, the more it pays. A button press pays 1, and no room will pay more than 5 sparks per second for ordinary play, so mashing buttons gets you nowhere. A coin flip pays 5, with huge bonuses for five or more of the same side in a row. A dice roll pays more the rarer your total was, and a wheel or pie spin pays 5 for every second it spins, plus extra for landing on a skinny slice. Number rolls pay by rating. Roll by hand and Rare pays 5, Epic 30, Legendary 200, Mythic 1,000 and Godly 5,000, with extra for numbers from 95,000 up. The auto roller is stingier: it pays only for Legendary at 50, Mythic at 250 and Godly at 1,000. You also earn 25 for your first visit each day, 3 for every minute you play, 10 the first time you try each machine, and a big one-time prize the first time you land each rating. Right now the sparks don’t buy anything, because Mira says the vault is still being built.</p>
+<p>So that is the Chance Lab, and you are its newest apprentice. Luck can’t be bullied or begged, but it can be understood, one flip, one spin and one roll at a time, and the little bar in the corner of every screen is Mira’s way of saying thank you for paying attention. Someday the vault will open, and the sparks you are saving now will mean something. Until then, chase the glow, hunt for the Godly numbers, and remember that every single roll is a small story, and any of them could be the one that makes the floor shake.</p>
+</div>
+</section>
+
+<section id="detail">
+<button class="back" id="dback" data-go="lucky">Back</button>
+<h2 id="dnum"></h2>
+<p><span id="drar" class="badge"></span></p>
+<p id="dpts"></p>
+<ul id="dlist" class="traits"></ul>
+</section>
+
+<section id="setup">
+<button class="back" data-go="menu">Menu</button>
+<h2>How many options?</h2>
+<input id="num" type="number" min="1" max="50" value="3" inputmode="numeric" aria-label="Number of options">
+<button class="big gold" id="make">Make buttons</button>
+</section>
+
+<section id="pct">
+<button class="back" data-go="menu">Menu</button>
+<div class="pointer">▼</div>
+<div id="pie" role="img" aria-label="Pie chart of option shares"></div>
+<small id="total"></small>
+<label>Spins (1 to 100, random within 5 more or less)<input id="prot" type="number" min="1" max="100" value="5" inputmode="numeric"></label>
+<button class="big gold" id="pspin">Spin the pie</button>
+<h2 id="pwin" aria-live="polite"></h2>
+<div id="opts"></div>
+<button class="big gold" id="add">Add option</button>
+<h2>Button names</h2>
+<div id="names"></div>
+<div class="row"><button id="undo">Undo press</button><button id="zero">Reset counts</button></div>
+<button class="big" id="fresh">Start over</button>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let credits=0,credRef,credDue=0,credRaf=0,gain=0,lastWhy='',popT;
+const firsts=new Set();
+try{credits=+CLStore.get('credits')||0;JSON.parse(CLStore.get('firsts')||'[]').forEach(f=>firsts.add(f))}catch(e){}
+function paint(){
+  credRaf=0;
+  $('credn').textContent=credits.toLocaleString();
+  const p=$('credpop');
+  p.textContent='+'+gain.toLocaleString()+(lastWhy?' '+lastWhy:'');
+  p.classList.add('show');clearTimeout(popT);
+  popT=setTimeout(()=>{p.classList.remove('show');gain=0},1300);
+}
+const buckets={},RATE=5,RESERVE=1000;
+function earn(n,why,bypass){
+  if(!(n>0))return;
+  if(!bypass){
+    let k=document.querySelector('section.on')?.id||'menu';if(k==='setup')k='pct';
+    const now=performance.now(),b=buckets[k]||(buckets[k]={t:100,at:now});
+    b.t=Math.min(RESERVE,b.t+(now-b.at)/1000*RATE);b.at=now;
+    const paid=Math.min(n,Math.floor(b.t));
+    b.t-=paid;n=paid;
+    if(n<=0)return;
+  }
+  credits+=n;gain+=n;lastWhy=why||'';
+  if(!credRaf)credRaf=requestAnimationFrame(paint);
+  if(!credDue)credDue=setTimeout(saveCredits,400);
+}
+function saveCredits(){
+  clearTimeout(credDue);credDue=0;
+  try{CLStore.set('credits',credits);CLStore.set('firsts',JSON.stringify([...firsts]))}catch(e){}
+  if(credRef)credRef.set({credits,firsts:[...firsts]}).catch(()=>{});
+}
+function first(k,label){if(firsts.has(k))return;firsts.add(k);earn(10,'First time: '+label,true)}
+function earnRoll(i,val){
+  if(!firsts.has('r'+i)){firsts.add('r'+i);earn(25*(i+1),'First '+TIERS[i][0]+'!',true)}
+  const name=TIERS[i][0]+' roll';
+  if(running){if(i>=4)earn([50,250,1000][i-4],name,true);return}
+  const prize=[0,0,5,30,200,1000,5000][i];
+  earn(prize,name,i>=4);
+  const hi=val>=99900?200:val>=99000?40:val>=95000?5:0;
+  earn(hi,'High number',hi>=40);
+}
+function spinPay(dur,p,why){
+  const base=Math.round(5*dur);
+  earn(base,why);
+  const extra=Math.round(base*.5*Math.log2(1/Math.min(1,Math.max(p,1e-6))));
+  earn(extra,'Lucky landing',true);
+}
+$('credn').textContent=credits.toLocaleString();
+document.addEventListener('click',e=>{if(e.target.closest('button')&&!e.target.closest('#credbar'))earn(1)});
+addEventListener('pagehide',saveCredits);
+setInterval(()=>{if(!document.hidden)earn(3,'Playing time',true)},60000);
+try{const day=new Date().toDateString();if(CLStore.get('cday')!==day){CLStore.set('cday',day);setTimeout(()=>earn(25,'Daily bonus',true),400)}}catch(e){}
+const colors=['#f2b632','#e8604c','#3d9be0','#4cbf7f','#9b6fd4','#ee8ac0','#33bfbf','#f28a2e','#8a9a3b','#6673d9'];
+const color=i=>i<10?colors[i]:`hsl(${i*137.5%360} 65% 55%)`;
+let opts=[],history=[];
+try{const s=JSON.parse(CLStore.get('opts')||'null');if(Array.isArray(s))opts=s}catch(e){}
+const save=()=>{try{CLStore.set('opts',JSON.stringify(opts))}catch(e){}};
+function go(id){
+  if(id==='pct'&&!opts.length)id='setup';
+  const was=document.querySelector('section.on')?.id;
+  if(id==='story'){if(was&&was!=='story'&&was!=='tale')$('sback').dataset.go=was;$('credline').textContent=credits.toLocaleString()}
+  if(id==='findings'){if(was&&was!=='findings')$('fback').dataset.go=was;renderFindings()}
+  const labels={flip:'coin flip',pct:'percent',dice:'dice',wheel:'wheel',lucky:'number roller'};
+  if(labels[id])first(id,labels[id]);
+  document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===id));
+  if(id==='pct')build();
+}
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+
+let heads=0,tails=0,lastSide=null,streak=0;
+function loadCoin(){try{const c=JSON.parse(CLStore.get('cl_coin')||'null');if(c){heads=+c.h||0;tails=+c.t||0;lastSide=c.l??null;streak=+c.s||0;$('score').textContent=`Heads ${heads}, tails ${tails}`}}catch(_){}}
+function saveCoin(){try{CLStore.set('cl_coin',JSON.stringify({h:heads,t:tails,l:lastSide,s:streak}))}catch(_){}}
+loadCoin();
+$('toss').onclick=()=>{
+  const h=Math.random()<.5,c=$('coin');
+  $('toss').disabled=true;c.textContent='';$('res').textContent='Flipping…';
+  c.classList.remove('spin');void c.offsetWidth;c.classList.add('spin');
+  setTimeout(()=>{
+    h?heads++:tails++;streak=lastSide===h?streak+1:1;lastSide=h;
+    earn(5,'Coin flip');
+    if(streak>=5)earn(Math.min(5000,5*2**(streak-5)),streak+' in a row!',true);
+    c.textContent=h?'H':'T';$('res').textContent=h?'Heads!':'Tails!';
+    $('score').textContent=`Heads ${heads}, tails ${tails}`;saveCoin();$('toss').disabled=false;
+  },1000);
+};
+
+const newOpt=()=>({name:'Option '+(opts.length+1),n:0});
+$('make').onclick=()=>{
+  const n=Math.min(50,Math.max(1,parseInt($('num').value)||1));
+  opts=[];history=[];for(let i=0;i<n;i++)opts.push(newOpt());
+  save();go('pct');
+};
+$('add').onclick=()=>{opts.push(newOpt());save();build()};
+$('undo').onclick=()=>{const o=history.pop();if(o&&o.n>0){o.n--;save();update()}};
+let armed;
+function confirmTap(btn,label,act){
+  btn.onclick=()=>{
+    if(armed===btn){armed=null;btn.textContent=label;act();return}
+    armed=btn;btn.textContent='Tap again to confirm';
+    setTimeout(()=>{if(armed===btn)armed=null;btn.textContent=label},2500);
+  };
+}
+confirmTap($('zero'),'Reset counts',()=>{opts.forEach(o=>o.n=0);history=[];save();update()});
+confirmTap($('fresh'),'Start over',()=>{opts=[];history=[];save();go('setup')});
+
+$('roll').onclick=()=>{
+  const n=Math.min(10,Math.max(1,parseInt($('dn').value)||1)),s=Math.min(1000,Math.max(2,parseInt($('ds').value)||6));
+  $('dn').value=n;$('ds').value=s;try{CLStore.set('cl_dice',JSON.stringify({n,s}))}catch(_){}
+  const r=Array.from({length:n},()=>1+Math.floor(Math.random()*s)),t=r.reduce((a,b)=>a+b,0);
+  let d=[1];
+  for(let i=0;i<n;i++){const next=Array(d.length+s).fill(0);d.forEach((p,j)=>{for(let f=1;f<=s;f++)next[j+f]+=p/s});d=next}
+  const atLeast=d.slice(t).reduce((a,b)=>a+b,0)*100;
+  $('total_d').textContent=t;
+  earn(3+Math.round(2*Math.log2(1/Math.max(d[t],1e-300))),'Dice roll');
+  $('rolls').textContent=`${n}d${s}: ${r.join(' + ')}`;
+  $('odds').textContent=`Chance of ${t} or higher: ${+atLeast.toPrecision(3)}%. Average total: ${n*(s+1)/2}.`;
+};
+
+let turn=0;
+const wheel=['Pizza','Tacos','Sushi','Burgers'].map(name=>({name,w:1}));
+function saveWheel(){try{CLStore.set('cl_wheel',JSON.stringify(wheel))}catch(_){}}
+function loadWheel(){try{const w=JSON.parse(CLStore.get('cl_wheel')||'null');if(Array.isArray(w)&&w.length){wheel.length=0;w.forEach(x=>wheel.push({name:String(x.name||''),w:x.w??1}))}}catch(_){}}
+loadWheel();
+const weight=o=>Math.max(0,parseFloat(o.w)||0);
+const sum=()=>wheel.reduce((a,o)=>a+weight(o),0);
+function drawWheel(){
+  const t=sum();let at=0;
+  const parts=wheel.map((o,i)=>{const p=t?weight(o)/t:0;$('key').children[i].lastChild.textContent=`${+(p*100).toFixed(1)}%`;return `${color(i)} ${at*360}deg ${(at+=p)*360}deg`});
+  $('disc').style.background=t?`conic-gradient(${parts})`:'var(--card)';
+  $('disc').style.transition='none';turn=0;$('disc').style.transform='';
+  void $('disc').offsetWidth;$('disc').style.transition='';
+}
+function buildWheel(){
+  $('key').textContent='';
+  wheel.forEach((o,i)=>{
+    const r=el('div','row',$('key'));el('span','dot',r).style.background=color(i);
+    const name=el('input','',r);name.value=o.name;name.setAttribute('aria-label','Choice '+(i+1));
+    name.oninput=()=>{o.name=name.value;saveWheel();$('win').textContent='Ready to spin'};
+    const w=el('input','amt',r);w.type='number';w.min=0;w.value=o.w;w.inputMode='decimal';w.setAttribute('aria-label','Amount for choice '+(i+1));
+    w.oninput=()=>{o.w=w.value;saveWheel();drawWheel()};
+    const x=el('button','x',r);x.textContent='✕';x.setAttribute('aria-label','Remove choice '+(i+1));
+    x.onclick=()=>{if(!$('spin').disabled){wheel.splice(i,1);saveWheel();buildWheel()}};
+    el('small','pc',r);
+  });
+  drawWheel();
+}
+$('more').onclick=()=>{if(!$('spin').disabled){wheel.push({name:'Choice '+(wheel.length+1),w:1});saveWheel();buildWheel()}};
+buildWheel();
+$('spin').onclick=()=>{
+  const t=sum();
+  if(!t){$('win').textContent='Give a choice an amount above 0';return}
+  const lock=v=>$('wheel').querySelectorAll('input,#spin,#more,.x').forEach(e=>e.disabled=v);
+  lock(true);$('win').textContent='Spinning…';
+  const sp=spinAmount('wrot');
+  turn+=sp.deg;
+  $('disc').style.transitionDuration=sp.dur+'s';
+  $('disc').style.transform=`rotate(${turn}deg)`;
+  setTimeout(()=>{
+    let left=(360-turn%360)%360/360*t;
+    const hit=wheel.find(o=>(left-=weight(o))<0);
+    $('win').textContent=hit?hit.name:'Spin again';spinPay(sp.dur,hit?weight(hit)/t:1,'Wheel spin');
+    lock(false);
+  },sp.dur*1000+50);
+};
+
+const d=s=>[...s].map(Number);
+const has=x=>Object.assign(s=>s.includes(x),{q:x});
+const most=s=>Math.max(...d(s).map(a=>s.split(a).length-1));
+const groups=s=>d('0123456789').map(a=>s.split(a).length-1).filter(Boolean).sort().join('');
+const dsum=s=>d(s).reduce((a,b)=>a+b,0);
+const steps=(s,k)=>d(s).every((a,i,x)=>!i||a-x[i-1]===k);
+const prime=n=>{if(n<2)return false;for(let i=2;i*i<=n;i++)if(n%i===0)return false;return true};
+const traits=[
+['The jackpot zero',s=>+s===0],['Within 10 of the bottom',s=>+s<=10],['Within 10 of the top',s=>+s>=99989],['Perfect, ends in 0000',s=>s.endsWith('0000')],['Under 100',s=>+s<100],['Under 1,000',s=>+s<1000],['Under 10,000',s=>+s<10000],
+['High roller, 90,000+',s=>+s>=90000],['Sky high, 99,000+',s=>+s>=99000],['Nearly maxed, 99,900+',s=>+s>=99900],['The absolute max',has('99999')],['Dead center',has('50000')],
+['Pair',s=>most(s)===2],['Two pairs',s=>groups(s)==='122'],['Three of a kind',s=>most(s)===3],['Full house',s=>groups(s)==='23'],['Four of a kind',s=>most(s)===4],['Five of a kind',s=>most(s)===5],
+['Double digit side by side',s=>/(\d)\1/.test(s)],['Triple in a row',s=>/(\d)\1\1/.test(s)],['All different digits',s=>most(s)===1],
+['Palindrome',s=>s===[...s].reverse().join('')],['Straight up, like 34567',s=>steps(s,1)],['Countdown, like 76543',s=>steps(s,-1)],
+['Digits never go down',s=>d(s).every((a,i,x)=>!i||a>=x[i-1])],['Digits never go up',s=>d(s).every((a,i,x)=>!i||a<=x[i-1])],
+['Zigzag like ABABA',s=>/^(\d)(?!\1)(\d)\1\2\1$/.test(s)],['Echo, a two-digit chunk repeats',s=>/(\d\d)\d?\1/.test(s)],['Bookends match',s=>s[0]===s[4]],
+['All even digits',s=>d(s).every(a=>a%2===0)],['All odd digits',s=>d(s).every(a=>a%2)],['Only 0s and 1s, binary',s=>/^[01]+$/.test(s)],
+['Round number, ends in 00',s=>s.endsWith('00')],['Very round, ends in 000',s=>s.endsWith('000')],
+['Prime number',s=>prime(+s)],['Perfect square',s=>Number.isInteger(Math.sqrt(+s))],['Perfect cube',s=>Number.isInteger(Math.round(Math.cbrt(+s))**3===+s?1:.5)],
+['Power of 2',s=>+s>0&&(+s&(+s-1))===0],['Fibonacci number',s=>[5,8].some(k=>{const r=Math.sqrt(5*s*s+(k===5?4:-4));return Number.isInteger(r)})],
+['Digit sum is 7',s=>dsum(s)===7],['Digit sum over 35',s=>dsum(s)>35],
+['Brainrot: 67',has('67')],['Brainrot: 41',has('41')],['Brainrot: 61',has('61')],['Brainrot: 55',has('55')],['Brainrot: 21, as in 9 + 10',has('21')],['Brainrot: 1738',has('1738')],
+['The answer to everything: 42',has('42')],['Secret agent 007',has('007')],['Error 404',has('404')],['Leet 1337',has('1337')],['Lucky 777',has('777')],['Spooky 666',has('666')],['Unlucky 13',has('13')],['Over 9000 meme: 9001',has('9001')],
+['Pi: 314',has('314')],['First five of pi',has('31415')],['Euler’s number: 271',has('271')],['Golden ratio: 1618',has('1618')],['The classic 12345',has('12345')],['Hello world of code: 101',has('101')],['Game tile 2048',has('2048')],['Open all week: 247',has('247')],['Days in a year: 365',has('365')],['Largest 16-bit number',has('65535')],['Seconds in a day',has('86400')]
+];
+let odds,cur=0;
+const skey=i=>'rolled'+(i?i+1:'');
+const slots=[0,1,2,3,4].map(i=>{try{const g=JSON.parse(CLStore.get(skey(i))||'null');if(Array.isArray(g))return g}catch(e){}return []});
+try{const n=+CLStore.get('slot');if(n>0&&n<5)cur=Math.floor(n)}catch(e){}
+let got=slots[cur];
+let cloud,queue=Promise.resolve();
+let due;
+const wipes=[];
+function keep(now){
+  if(now)flush();else if(!due)due=setTimeout(flush,400);
+}
+const CAP=15000,deletedLog=[];
+let deletedTotal=0;
+function saveDel(){try{CLStore.set('cl_del',JSON.stringify({t:deletedTotal,l:deletedLog.slice(-200)}))}catch(_){}}
+function loadDel(){try{const d=JSON.parse(CLStore.get('cl_del')||'null');if(d){deletedTotal=+d.t||0;deletedLog.length=0;(d.l||[]).forEach(x=>deletedLog.push(x))}}catch(_){}}
+loadDel();
+function logGone(list,why){
+  if(!list.length)return;
+  deletedTotal+=list.length;
+  list.slice(-1000).forEach(x=>{const r=rate(x.slice(0,5));deletedLog.push({s:r.s,pts:r.pts,t:TIERS[tier(r)][0],why})});
+  while(deletedLog.length>1000)deletedLog.shift();saveDel();
+  if(!pend)pend=requestAnimationFrame(renderLog);
+}
+let pend=0;
+function renderLog(){
+  pend=0;
+  document.querySelectorAll('.dcount').forEach(e=>e.textContent=deletedTotal.toLocaleString());
+  document.querySelectorAll('.dlog').forEach(ol=>{
+    ol.textContent='';
+    deletedLog.slice(-200).reverse().forEach(d=>el('li','',ol).textContent=`${d.s}, ${d.pts.toLocaleString()} pts, ${d.t}: ${d.why}`);
+  });
+  showWarn();
+}
+function showWarn(){
+  const d=deletedLog[deletedLog.length-1];
+  const txt=(warn?warn+' ':'')+(d?`Last deleted number: ${d.s} (${d.pts.toLocaleString()} pts).`:'');
+  $('warn').textContent=txt;$('warn').style.display=txt?'':'none';
+}
+let warn='',pctNow=0;
+function flush(i){
+  if(typeof i!=='number'){clearTimeout(due);due=0;i=cur;slots[cur]=got}
+  warn='';
+  if(slots[i].length>CAP){
+    const sorted=[...slots[i]].sort((a,b)=>rate(b.slice(0,5)).pts-rate(a.slice(0,5)).pts);
+    slots[i]=sorted.slice(0,CAP);logGone(sorted.slice(CAP),`History ${i+1} was full`);
+    if(i===cur)got=slots[i];
+    warn=`History ${i+1} was over ${CAP.toLocaleString()} rolls, so the lowest-scoring ones were dropped.`;
+  }
+  const all=slots[i];
+  let ok=true;
+  try{CLStore.set(skey(i),JSON.stringify(all))}catch(e){ok=false}
+  try{
+    let used=0;for(const k of Object.keys(localStorage))used+=k.length+(localStorage.getItem(k)||'').length;
+    const pct=Math.round(used/5e6*100);
+    pctNow=pct;
+    if(!ok)warn='Device storage is full, so your newest rolls may not be saved here. Clear some history.';
+    else if(pct>=80)warn=`Device storage is ${pct}% full. Clear some history soon.`;
+  }catch(e){}
+  showWarn();
+  $('save').textContent=warn||(cloud?'Saved to your account':'Saved on this device')+`, device storage ${pctNow}% used`;
+  if(cloud){const ref=cloud[i],list=[...all];queue=queue.then(()=>ref.set({list})).then(()=>$('save').textContent=warn||'Saved to your account',()=>$('save').textContent=(warn?warn+' ':'')+'Couldn\u2019t save online, kept on this device')}
+}
+addEventListener('pagehide',flush);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stopAuto();flush()}});
+/* Local storage enabled for Google Antigravity */
+const cache={};
+const rated=(s,skip,r)=>{if(!skip)cache[s]=r;return r};
+function rate(s,skip){
+  if(cache[s])return cache[s];
+  odds=odds||traits.map(([,f])=>{let c=0;for(let i=0;i<100000;i++)if(f(String(i).padStart(5,'0')))c++;return c});
+  const list=combine(traits.map(([name,f],i)=>f(s)?{name,f,c:odds[i],pts:Math.round(Math.sqrt(100000/odds[i])*10)}:null).filter(Boolean),s).sort((a,b)=>b.pts-a.pts);
+  return rated(s,skip,{s,list,pts:list.reduce((a,t)=>a+t.pts,0)});
+}
+function combine(list,s){
+  const beats={'Within 10 of the bottom':['Under 100','Under 1,000','Under 10,000'],'Within 10 of the top':['Nearly maxed, 99,900+','Sky high, 99,000+','High roller, 90,000+'],'Perfect, ends in 0000':['Very round, ends in 000','Round number, ends in 00'],'Two pairs':['Pair'],'Full house':['Three of a kind'],'Triple in a row':['Double digit side by side'],'Under 100':['Under 1,000','Under 10,000'],'Under 1,000':['Under 10,000'],'Nearly maxed, 99,900+':['Sky high, 99,000+','High roller, 90,000+'],'Sky high, 99,000+':['High roller, 90,000+'],'Very round, ends in 000':['Round number, ends in 00'],'First five of pi':['Pi: 314']};
+  const gone=list.flatMap(t=>beats[t.name]||[]);
+  list=list.filter(t=>!gone.includes(t.name));
+  list.forEach(t=>{
+    if(t.name==='Two pairs')t.pts*=3;
+    if(t.name==='Double digit side by side'&&s.match(/(\d)\1+/g).length>1){t.name='2 side by side doubles';t.text=s.match(/(\d)\1+/g).join(' and ');t.at=spot({name:'Double digit side by side',f:t.f},s);t.pts*=3}
+  });
+  const times=t=>s.split(t.f.q).length-1;
+  const merge=(items,word)=>{
+    const n=items.reduce((a,t)=>a+times(t),0);
+    if(n<2)return;
+    list=list.filter(t=>!items.includes(t));
+    list.push({
+      name:n+' '+word,
+      text:items.flatMap(t=>Array(times(t)).fill(t.f.q)).join(' and '),
+      at:[...new Set(items.flatMap(t=>spot(t,s)))],
+      pts:items.reduce((a,t)=>a+t.pts*times(t),0)*n,
+      comboCount:n,
+      parts:items.map(t=>({name:t.name,q:t.f.q,count:times(t),c:t.c,pts:t.pts}))
+    });
+  };
+  const brain=t=>t.name.startsWith('Brainrot');
+  merge(list.filter(brain),'brainrots');
+  merge(list.filter(t=>t.f&&t.f.q&&!brain(t)&&t.name!=='The absolute max'&&t.name!=='Dead center'),'iconic numbers');
+  return list;
+}
+function spot({name,f},s){
+  const all=[0,1,2,3,4],hit=new Set();
+  const mark=(i,n)=>{while(n--)hit.add(i++)};
+  const re=r=>{for(const m of s.matchAll(r))mark(m.index,m[0].length)};
+  const count=k=>all.filter(i=>s.split(s[i]).length-1===k);
+  if(f.q)for(let i=s.indexOf(f.q);i>=0;i=s.indexOf(f.q,i+1))mark(i,f.q.length);
+  else if(name==='Pair'||name==='Two pairs')return count(2);
+  else if(name==='Three of a kind')return count(3);
+  else if(name==='Four of a kind')return count(4);
+  else if(name==='Double digit side by side')re(/(\d)\1+/g);
+  else if(name==='Triple in a row')re(/(\d)\1\1+/g);
+  else if(name==='Double 67')re(/67/g);
+  else if(name==='Bookends match')return [0,4];
+  else if(name.startsWith('Echo')){const m=s.match(/(\d\d)\d?\1/);mark(m.index,2);mark(m.index+m[0].length-2,2)}
+  else return all;
+  return [...hit];
+}
+function show(s){
+  const r=rate(s);recordDiscovery(s);
+  dress($('code'),$('rar'),r);
+  $('code').textContent=s;
+  $('found').textContent=`${r.pts.toLocaleString()} points, ${r.list.length} thing${r.list.length===1?'':'s'} found`;
+  fill(r,$('traits'));
+}
+function fill(r,ul){
+  const s=r.s;
+  ul.textContent='';
+  r.list.forEach(t=>{
+    const li=el('li','',ul),left=el('span','',li),at=t.at||spot(t,s);
+    const named=!t.text&&t.f.q&&t.name.includes(t.f.q);
+    at.sort();
+    const digits=t.text||(t.name==='Two pairs'?[...new Set(at.map(i=>s[i]))].map(c=>c+c).join(' and '):at.map((i,k)=>(k&&i>at[k-1]+1?' and ':'')+s[i]).join(''));
+    el('div','',left).textContent=t.name.replace('Brainrot: ','Brainrot ').replace('Two pairs','2 pairs')+':'+(named?'':' '+digits);
+    const row=el('div','where',left);
+    [...s].forEach((ch,i)=>el(at.includes(i)?'mark':'span','',row).textContent=ch);
+    const sm=el('small','',li);
+    sm.textContent=`+${t.pts} pts, `+(t.c?`1 in ${Math.round(100000/t.c).toLocaleString()}`:'combo bonus');
+    el('span','tap-hint',sm).textContent='ⓘ tap';
+    li.setAttribute('role','button');li.tabIndex=0;
+    const open=()=>openTraitExplain(t,r);
+    li.onclick=open;li.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}};
+  });
+}
+function addRow(r,parent){
+  const b=el('button','row',el('li','',parent));
+  el('span','',b).textContent=r.s;el('span','',b).textContent=r.pts.toLocaleString()+' pts';
+  const [name,col]=TIERS[tier(r)];
+  const tag=el('span','badge',b);tag.textContent=name;tag.style.background=col;
+  b.style.borderLeft='10px solid '+col;
+  b.onclick=()=>openNum(r);
+}
+function openNum(r){
+    $('dback').dataset.go=$('ratings').classList.contains('on')?'ratings':'lucky';
+    stopAuto();go('detail');
+    dress($('dnum'),$('drar'),r);
+    $('dnum').textContent=r.s;
+    $('dpts').textContent=`${r.pts.toLocaleString()} points, ${r.list.length} thing${r.list.length===1?'':'s'} found`;
+    fill(r,$('dlist'));
+    window.scrollTo(0,0);
+    celebrate(tier(r));
+}
+function deep(i){
+  const t=audio.currentTime,len=i===6?4:3;
+  const swell=(node,peak)=>{const g=audio.createGain();g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(peak,t+.8);g.gain.exponentialRampToValueAtTime(.001,t+len);node.connect(g).connect(audio.destination)};
+  [65,98,130.8,196].forEach(f=>{const o=audio.createOscillator();o.frequency.setValueAtTime(f,t);o.frequency.linearRampToValueAtTime(f*1.03,t+len);swell(o,i===6?.06:.12);o.start(t);o.stop(t+len)});
+  if(i<6)return;
+  const sr=audio.sampleRate,parts=[];
+  const noise=(sec,make)=>{const b=audio.createBuffer(2,sr*sec,sr);[0,1].forEach(c=>make(b.getChannelData(c),b.length));return b};
+  const rocks=noise(10,d=>{let last=0,amp=.6,aim=.6,hit=0,grit=0;for(let k=0;k<d.length;k++){const w=Math.random()*2-1;if(k%Math.floor(sr/6)===0)aim=.35+Math.random()*.65;amp+=(aim-amp)*.0003;last=(last+.02*w)/1.02;if(Math.random()<4/sr)hit=.5+Math.random()*.5;hit*=1-9/sr;grit+=(w-grit)*.06;d[k]=last*3*amp+grit*hit*1.4}});
+  const hall=noise(3,(d,n)=>{for(let k=0;k<n;k++)d[k]=(Math.random()*2-1)*Math.pow(1-k/n,3)});
+  const master=audio.createGain(),squash=audio.createDynamicsCompressor(),verb=audio.createConvolver(),wet=audio.createGain();
+  verb.buffer=hall;wet.gain.value=.35;
+  master.connect(squash);master.connect(verb).connect(wet).connect(squash);const loud=audio.createGain();loud.gain.value=.55;squash.connect(loud).connect(audio.destination);
+  master.gain.setValueAtTime(.7,t);master.gain.setValueAtTime(.7,t+6);master.gain.exponentialRampToValueAtTime(.001,t+10);
+  const env=(src,points,node)=>{const g=audio.createGain();g.gain.setValueAtTime(.001,t);points.forEach(([at,v])=>g.gain.exponentialRampToValueAtTime(v,t+at));(node?src.connect(node):src).connect(g).connect(master);src.start(t);src.stop(t+10);parts.push(src)};
+  const play=b=>{const s=audio.createBufferSource();s.buffer=b;return s};
+  const filter=(type,hz,q)=>{const f=audio.createBiquadFilter();f.type=type;f.frequency.setValueAtTime(hz,t);f.Q.value=q;return f};
+  env(play(rocks),[[1.5,.9],[10,.5]],filter('lowpass',500,.7));
+  const suck=filter('bandpass',80,3);
+  suck.frequency.exponentialRampToValueAtTime(1400,t+4);suck.frequency.exponentialRampToValueAtTime(60,t+10);
+  env(play(rocks),[[4,1.4],[5,.4],[10,.05]],suck);
+  const boom=audio.createOscillator();
+  boom.frequency.setValueAtTime(110,t);boom.frequency.exponentialRampToValueAtTime(30,t+2.5);
+  env(boom,[[.05,.9],[3,.15],[10,.001]]);
+  [41,41.7,82.5].forEach(f=>{const o=audio.createOscillator();o.type='sawtooth';o.frequency.value=f;env(o,[[3,.14],[10,.05]],filter('lowpass',180,4))});
+  if(rumble)rumble.stop();
+  rumble={stop(){master.disconnect();squash.disconnect();parts.forEach(p=>p.stop())}};
+}
+let every,finding,limit=100,picked=6;
+function showCan(){
+  if(!every){
+    every=TIERS.map(()=>[]);
+    for(let n=0;n<100000;n++){const r=rate(String(n).padStart(5,'0'),true);every[tier(r)].push([r.s,r.pts])}
+    every.forEach(a=>a.sort((x,y)=>y[1]-x[1]));
+  }
+  const list=every[picked],name=TIERS[picked][0];
+  $('canhead').textContent=`${list.length.toLocaleString()} numbers can be ${name}`;
+  $('chips').textContent='';
+  list.slice(0,limit).forEach(([s])=>{const c=el('button','chip',$('chips'));c.textContent=s;c.onclick=()=>openNum(rate(s))});
+  $('canmore').style.display=list.length>limit?'':'none';
+}
+$('canmore').onclick=()=>{limit+=100;showCan()};
+const ranked=()=>got.map(x=>rate(x.slice(0,5))).sort((a,b)=>b.pts-a.pts);
+let shown=100;
+function history5(){
+  $('htitle').textContent=`History ${cur+1}, best first`;
+  $('hist').textContent='';
+  ranked().slice(0,shown).forEach(r=>addRow(r,$('hist')));
+  $('older').style.display=got.length>shown?'':'none';
+}
+$('older').onclick=()=>{shown+=100;history5()};
+function ratings(){
+  stopAuto();
+  const all=ranked();
+  $('demo').style.display='none';$('demotag').textContent='';clearTimeout(finding);
+  $('tiers').textContent='';$('tnums').textContent='';$('chips').textContent='';$('canhead').textContent='';$('canmore').style.display='none';
+  [...TIERS.keys()].reverse().forEach(i=>{
+    const [name,col,min]=TIERS[i],mine=all.filter(r=>tier(r)===i);
+    const b=el('button','big',$('tiers'));
+    b.style.borderLeft='14px solid '+col;
+    const next=TIERS[i+1];
+    b.textContent=`${name}: ${next?min.toLocaleString()+' to '+(next[2]-1).toLocaleString():min.toLocaleString()+' or more'} points, you have ${mine.length}`;
+    b.onclick=()=>{
+      $('tnums').textContent='';
+      mine.slice(0,100).forEach(r=>addRow(r,$('tnums')));
+      if(!mine.length)el('li','',$('tnums')).textContent='None yet. Keep rolling!';
+      picked=i;limit=100;$('chips').textContent='';$('canmore').style.display='none';
+      $('canhead').textContent='Finding numbers…';
+      const demo=$('demo');demo.style.display='';
+      dress(demo,$('demotag'),{s:'',pts:min});demo.textContent=name+'!';
+      celebrate(i);
+      clearTimeout(finding);finding=setTimeout(showCan,i>3?2800:700);
+      $('can').scrollIntoView();
+    };
+  });
+}
+function wipe(secs){
+  stopAuto();
+  const now=Math.floor(Date.now()/1000),all=secs===null;
+  const gone=x=>{const t=x.length>5?parseInt(x.slice(6),36):null;return t===null?all:t<=now&&(all||t>=now-secs)};
+  const before=got.length;
+  logGone(got.filter(gone),secs===null?'Cleared all':'Cleared by time');
+  got=got.filter(x=>!gone(x));wipes.push({slot:cur,gone});flush();shown=100;
+  const n=before-got.length;
+  $('cmsg').textContent=`Cleared ${n.toLocaleString()} number${n===1?'':'s'}. ${got.length.toLocaleString()} left.`;
+}
+[['cmin','Minutes',60],['chour','Hours',3600],['cday','Days',86400]].forEach(([id,label,unit])=>confirmTap($(id),label,()=>{
+  const n=parseFloat($('amt').value);
+  if(n>0)wipe(n*unit);else $('cmsg').textContent='Type a number above 0 first';
+}));
+confirmTap($('cworst'),'Delete worst',()=>{
+  const n=Math.floor(parseFloat($('worstn').value));
+  if(!(n>0)){$('cmsg').textContent='Type a number above 0 first';return}
+  stopAuto();
+  const order=got.map((x,i)=>[i,rate(x.slice(0,5)).pts]).sort((a,b)=>a[1]-b[1]).slice(0,n).map(a=>a[0]);
+  const drop=new Set(order),gone=new Set(order.map(i=>got[i]));
+  logGone(order.map(i=>got[i]),'Deleted worst');
+  got=slots[cur]=got.filter((_,i)=>!drop.has(i));
+  wipes.push({slot:cur,gone:x=>gone.has(x)});flush();shown=100;
+  $('cmsg').textContent=`Deleted the worst ${order.length.toLocaleString()}. ${got.length.toLocaleString()} left.`;
+});
+confirmTap($('call'),'Clear all',()=>wipe(null));
+function saves(){
+  stopAuto();flush();
+  $('slots').textContent='';
+  slots.forEach((list,i)=>{
+    const pts=list.reduce((a,x)=>a+rate(x.slice(0,5)).pts,0);
+    const b=el('button','big'+(i===cur?' gold':''),$('slots'));
+    b.textContent=`History ${i+1}${i===cur?' (in use)':''}`;
+    el('div','',b).textContent=`${list.length.toLocaleString()} roll${list.length===1?'':'s'}, ${pts.toLocaleString()} points`;
+    b.onclick=()=>{
+      cur=i;got=slots[i];shown=100;
+      try{CLStore.set('slot',i)}catch(e){}
+      $('code').textContent='?????';$('code').className='';$('rar').textContent='';
+      $('found').textContent='What\u2019s inside your number?';$('traits').textContent='';
+      $('cmsg').textContent='Cleared numbers can\u2019t be brought back.';
+      go('lucky');history5();
+    };
+  });
+}
+document.querySelectorAll('[data-go=saves]').forEach(b=>b.addEventListener('click',saves));
+document.querySelectorAll('[data-go=ratings]').forEach(b=>b.addEventListener('click',ratings));
+document.querySelectorAll('[data-go=lucky]').forEach(b=>b.addEventListener('click',history5));
+function dropWorst(){
+  let m=0,low=Infinity;
+  for(let k=0;k<got.length;k++){const p=rate(got[k].slice(0,5)).pts;if(p<low){low=p;m=k}}
+  logGone(got.splice(m,1),`History ${cur+1} was full`);
+}
+function rollOnce(quiet){
+  const s=String(Math.floor(Math.random()*100000)).padStart(5,'0');
+  got.push(s+'.'+Math.floor(Date.now()/1000).toString(36));recordDiscovery(s);
+  if(got.length>CAP)dropWorst();
+  if(!quiet)show(s);
+  const i=tier(rate(s));
+  earnRoll(i,+s);
+  return {s,i};
+}
+let running=false,timer,blip=0;
+function stopAuto(){
+  if(!running)return;
+  running=false;clearTimeout(timer);flush();
+  $('auto').textContent='Start auto roll';$('gen').disabled=false;
+}
+const stopsOn=i=>$('stops').querySelector('[data-t="'+i+'"]').checked;
+const PAUSE=[500,500,500,500,2000,5000,15000];
+function buildStops(){
+  TIERS.forEach(([name,col],i)=>{
+    const l=el('label','chk',$('stops')),c=el('input','',l);
+    c.type='checkbox';c.dataset.t=i;c.checked=i>2;
+    l.style.borderLeft='10px solid '+col;l.style.paddingLeft='8px';
+    l.append(' '+name);
+  });
+}
+function step(){
+  if(!$('lucky').classList.contains('on'))return stopAuto();
+  const cps=Math.min(200,Math.max(1,parseFloat($('cps').value)||1));
+  const n=cps>40?Math.round(cps/40):1;
+  let cel=0;
+  for(let k=0;k<n;k++){
+    const r=rollOnce(true);cel=r.i;
+    if(stopsOn(cel)||cel>2||k===n-1){show(r.s);break}
+  }
+  keep();
+  if(cel>2){celebrate(cel);history5()}
+  else if(Date.now()-blip>80){blip=Date.now();celebrate(cel)}
+  if(stopsOn(cel)){
+    if($('full').checked){stopAuto();history5();return}
+    timer=setTimeout(step,PAUSE[cel]);return;
+  }
+  timer=setTimeout(step,cps>40?25:1000/cps);
+}
+$('auto').onclick=()=>{
+  if(running){stopAuto();history5();return}
+  running=true;$('auto').textContent='Stop';$('gen').disabled=true;step();
+};
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.go!=='lucky')stopAuto()}));
+$('gen').onclick=()=>{
+  const i=rollOnce().i;
+  keep(true);history5();celebrate(i);
+};
+
+const TIERS=[['Common','#b8c2bd',0],['Uncommon','#6fdc8c',60],['Rare','#5cb8ff',150],['Epic','#c08bff',300],['Legendary','#ffc233',700],['Mythic','#ff5d73',2000],['Godly','#5ffbf1',4500]];
+buildStops();
+$('credbar').onclick=()=>go('story');
+const tier=r=>r.s==='99999'||r.s==='00000'?6:TIERS.reduce((a,t,i)=>r.pts>=t[2]?i:a,0);
+function dress(num,badge,r){
+  const i=tier(r),[name,col]=TIERS[i];
+  num.style.setProperty('--c',col);
+  num.classList.remove('t3','t4','t5','t6');void num.offsetWidth;
+  num.classList.add('rated');if(i>2)num.classList.add('t'+i);
+  badge.textContent=name;badge.style.background=col;
+}
+let audio,rumble,muted=false;
+$('mute').onclick=()=>{muted=!muted;if(muted&&rumble)rumble.stop();$('mute').textContent=muted?'Sound off':'Sound on'};
+function celebrate(i){
+  if(!muted)try{
+    audio=audio||new AudioContext();audio.resume();
+    const notes=[262,330,392,523,659,784,1047,784,1047,1319,1568,2093].slice(0,[1,2,3,4,6,9,12][i]);
+    notes.forEach((f,k)=>{
+      const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+k*.11;
+      o.type=i>3?'square':'triangle';o.frequency.value=f;
+      g.gain.setValueAtTime(i===6?.16:.08,t);g.gain.exponentialRampToValueAtTime(.001,t+.35);
+      o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.36);
+    });
+  }catch(e){}
+  if(i>4&&!muted)try{deep(i)}catch(e){}
+  if(i<4||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const fx=(cls,css,ms)=>{const e=el('div',cls,document.body);e.style.cssText=css;setTimeout(()=>e.remove(),ms)};
+  fx('flash',`background:${TIERS[i][1]}`,2000);
+  for(let k=0;k<(i-3)*60;k++)fx('bit',`left:${Math.random()*100}vw;background:${i===6?color(k):TIERS[i][1]};animation-delay:${Math.random()}s`,3600);
+  if(i>4){document.querySelector('main').classList.add('shake');setTimeout(()=>document.querySelector('main').classList.remove('shake'),700)}
+}
+
+function spinAmount(id){
+  const n=Math.min(100,Math.max(1,parseInt($(id).value)||1));
+  $(id).value=n;
+  const r=Math.max(1,n+Math.round(Math.random()*10-5));
+  return {deg:r*360+Math.random()*360,dur:3+r*.1,n};
+}
+let pturn=0;
+$('pspin').onclick=()=>{
+  if(!opts.reduce((a,o)=>a+o.n,0)){$('pwin').textContent='Press some option buttons first';return}
+  $('pspin').disabled=true;$('pwin').textContent='Spinning…';
+  const sp=spinAmount('prot');
+  pturn+=sp.deg;
+  $('pie').style.transitionDuration=sp.dur+'s';
+  $('pie').style.transform=`rotate(${pturn}deg)`;
+  setTimeout(()=>{
+    const t=opts.reduce((a,o)=>a+o.n,0);
+    let left=(360-pturn%360)%360/360*t;
+    const hit=opts.find(o=>(left-=o.n)<0);
+    $('pwin').textContent=hit?hit.name:'Spin again';spinPay(sp.dur,hit?hit.n/t:1,'Pie spin');
+    $('pspin').disabled=false;
+  },sp.dur*1000+50);
+};
+
+function el(tag,cls,parent){const e=document.createElement(tag);e.className=cls;parent.append(e);return e}
+function build(){
+  $('opts').textContent='';$('names').textContent='';
+  opts.forEach((o,i)=>{
+    const b=el('button','opt row',$('opts'));b.style.borderColor=color(i);
+    el('span','label',b).textContent=o.name;el('span','share',b);
+    b.onclick=()=>{o.n++;history.push(o);save();update();
+      const tt=opts.reduce((a,x)=>a+x.n,0);if(tt>1)earn(Math.round(Math.log2(tt/o.n)),'Rare pick')};
+    const r=el('div','row',$('names'));
+    el('span','dot',r).style.background=color(i);
+    const inp=el('input','',r);inp.value=o.name;inp.setAttribute('aria-label','Name of option '+(i+1));
+    inp.oninput=()=>{o.name=inp.value;b.firstChild.textContent=o.name;save()};
+    const x=el('button','x',r);x.textContent='✕';x.setAttribute('aria-label','Remove option '+(i+1));
+    confirmTap(x,'✕',()=>{opts.splice(i,1);history=history.filter(h=>h!==o);save();opts.length?build():go('setup')});
+  });
+  update();
+}
+function update(){
+  const t=opts.reduce((a,o)=>a+o.n,0);let at=0;const parts=[];
+  opts.forEach((o,i)=>{
+    const p=t?o.n/t*100:0;
+    $('opts').children[i].lastChild.textContent=`${+p.toFixed(1)}% (${o.n})`;
+    parts.push(`${color(i)} ${at}% ${at+=p}%`);
+  });
+  $('pie').style.background=t?`conic-gradient(${parts})`:'var(--card)';
+  $('total').textContent=t?`${t} total press${t>1?'es':''}`:'Press a button to start the chart';
+}
+
+
+const TRAIT_INFO = {
+  'The jackpot zero': {
+    cat: 'Extreme Value',
+    ex: '00000',
+    origin: 'Zero is one of the greatest inventions in mathematics. Ancient Babylonian scribes used a placeholder mark, Mayan astronomers invented an independent zero symbol, and Indian mathematician Brahmagupta formalized zero as a true number with arithmetic rules in 628 CE before it spread through the Arab world to Europe.',
+    usage: 'In computing, counting starts at 0 ("zero-based indexing"), and all-zero codes like 00000 represent an empty/null state, a reset odometer, or an uninitialized memory block. In Chance Lab, rolling 00000 hits the exact mathematical floor — only 1 out of 100,000 numbers.',
+    fun: '00000 is so special that it also qualifies as a palindrome, all even digits, pure binary, a perfect square (0²), a perfect cube (0³), a Fibonacci number (F₀), and a five-of-a-kind all at once!'
+  },
+  'Within 10 of the bottom': {
+    cat: 'Extreme Value',
+    ex: '00000 to 00010',
+    origin: 'A 5-digit roller covers 100,000 values from 00000 to 99999. Landing at 10 or below means four leading zeros (or three zeros followed by 10) had to line up at the same time — a tiny 0.011% sliver at the very floor of the distribution.',
+    usage: 'In statistics, extreme low-end outcomes like this sit in the bottom 0.011th percentile ("tail events"). In engineering and quality control, tracking tail events is how scientists measure ultra-rare edge cases.',
+    fun: 'Automatically upgrades and replaces Under 100, Under 1,000, and Under 10,000 so you earn the much bigger rare-tier score.'
+  },
+  'Within 10 of the top': {
+    cat: 'Extreme Value',
+    ex: '99989 to 99999',
+    origin: 'Only 11 numbers out of 100,000 land at 99,989 or higher — the top 0.011% peak of the entire 5-digit scale.',
+    usage: 'In computing and instrumentation, values pressed right up against the maximum represent "ceiling" or "saturation" limits (like an analog gauge pegged at the top or a 5-digit odometer seconds before rolling over to 00000).',
+    fun: 'Automatically upgrades and beats Nearly maxed (99,900+), Sky high (99,000+), and High roller (90,000+).'
+  },
+  'Perfect, ends in 0000': {
+    cat: 'Base-10 Roundness',
+    ex: '10000, 50000, 90000',
+    origin: 'Our everyday counting system is base-10 (decimal), inherited from humans counting on 10 fingers. Every trailing zero represents an exact factor of 10, so four trailing zeros means an exact multiple of 10⁴ = 10,000.',
+    usage: 'In science, finance, and engineering, multiples of 10,000 mark major milestones ("myriads" in ancient Greek math, and the base unit 万 "wan" / "man" in East Asian counting systems, where big numbers are grouped by 10,000s instead of 1,000s).',
+    fun: 'Only 10 numbers out of 100,000 end in 0000 (00000 through 90000).'
+  },
+  'Under 100': {
+    cat: 'Extreme Value',
+    ex: '00007, 00042, 00099',
+    origin: 'Requires the first three digits to all roll 0 simultaneously (0.1 × 0.1 × 0.1 = 1 in 1,000 chance), keeping the entire number below 100.',
+    usage: 'Numbers 0–99 are the universal percentage scale (0% to 99%) and the backbone of two-digit scoring, grading, and jersey numbering.',
+    fun: 'Exactly 100 numbers out of 100,000 qualify — the lowest 0.1% of the entire roller.'
+  },
+  'Under 1,000': {
+    cat: 'Extreme Value',
+    ex: '00256, 00777, 00999',
+    origin: 'Requires two leading zeros in a row (00xxx), which happens on exactly 1 out of every 100 rolls (the bottom 1%).',
+    usage: 'Three-digit numbers (000–999) are used worldwide for HTTP status codes, North American area codes, emergency service numbers (911, 999, 112), and aircraft flight numbers.',
+    fun: 'In Chance Lab, Under 1,000 beats Under 10,000 — and gets beaten by Under 100 or Within 10 of the bottom.'
+  },
+  'Under 10,000': {
+    cat: 'Extreme Value',
+    ex: '01234, 04219, 08888',
+    origin: 'Your roll begins with a leading zero (0xxxx), placing it in the bottom 10% of the 00000–99999 scale.',
+    usage: 'In normal math leading zeros are dropped, but in fixed-width digital systems (ZIP codes like 02138 in Massachusetts, PINs, and serial numbers) leading zeros are preserved so every code stays the exact same length.',
+    fun: '10,000 out of 100,000 numbers start with 0 — a clean 1-in-10 hit.'
+  },
+  'High roller, 90,000+': {
+    cat: 'Extreme Value',
+    ex: '90123, 95400, 98765',
+    origin: 'Your roll begins with the highest single digit (9), putting it in the top 10% (90th percentile and above) of all 5-digit numbers.',
+    usage: 'In statistics and standardized testing, the 90th percentile marks the top decile of outcomes. In U.S. ZIP codes, 9xxxx identifies the entire West Coast, Alaska, and Hawaii.',
+    fun: 'Even though 1 in 10 rolls hits 90,000+, climbing higher unlocks Sky high (99,000+) and Nearly maxed (99,900+).'
+  },
+  'Sky high, 99,000+': {
+    cat: 'Extreme Value',
+    ex: '99104, 99555, 99876',
+    origin: 'Starts with 99, placing your roll in the top 1% (99th percentile) of the entire 00000–99999 scale.',
+    usage: 'In reliability engineering, "two nines" (99%) is a classic uptime benchmark, and in statistics the 99th percentile marks top-1% outliers.',
+    fun: 'Only 1,000 numbers out of 100,000 reach 99,000 or above.'
+  },
+  'Nearly maxed, 99,900+': {
+    cat: 'Extreme Value',
+    ex: '99901, 99942, 99985',
+    origin: 'Starts with three nines in a row (999xx), landing inside the top 0.1% of all possible 5-digit rolls.',
+    usage: 'In cloud computing and data centers, "three nines" (99.9% uptime) means a server is down for less than 9 hours across an entire year. In gaming, 999 is the classic damage or stat cap in RPGs like Final Fantasy.',
+    fun: 'Only 100 numbers out of 100,000 hit 99,900+ (a 1-in-1,000 shot).'
+  },
+  'The absolute max': {
+    cat: 'Extreme Value',
+    ex: '99999',
+    origin: 'Every single one of the 5 decimal places is maxed out at 9 (10⁵ − 1 = 99,999), the highest value representable in five base-10 digits.',
+    usage: 'In classic arcade cabinets and retro games (like Pac-Man, Super Mario Bros., and Final Fantasy), all-9 scores like 99,999 or 999,999 were the hard "kill screen" or score-counter cap because the game only allocated 5 or 6 digit tiles on screen.',
+    fun: '99999 is a 1-in-100,000 roll that also triggers Five of a kind, Palindrome, All odd digits, Within 10 of the top, and Digit sum over 35 (sum = 45, the highest possible!).'
+  },
+  'Dead center': {
+    cat: 'Extreme Value',
+    ex: '50000',
+    origin: 'Sits right at the exact halfway mark of the 100,000-number span (half of 100,000 is 50,000).',
+    usage: 'In statistics, the midpoint / median divides a uniform distribution into two perfectly equal halves: 50% below and 50% above. Half-way benchmarks like 50,000 are also used as control reference points in random-number generator (RNG) testing.',
+    fun: '50000 is a 1-in-100,000 roll that simultaneously earns Perfect, ends in 0000!'
+  },
+  'Pair': {
+    cat: 'Poker & Probability',
+    ex: '14248, 09319',
+    origin: 'Borrowed from 5-card poker (and "poker dice" / Yahtzee), where a 5-digit number acts just like a 5-card hand drawn from 10 ranks (0–9). A Pair means one digit repeats twice while the other three are all different.',
+    usage: 'In computer science, the "Poker Test" is an actual statistical test developed by Donald Knuth to verify whether a random-number generator is truly random — by checking if 5-digit chunks produce Pairs, Two Pairs, Full Houses, and Straights at the exact theoretical probabilities!',
+    fun: 'One Pair is actually MORE common than having all different digits! Out of 100,000 5-digit numbers, 50,400 (50.4%) have a single pair, while only 30,240 (30.24%) have all 5 digits different.'
+  },
+  'Two pairs': {
+    cat: 'Poker & Probability',
+    ex: '12128, 74947',
+    origin: 'Just like Two Pair in 5-card poker: two distinct digits each appear twice, accompanied by one unpaired "kicker" digit (frequency pattern 2-2-1).',
+    usage: 'Used in combinatorics and Knuth’s Poker Test for RNG validation. Counting how many 5-digit numbers form Two Pairs uses binomial coefficients: C(10,2) × 8 × (5! / (2!2!1!)) = 10,800.',
+    fun: 'Because Two pairs upgrades and replaces a regular Pair, Chance Lab triples its base point value!'
+  },
+  'Three of a kind': {
+    cat: 'Poker & Probability',
+    ex: '44249, 71770',
+    origin: 'From 5-card poker and Yahtzee ("trips" or a "set"): the same digit shows up three times anywhere in the 5 positions, while the remaining two digits don’t form a pair.',
+    usage: 'In probability and casino math, calculating Three of a Kind teaches independent vs. dependent draws — with 10 equally likely digits per slot, exactly 7,200 out of 100,000 numbers (7.2%) land pure Three of a Kind (plus 900 Full Houses).',
+    fun: 'If those three matching digits happen to sit right next to each other (like 44429), you ALSO stack Triple in a row!'
+  },
+  'Full house': {
+    cat: 'Poker & Probability',
+    ex: '55252, 88833',
+    origin: 'One of poker’s most iconic hands ("a boat"): three of one digit plus a pair of another digit (pattern 3-2), leaving zero odd digits out.',
+    usage: 'In probability theory and games like Yahtzee (worth 25 points) and Texas Hold’em, a Full House is a textbook example of multinomial counting: 10 choices for the triple × 9 for the pair × 10 arrangements = exactly 900 out of 100,000 numbers (0.9%).',
+    fun: 'Automatically upgrades and beats regular Three of a kind.'
+  },
+  'Four of a kind': {
+    cat: 'Poker & Probability',
+    ex: '77772, 49444',
+    origin: 'Known as "quads" in poker, four out of your five slots rolled the exact same digit, with only one single digit differing (pattern 4-1).',
+    usage: 'In quality assurance and randomness auditing, seeing too many 4-of-a-kind clusters is a classic red flag for a biased or stuck random-number generator. Only 450 out of 100,000 numbers (0.45%) are quads.',
+    fun: 'Every 4-of-a-kind guarantees at least a Double digit side by side — and 60% of them also form a Triple in a row!'
+  },
+  'Five of a kind': {
+    cat: 'Poker & Probability',
+    ex: '11111, 77777, 88888',
+    origin: 'In mathematics, numbers made of one repeated digit are called "repdigits" (short for repeated digits). In dice games, this is a Yahtzee; in poker, it’s the legendary hand only possible with wild cards.',
+    usage: 'Repdigits are famous in number theory because every 5-digit repdigit is divisible by 11,111 (which factors as 41 × 271 — meaning every repdigit shares factors with Euler’s 271 and Brainrot 41!).',
+    fun: 'Only 10 numbers out of 100,000 (1 in 10,000) are Five of a kind: 00000, 11111, 22222, ..., 99999.'
+  },
+  'Double digit side by side': {
+    cat: 'Patterns & Runs',
+    ex: '12284, 50091',
+    origin: 'A "run" of length 2 — two identical digits landing directly adjacent to each other in sequence.',
+    usage: 'In statistics, "runs tests" (like the Wald–Wolfowitz runs test) measure how often consecutive identical values occur. Humans trying to invent "random" numbers almost always put TOO FEW adjacent doubles — real randomness produces a side-by-side double about 34.4% of the time!',
+    fun: 'Land TWO separate adjacent doubles in one roll (like 22988) and Chance Lab upgrades it into the 3× combo "2 side by side doubles"!'
+  },
+  'Triple in a row': {
+    cat: 'Patterns & Runs',
+    ex: '18884, 33309',
+    origin: 'Three identical digits lined up consecutively with no gap between them — a run of length 3.',
+    usage: 'In data compression (Run-Length Encoding, or RLE), consecutive repeats like 888 or 0000 are collapsed into counts to shrink images, faxes, and game maps. In slot machines, three matching symbols in a row is the classic jackpot trigger.',
+    fun: 'Only 2,610 out of 100,000 numbers (about 1 in 38) contain three identical digits side by side.'
+  },
+  'All different digits': {
+    cat: 'Poker & Probability',
+    ex: '19407, 83526',
+    origin: 'Every single slot picked a brand-new digit with zero repeats — a "permutation without replacement" of 5 digits chosen from 0–9.',
+    usage: 'This is a famous cousin of the Birthday Paradox: people guess five random digits will usually all be different, yet the true odds are only (10×9×8×7×6)/100,000 = 30.24%. Almost 70% of all 5-digit numbers have at least one repeat!',
+    fun: 'In cryptography and lock design, avoiding repeated digits actually REDUCES the number of possible PINs from 100,000 down to just 30,240.'
+  },
+  'Palindrome': {
+    cat: 'Symmetry & Patterns',
+    ex: '12321, 50905, 84148',
+    origin: 'From the Greek words "palin" (again/back) and "dromos" (way/direction), meaning something that reads identically forward and backward — like "racecar" or "level".',
+    usage: 'Palindromes appear in number theory (the famous unsolved 196-algorithm / Lychrel number conjecture asks if repeatedly reversing and adding digits always creates a palindrome) and in molecular biology, where "palindromic DNA sequences" are the exact cut sites recognized by CRISPR and restriction enzymes!',
+    fun: 'Exactly 1,000 out of 100,000 5-digit numbers (1 in 100) are palindromes, because the first 3 digits completely lock in the last 2.'
+  },
+  'Straight up, like 34567': {
+    cat: 'Patterns & Runs',
+    ex: '01234, 12345, 34567, 56789',
+    origin: 'An arithmetic progression with common difference +1: every digit climbs by exactly 1 from left to right, just like a 5-card Straight in poker.',
+    usage: 'Sequential numbers are the #1 pattern hackers test first when cracking PINs and passwords ("keyboard walks" and rising straights), which is why banks warn against codes like 12345.',
+    fun: 'Only 6 numbers out of 100,000 are pure Straight Ups: 01234, 12345, 23456, 34567, 45678, and 56789!'
+  },
+  'Countdown, like 76543': {
+    cat: 'Patterns & Runs',
+    ex: '98765, 76543, 43210',
+    origin: 'An arithmetic progression with common difference −1, inspired by rocket launch countdowns (invented for the 1929 sci-fi film "Woman in the Moon" by director Fritz Lang to build dramatic suspense, then adopted by NASA!).',
+    usage: 'Countdowns synchronize real-time systems across spaceflight, sports shot clocks, and broadcast television. Just like Straight Up, it’s one of the rarest sequential rolls in the game.',
+    fun: 'Only 6 numbers out of 100,000 form a pure 5-digit countdown: 98765, 87654, 76543, 65432, 54321, and 43210.'
+  },
+  'Digits never go down': {
+    cat: 'Patterns & Runs',
+    ex: '11258, 03479, 22269',
+    origin: 'In mathematics, this is called a "monotonically non-decreasing" sequence: reading left to right, each digit is either equal to or greater than the one before it (a ≤ b ≤ c ≤ d ≤ e).',
+    usage: 'Monotonic sequences are fundamental in calculus (the Monotone Convergence Theorem), sorting algorithms, and combinatorics. Counting how many exist uses the famous "Stars and Bars" formula: C(10 + 5 − 1, 5) = C(14, 5) = 2,002!',
+    fun: 'Exactly 2,002 out of 100,000 numbers (about 1 in 50) never go down.'
+  },
+  'Digits never go up': {
+    cat: 'Patterns & Runs',
+    ex: '98551, 74310, 66310',
+    origin: 'A "monotonically non-increasing" sequence: reading left to right, each digit stays the same or drops lower (a ≥ b ≥ c ≥ d ≥ e).',
+    usage: 'Just like non-decreasing numbers, counting these is a classic Stars-and-Bars combinatorics problem with the exact mirror count of 2,002 out of 100,000.',
+    fun: 'Only 10 numbers in the whole game satisfy BOTH "never go down" and "never go up" at the same time — the 10 flat Five-of-a-Kind repdigits (00000 to 99999)!'
+  },
+  'Zigzag like ABABA': {
+    cat: 'Symmetry & Patterns',
+    ex: '19191, 40404, 72727',
+    origin: 'An alternating periodic wave between two distinct digits (A-B-A-B-A), combining mirror symmetry (palindrome) with a repeating oscillation.',
+    usage: 'Alternating bit patterns like 10101010 (0xAA in hexadecimal) are used in computer hardware diagnostics to test RAM chips and electrical signals for crosstalk and interference between neighboring wires!',
+    fun: 'Only 90 numbers out of 100,000 (10 choices for A × 9 choices for B) form a true ABABA zigzag.'
+  },
+  'Echo, a two-digit chunk repeats': {
+    cat: 'Symmetry & Patterns',
+    ex: '42942, 17175, 83830',
+    origin: 'A two-digit motif (XY) repeats a second time inside the same 5-digit string — either back-to-back (XYXY_) or separated by a single bridge digit (XY_XY).',
+    usage: 'Detecting repeating chunks ("tandem repeats" and substrings) is the exact core idea behind ZIP/LZ77 file compression (replacing the second copy with a short pointer back to the first) and DNA pattern analysis.',
+    fun: 'Because 5 digits leave room for 3 layout styles (XYXY_, _XYXY, XY_XY), about 2.8% of all numbers contain an Echo.'
+  },
+  'Bookends match': {
+    cat: 'Symmetry & Patterns',
+    ex: '61946, 30823',
+    origin: 'The first and last digits are identical (AxxxA), framing the middle three digits like matching bookends on a shelf.',
+    usage: 'In linguistics and literature, starting and ending with the same motif is called "ring composition" (or framing). In probability, the last digit has a clean 1-in-10 chance of matching whatever the first digit was.',
+    fun: 'Every Palindrome and every Zigzag automatically has matching bookends too!'
+  },
+  'All even digits': {
+    cat: 'Mathematics',
+    ex: '02486, 86420, 20048',
+    origin: 'Every single digit comes from the even set {0, 2, 4, 6, 8} — numbers divisible by 2 with zero remainder.',
+    usage: 'Even numbers represent perfect pairing and symmetry in arithmetic. Since each of the 5 slots has a 50% (5/10) chance of being even, hitting all five is identical to flipping 5 heads in a row: (1/2)⁵ = 1 in 32 (3,125 numbers)!',
+    fun: 'Zero (0) is mathematically an even number because 0 ÷ 2 = 0 with no remainder.'
+  },
+  'All odd digits': {
+    cat: 'Mathematics',
+    ex: '13579, 97531, 55193',
+    origin: 'Every single digit comes from the odd set {1, 3, 5, 7, 9} — numbers that always leave a remainder of 1 when divided by 2.',
+    usage: 'Odd numbers have a neat mathematical secret discovered by the ancient Pythagoreans: adding consecutive odd numbers starting from 1 ALWAYS produces a perfect square (1+3=4, 1+3+5=9, 1+3+5+7=16)!',
+    fun: 'Just like All even digits, the odds are (1/2)⁵ = 1 in 32 (3,125 out of 100,000 numbers).'
+  },
+  'Only 0s and 1s, binary': {
+    cat: 'Computing & Math',
+    ex: '01101 (= 13), 10110 (= 22), 11111 (= 31)',
+    origin: 'The binary (base-2) number system was formalized in 1703 by German mathematician Gottfried Wilhelm Leibniz, who noticed that every number in existence can be written using only two symbols: 0 and 1.',
+    usage: 'Binary is the native language of ALL modern computers, phones, Wi-Fi, and AI! Inside a microchip, billions of tiny transistors act as switches that are either OFF (0) or ON (1). Every photo, video game, song, and web page is ultimately stored as long strings of 0s and 1s.',
+    fun: 'Each of the 5 slots has only a 2-in-10 chance of being 0 or 1, so only 2⁵ = 32 numbers out of 100,000 are pure binary — representing the 5-bit numbers 0 through 31!'
+  },
+  'Round number, ends in 00': {
+    cat: 'Base-10 Roundness',
+    ex: '14200, 87500',
+    origin: 'Ends in two zeros (00), meaning it is an exact multiple of 100 (10²).',
+    usage: 'Centuries (100 years), percentages ("per cent" = per 100), and currency subdivisions (100 cents in a dollar or euro) all rely on multiples of 100 because base-10 makes dividing by 100 effortless.',
+    fun: 'Exactly 1,000 out of 100,000 numbers (1 in 100) end in 00.'
+  },
+  'Very round, ends in 000': {
+    cat: 'Base-10 Roundness',
+    ex: '25000, 81000',
+    origin: 'Ends in three zeros (000), meaning it is an exact multiple of 1,000 (10³).',
+    usage: 'In the metric system (SI), every major jump in unit scale uses powers of 1,000 — millimeter → meter → kilometer, gram → kilogram, kilobyte → megabyte → gigabyte — because 1,000 is the universal grouping boundary.',
+    fun: 'Only 100 numbers out of 100,000 (1 in 1,000) end in 000. Automatically beats Round number, ends in 00.'
+  },
+  'Prime number': {
+    cat: 'Mathematics',
+    ex: '00017, 10477, 99991',
+    origin: 'A whole number greater than 1 whose only whole-number divisors are 1 and itself. Ancient Greek mathematician Euclid proved around 300 BCE that there are infinitely many prime numbers.',
+    usage: 'Primes are the "atoms" of arithmetic — by the Fundamental Theorem of Arithmetic, every whole number bigger than 1 can be built uniquely by multiplying primes together. Today, giant prime numbers protect almost all online banking, HTTPS websites, and messaging via RSA encryption (multiplying two huge primes is easy, but factoring them back apart takes supercomputers millennia!).',
+    fun: 'By the Prime Number Theorem, primes thin out slowly as numbers grow: there are exactly 9,592 primes below 100,000 (about 1 in 10.4 rolls).'
+  },
+  'Perfect square': {
+    cat: 'Mathematics',
+    ex: '00144 (12²), 10000 (100²), 99856 (316²)',
+    origin: 'A number formed by multiplying an integer by itself (n × n = n²). They are called "squares" because that exact number of pebbles can be arranged into a solid square grid of n rows by n columns.',
+    usage: 'Perfect squares appear throughout geometry (area of a square, Pythagorean theorem a² + b² = c²), physics (gravity and light intensity follow the inverse-square law 1/d²), and computer graphics (texture resolutions and distance calculations).',
+    fun: 'Only 317 numbers from 00000 to 99999 are perfect squares (0² through 316² = 99,856) — about a 1-in-315 roll!'
+  },
+  'Perfect cube': {
+    cat: 'Mathematics',
+    ex: '00027 (3³), 01000 (10³), 97336 (46³)',
+    origin: 'A number formed by multiplying a whole number by itself three times (n × n × n = n³), representing the number of unit blocks needed to build a solid 3D cube of side length n.',
+    usage: 'Cubes govern 3D volume and scaling in physics and biology (the Square–Cube Law explains why elephants need thick legs and why giant sci-fi monsters would collapse under their own weight — doubling height makes volume and weight 2³ = 8× heavier!).',
+    fun: 'Ultra rare! Only 47 numbers out of 100,000 are perfect cubes (0³ up to 46³ = 97,336) — a 1-in-2,128 hit.'
+  },
+  'Power of 2': {
+    cat: 'Computing & Math',
+    ex: '00064 (2⁶), 01024 (2¹⁰), 65536 (2¹⁶)',
+    origin: 'Numbers created by repeatedly doubling starting from 1 (1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, ..., 65536). In binary, every power of 2 is a single "1" followed by zeros.',
+    usage: 'Powers of 2 are the foundation of digital hardware and software: RAM sticks (8 GB, 16 GB, 32 GB), image textures (512×512, 1024×1024), audio bitrates, tournament brackets (16/32/64 teams), and musical octaves (doubling frequency raises a note by one octave!).',
+    fun: 'Only 17 numbers under 100,000 are powers of 2 (2⁰ = 1 up to 2¹⁶ = 65,536) — making this a 1-in-5,882 roll!'
+  },
+  'Fibonacci number': {
+    cat: 'Mathematics',
+    ex: '00089, 01597, 28657, 75025',
+    origin: 'Named after Italian mathematician Leonardo of Pisa ("Fibonacci"), who introduced the sequence to Europe in his 1202 book "Liber Abaci" (though Indian mathematicians like Virahanka and Hemachandra had studied it centuries earlier in Sanskrit poetry rhythms). Every term equals the sum of the two before it: 0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89...',
+    usage: 'Fibonacci numbers appear everywhere in nature — the spiral counts of sunflower seeds, pinecones, pineapples, and flower petals follow Fibonacci numbers because that packing angle maximizes sunlight! In computer science, they’re used in Fibonacci heaps, search algorithms, and teaching recursion.',
+    fun: 'Only 25 distinct Fibonacci numbers exist from 00000 to 99999 (all the way up to F₂₅ = 75,025) — roughly 1 in 4,000 rolls! Dividing consecutive Fibonacci numbers converges directly to the Golden Ratio φ (1.618...).'
+  },
+  'Digit sum is 7': {
+    cat: 'Mathematics',
+    ex: '01231, 00025, 11122',
+    origin: 'Adding all five individual digits together equals 7 — long considered the world’s favorite "lucky" number across cultures (7 days in a week, 7 notes in a musical scale, 7 colors of the rainbow, 7 Wonders of the Ancient World).',
+    usage: 'In math and computing, summing the digits of a number ("digital sum" / checksum) is used to catch typos in credit card numbers, ISBN book codes, and bank account numbers — and forms the basis of divisibility tests for 3 and 9.',
+    fun: 'Only 330 out of 100,000 5-digit numbers have digits that add up to exactly 7 (about 1 in 303).'
+  },
+  'Digit sum over 35': {
+    cat: 'Mathematics',
+    ex: '99874, 89985, 99999',
+    origin: 'The average digit in a random number is 4.5, so the average 5-digit sum is 22.5. Reaching 36 or more (up to the max of 45) forces almost every digit to be a 7, 8, or 9.',
+    usage: 'In probability, digit sums follow a bell-shaped curve (a classic illustration of the Central Limit Theorem): middle sums around 22–23 happen constantly, while tail sums above 35 happen less than 1.3% of the time!',
+    fun: 'Only 1,287 out of 100,000 numbers have a digit sum of 36 or higher.'
+  },
+  'Brainrot: 67': {
+    cat: 'Internet / Brainrot',
+    ex: '16704, 67890, 67670',
+    origin: 'Pronounced "six-seven" (never "sixty-seven"). It originated from Philadelphia drill rapper Skrilla’s late-2024 song "Doot Doot (6 7)" (speculated to nod to 67th Street in Philadelphia or police code 10-67, though Skrilla said he left it without a fixed meaning). It exploded in early 2025 via TikTok basketball edits of NBA star LaMelo Ball (who is 6\'7" tall), Overtime Elite player Taylen "TK" Kinney, and viral clip "The 67 Kid" (Maverick Trevillian) yelling "six-seven!" at a March 2025 AAU game.',
+    usage: 'Used by Gen Alpha and Gen Z as deliberately absurd, nonsensical in-joke slang — paired with the signature alternating palms-up "balance scale" hand gesture — loosely meaning "so-so / mid" or simply yelled whenever 6 and 7 appear anywhere (even forcing teachers to avoid saying "page 67" and In-N-Out to retire order #67!).',
+    fun: 'Dictionary.com named "6-7" its 2025 Word of the Year, Google added a screen-shaking Easter egg when you search "6-7", and stacking multiple brainrot hits in one roll multiplies your points!'
+  },
+  'Brainrot: 41': {
+    cat: 'Internet / Brainrot',
+    ex: '04192, 84110',
+    origin: 'Originated from rapper Blizzi Boi’s track "41 Song (Saks Freestyle)" — originally uploaded to SoundCloud in August 2021, then went mega-viral in mid-2025 on Instagram Reels and TikTok when he reposted it with an old-age filter and caption "40+ year old pluggnb rapper — Did unc snap?" In the song he repeatedly raps "41 but I got 41 goals / gold" and claims 41 of everything.',
+    usage: 'Adopted as the viral rival and successor meme to "6-7" across TikTok, Roblox, and school hallways. Fans paired it with the "41 dance" (moving palms-down hands side to side — the upside-down flip of the 6-7 gesture) and drop "41!" in comments or chats whenever the number shows up.',
+    fun: 'Math bonus: 41 is also a famous prime number — Leonhard Euler discovered that n² + n + 41 generates 40 prime numbers in a row for n = 0 through 39!'
+  },
+  'Brainrot: 61': {
+    cat: 'Internet / Brainrot',
+    ex: '61209, 30614',
+    origin: 'Started in October 2025 by TikTok creator Spartan Swot (@spartanswotuae) as an intentionally chaotic parody and rival to the "6-7" trend. In his viral videos, he squats down with wide bulging eyes doing the 6-7 hand gesture while chanting "six-one, six-one!" (nicknamed "six swan" for how it sounds).',
+    usage: 'Used ironically across TikTok, X, and group chats as "Team 61" — either as a playful rebellion by people tired of hearing 6-7 everywhere, or as a mashup taking the "6" from 6-7 and the "1" from 41 to spoof forced number memes.',
+    fun: 'Like 41 and 67, 61 is also a prime number — and it’s a "Mersenne prime exponent" (2⁶¹ − 1 is a massive 19-digit prime)!'
+  },
+  'Brainrot: 55': {
+    cat: 'Internet / Brainrot',
+    ex: '55129, 08552',
+    origin: 'Pronounced "FIVE FIVE!" — created in late 2025 by Geometry Dash YouTuber and Twitch streamer KingSammelot (Samuel Rapier) as his own parody/variant of the "6-7" meme! After fellow GD creator Vortrox had his viral "4-9" meme, KingSammelot asked his fans to suggest a number for his own signature meme and went with 55. He then jumped into a Geometry Dash level (Bane) and intentionally died at 55%, yelling "Wait... FIVE FIVE!" while pushing his palms back and forth in a parody of the 6-7 hand gesture.',
+    usage: 'Instantly became one of the biggest running jokes across the Geometry Dash community, Twitch chats, and YouTube — spawning a popular Geode mod ("FIVE-FIVE") that automatically pauses your level to play the KingSammelot 55 meme whenever you reach or die at 55%, plus fan-made songs, green-screen competitions, fangames, and comment spam anytime 55 appears in a percentage, timestamp, or roll!',
+    fun: 'Bonus math fact: 55 is also the 10th Fibonacci number (F₁₀ = 55), the sum of 1 through 10 (1 + 2 + ... + 10), AND the sum of the first five squares (1² + 2² + 3² + 4² + 5² = 55)!'
+  },
+  'Brainrot: 21, as in 9 + 10': {
+    cat: 'Internet / Brainrot',
+    ex: '09121, 21405',
+    origin: 'One of the original "OG brainrot" number memes! It comes from a classic 6-second 2013 Vine video ("You Stupid" / "21 Kid"), where an older brother teases a young boy by asking "What’s 9 + 10?" and the kid confidently replies "21!" instead of 19.',
+    usage: 'Over a decade later, "21" is still universal internet shorthand for confidently wrong math, playful roasting, and meme nostalgia — people even celebrated "9/10/21" (September 10, 2021) as an unofficial global internet holiday!',
+    fun: 'Mind-blowing math twist: in base-9 arithmetic, decimal 19 (= 9 + 10) is literally written as "21" (two 9s plus one 1) — so the 21 Kid was secretly right in base-9!'
+  },
+  'Brainrot: 1738': {
+    cat: 'Internet / Brainrot',
+    ex: '01738, 17389',
+    origin: 'Immortalized by New Jersey rapper Fetty Wap’s 2014 smash hit "Trap Queen", which opens with the unmistakable shout: "Remy Boyz, yeah, 1738!" The number comes from his crew (Remy Boyz 1738), named after Rémy Martin 1738 Accord Royal cognac — which itself commemorates the year 1738, when King Louis XV of France granted Rémy Martin royal permission to plant new vineyards.',
+    usage: 'Used as a hype catchphrase, meme ad-lib, and instant nostalgia callout whenever 1738 shows up on a clock, receipt, score, or license plate (someone says "1738" and everyone responds "Ay!").',
+    fun: 'Because 1738 is 4 digits long, only 20 out of 100,000 5-digit numbers contain it (1 in 5,000 rolls) — making it by far the rarest brainrot hit in Chance Lab!'
+  },
+  'The answer to everything: 42': {
+    cat: 'Iconic / Sci-Fi & Tech',
+    ex: '00042, 54219',
+    origin: 'Created by British author Douglas Adams in his 1978 radio comedy and 1979 novel "The Hitchhiker’s Guide to the Galaxy". In the story, a hyper-intelligent alien race builds a supercomputer called Deep Thought to calculate "the Answer to the Ultimate Question of Life, the Universe, and Everything." After thinking for 7.5 million years, Deep Thought announces the answer is simply: 42 (leaving them to figure out what the actual question was!).',
+    usage: '42 became the ultimate geek Easter egg in science and tech: typing "answer to life the universe and everything" into Google Calculator returns 42; programmers use 42 as their default example number and random seed; and in ASCII text encoding, character #42 is the asterisk (*) — the wildcard symbol meaning "everything"!',
+    fun: 'In 2019, mathematicians using a planetary network of computers finally solved a famous 65-year-old puzzle for 42: it was the last number under 100 to be written as the sum of three cubes: (-80538738812075974)³ + 80435758145817515³ + 12602123297335631³ = 42!'
+  },
+  'Secret agent 007': {
+    cat: 'Iconic / Pop Culture',
+    ex: '00712, 45007',
+    origin: 'The codename of fictional British MI6 spy James Bond, created by author Ian Fleming in his 1953 novel "Casino Royale". In the stories, the "00" ("double-O") prefix signifies an agent with a "license to kill" on duty. Historians note Fleming may have been inspired either by the 007 bus route near his home or by 16th-century spy/mathematician John Dee, who signed secret letters to Queen Elizabeth I with two circles and a stylized 7 ("007" — meaning "for your eyes only").',
+    usage: '007 is global shorthand for espionage, stealth, cool gadgets, and suave secret agents — inspiring over 25 blockbuster films, classic video games like GoldenEye 007, and countless parodies.',
+    fun: 'Only 299 out of 100,000 numbers contain 007 (roughly a 1-in-334 roll).'
+  },
+  'Error 404': {
+    cat: 'Iconic / Tech & Web',
+    ex: '40412, 09404',
+    origin: 'Defined in the official HTTP specification (originally drafted by Tim Berners-Lee and the World Wide Web team in the early 1990s). HTTP status codes are grouped by their first digit: 4xx means "client error", and 404 specifically means "Not Found" — the browser successfully reached the server, but the requested page or file isn’t there.',
+    usage: '404 is the single most recognizable error code on the internet! Websites turn 404 pages into creative mini-games or jokes, and people use "404" in everyday slang to mean something is missing ("sleep 404 not found" or "brain 404").',
+    fun: 'There’s a popular urban legend that 404 was named after "Room 404" at CERN where the first web server lived — actually false! CERN didn’t even have a Room 404; the numbers were chosen purely by HTTP standard grouping.'
+  },
+  'Leet 1337': {
+    cat: 'Iconic / Gaming & Hacker Culture',
+    ex: '13370, 51337',
+    origin: 'Born in the 1980s on dial-up Bulletin Board Systems (BBS) and early hacker communities. "Leetspeak" (13375P34K) replaces letters with look-alike digits and symbols: 1 = L, 3 = E, 7 = T, spelling "LEET" (short for "ELITE"). Early users invented it both as an inside badge of technical skill and to slip past crude automated keyword filters.',
+    usage: 'In gaming, cybersecurity, and programming culture, 1337 signals high skill ("elite player"), shows up in gamer tags, achievement scores, CTF hacking competitions, and Easter eggs (like Google’s old "Hacker" language setting).',
+    fun: 'Because 1337 is 4 digits long, only 20 numbers out of 100,000 contain it (1 in 5,000 rolls)!'
+  },
+  'Lucky 777': {
+    cat: 'Iconic / Culture & Tech',
+    ex: '77712, 04777',
+    origin: 'Triple sevens became the ultimate symbol of fortune with mechanical slot machines in the late 19th and 20th centuries, where lining up three 7s across the payline awarded the grand jackpot. Seven itself has been revered as a number of completeness and luck across ancient Babylonian, Biblical, and Asian traditions.',
+    usage: 'Beyond casinos and arcades, Boeing named its flagship wide-body jet the Boeing 777 ("Triple Seven"), and in Linux/Unix computing, "chmod 777" grants full read + write + execute permissions to every user (4+2+1 = 7 for owner, group, and everyone).',
+    fun: 'Rolling 777 automatically stacks with Triple in a row too, giving you double trait value!'
+  },
+  'Spooky 666': {
+    cat: 'Iconic / History & Math',
+    ex: '66601, 23666',
+    origin: 'Famous from the biblical Book of Revelation (13:18) as the "Number of the Beast". Many historians believe it was a coded Hebrew numerology (gematria) reference to Roman Emperor Nero Caesar (Neron Qesar adds up to 666 in Hebrew letter values). Fear of the number even has a formal name: hexakosioihexekontahexaphobia!',
+    usage: 'In pop culture, horror movies, heavy metal, and video games, 666 is used as spooky/villainous symbolism — and U.S. Highway 666 in the Southwest was famously renumbered to U.S. Route 491 in 2003 because people kept stealing the road signs!',
+    fun: 'Wild math fact: 666 is a triangular number — it equals the sum of all integers from 1 to 36 (1 + 2 + 3 + ... + 36 = 666), which means all the numbers on a standard casino roulette wheel (1–36) add up to exactly 666!'
+  },
+  'Unlucky 13': {
+    cat: 'Iconic / Culture & Folklore',
+    ex: '13042, 89135',
+    origin: 'Western superstition around 13 ("triskaidekaphobia") blends several traditions: 12 is seen as "complete" (12 months, 12 hours on a clock, 12 zodiac signs), so 13 felt disruptive; in Norse myth, Loki crashed a feast of 12 gods as the 13th guest; and there were 13 people at the Last Supper.',
+    usage: 'The superstition still affects real-world design! Many high-rise elevators skip straight from Floor 12 to Floor 14, some airlines omit Row 13, and NASA’s Apollo 13 mission (launched at 13:13 CST!) became history’s most famous space rescue. On the bright side, a "baker’s dozen" is 13 (an extra loaf added so bakers wouldn’t be fined for underweight bread!).',
+    fun: 'In Italy, 13 is actually considered a LUCKY number — and in Chance Lab, rolling 13 earns bonus points instead of bad luck!'
+  },
+  'Over 9000 meme: 9001': {
+    cat: 'Iconic / Anime & Internet',
+    ex: '90012, 49001',
+    origin: 'Comes from an iconic scene in the 1997 English Ocean dub of the anime "Dragon Ball Z" (Episode 21), where Saiyan prince Vegeta crushes his power-level scouter and screams: "IT’S OVER 9000!!" when reading Goku’s battle power. Fun fact: in the original Japanese manga and anime, Vegeta actually says "8000" ("Hassen ijou da!"), but English translators changed it to "9000" because it matched the animated mouth flaps better!',
+    usage: 'Exploded on YouTube and 4chan in 2006 as one of the internet’s first viral remix memes ("YouTube Poop" era). Today, 9001 (the very first integer strictly over 9000) is used across gaming, programming, and pop culture to mean something has absurdly huge power or stats.',
+    fun: 'Only 20 numbers out of 100,000 contain 9001 (a 1-in-5,000 shot)!'
+  },
+  'Pi: 314': {
+    cat: 'Iconic / Mathematics',
+    ex: '31408, 92314',
+    origin: 'The opening digits of π (Pi ≈ 3.14159265...), the ratio of ANY circle’s circumference to its diameter. Ancient Babylonians and Egyptians approximated it nearly 4,000 years ago, Archimedes bounded it rigorously with polygons around 250 BCE, and Welsh mathematician William Jones gave it the Greek symbol π in 1706.',
+    usage: 'Pi is indispensable across geometry, physics, and engineering: calculating orbits for NASA spacecraft (NASA only needs 15 digits of π to navigate across the solar system within the width of a single finger!), designing bridges, tuning radio waves, GPS satellites, and 3D game physics.',
+    fun: 'π is an irrational and transcendental number — its decimal digits go on forever without ever repeating, and people celebrate "Pi Day" every March 14 (3/14)!'
+  },
+  'First five of pi': {
+    cat: 'Iconic / Mathematics',
+    ex: '31415',
+    origin: 'The exact first five digits of π (3.1415...) locked into one 5-digit number: 31415. Because it’s a specific 5-digit target, only 1 out of 100,000 rolls hits it!',
+    usage: 'Using 3.1415 approximates π to within 0.003% accuracy — already accurate enough for almost every everyday carpentry, architecture, and school engineering calculation. Mathematicians have now computed over 200 trillion digits of π to benchmark supercomputers!',
+    fun: 'Automatically upgrades and replaces regular "Pi: 314" for a massive jackpot score.'
+  },
+  'Euler’s number: 271': {
+    cat: 'Iconic / Mathematics',
+    ex: '27182, 09271',
+    origin: 'The first three digits of the mathematical constant e (≈ 2.718281828...), discovered in 1683 by Jacob Bernoulli while studying compound interest (if you earn 100% annual interest compounded continuously every instant, $1 grows to exactly $e ≈ $2.71828!), and later named after Swiss genius Leonhard Euler.',
+    usage: 'e is the natural base of growth and change in the universe: compound interest in finance, radioactive decay and carbon dating, population growth, bell curves in statistics, machine learning softmax/activation functions, and calculus (eˣ is the ONLY function whose slope equals its own height at every single point!).',
+    fun: 'Euler’s Identity — e^(iπ) + 1 = 0 — links the five most famous constants in all of math (e, i, π, 1, and 0) into one single equation.'
+  },
+  'Golden ratio: 1618': {
+    cat: 'Iconic / Math & Design',
+    ex: '16180, 91618',
+    origin: 'The opening digits of φ (Phi ≈ 1.6180339887...), defined mathematically as (1 + √5) / 2. First documented by Euclid around 300 BCE as dividing a line in "extreme and mean ratio": the whole divided by the long part equals the long part divided by the short part.',
+    usage: 'The Golden Ratio pops up naturally in pentagons, Fibonacci spirals (plant leaves and seed heads grow using the golden angle of 137.5° so leaves never shadow each other!), quasicrystals in physics, and graphic/UI proportions.',
+    fun: 'φ has a wild algebraic quirk: φ² = φ + 1 (2.618...) and 1/φ = φ − 1 (0.618...). Only 20 numbers out of 100,000 contain 1618!'
+  },
+  'The classic 12345': {
+    cat: 'Iconic / Culture & Security',
+    ex: '12345',
+    origin: 'The single most recognizable sequential 5-digit number on Earth: counting straight from 1 to 5. Famously mocked in Mel Brooks’ 1987 comedy "Spaceballs" as the top-secret combination to planet Druidia’s planetary air shield ("That’s the stupidest combination I’ve ever heard in my life!").',
+    usage: 'Security studies consistently rank "12345" and "123456" as the #1 most commonly used (and fastest-hacked) passwords in the world — making it the poster child for cybersecurity education on why you should never use predictable sequences.',
+    fun: 'A 1-in-100,000 roll that ALSO stacks with Straight up, Digits never go down, and All different digits!'
+  },
+  'Hello world of code: 101': {
+    cat: 'Iconic / Education & Tech',
+    ex: '10142, 85101',
+    origin: 'Has two famous origins! First, in 1929 the University at Buffalo launched the modern 3-digit college course numbering system where "101" meant the very first introductory course in a subject (like "Coding 101" or "Math 101"). Second, in binary code, "101" is the simplest symmetric binary pattern (equal to 5 in decimal) and inspired George Orwell’s notorious "Room 101" in his novel "1984".',
+    usage: 'Today "101" is universal English slang for "the essential basics of any topic", and shows up everywhere in beginner tutorials, tech guides, and computer-science courses.',
+    fun: '101 is also a palindromic prime number — the smallest 3-digit prime that reads the same forwards and backwards!'
+  },
+  'Game tile 2048': {
+    cat: 'Iconic / Gaming & Computing',
+    ex: '02048, 20485',
+    origin: 'Made famous worldwide in March 2014 when 19-year-old Italian web developer Gabriele Cirulli created the addictive open-source sliding-tile puzzle game "2048" over a single weekend (inspired by the earlier game Threes!). Players slide powers of 2 together (2 → 4 → 8 → 16...) trying to merge up to the winning 2048 tile.',
+    usage: 'In computer science, 2048 equals 2¹¹ — a staple size for RSA-2048 encryption keys (the global standard protecting internet security today), 2K display resolution (2048 pixels wide), and memory page/texture dimensions.',
+    fun: 'Only 20 numbers out of 100,000 contain 2048 (1 in 5,000 rolls), and exact 02048 also earns Power of 2!'
+  },
+  'Open all week: 247': {
+    cat: 'Iconic / Everyday Culture',
+    ex: '24709, 51247',
+    origin: 'Short for "24/7" — 24 hours a day, 7 days a week. The shorthand gained widespread popularity in the 1980s and 1990s as convenience stores, ATMs, cable news, and the early internet moved society to nonstop around-the-clock service.',
+    usage: 'Used universally in business, customer support, server monitoring, and everyday speech to mean nonstop availability or relentless dedication ("grinding 24/7").',
+    fun: '24 × 7 = 168 — the exact number of hours in a single week!'
+  },
+  'Days in a year: 365': {
+    cat: 'Iconic / Science & Time',
+    ex: '36500, 12365',
+    origin: 'The number of full rotations Earth makes on its axis while completing one full orbit around the Sun. Ancient Egyptians established a 365-day solar calendar over 4,500 years ago by tracking the annual flooding of the Nile and the rising of the star Sirius.',
+    usage: 'Defines our Gregorian calendar year, annual seasons, birthdays, financial interest schedules, and software suites (like Microsoft 365). Because Earth’s true orbital period is actually 365.2422 days, we add an extra Leap Day (February 29) almost every 4 years so the seasons never drift!',
+    fun: 'Cool math curiosity: 365 is the sum of two consecutive squares (13² + 14² = 169 + 196 = 365) AND the sum of three consecutive squares (10² + 11² + 12² = 100 + 121 + 144 = 365)!'
+  },
+  'Largest 16-bit number': {
+    cat: 'Iconic / Computing',
+    ex: '65535',
+    origin: 'Equals 2¹⁶ − 1 = 65,535 — the maximum value you can store in 16 binary bits (1111111111111111 in binary, or FFFF in hexadecimal) when counting from 0.',
+    usage: '65,535 shows up everywhere in real computing! Every internet TCP/UDP connection uses port numbers from 0 to 65,535; older Excel spreadsheets maxed out at 65,535 rows; IPv4 network packets max out at 65,535 bytes; and classic 16-bit video games (like SNES RPGs and early Minecraft/Pac-Man counters) hit infamous "overflow glitches" when a stat or level tried to go past 65,535 and wrapped back to 0!',
+    fun: 'A 1-in-100,000 exact roll — and in math, 65,535 is the product of the first four Fermat primes: 3 × 5 × 17 × 257 = 65,535!'
+  },
+  'Seconds in a day': {
+    cat: 'Iconic / Science & Computing',
+    ex: '86400',
+    origin: 'Equals 24 hours × 60 minutes × 60 seconds = 86,400 seconds in one mean solar day. Why 24 and 60? Ancient Egyptians divided day and night into 12 hours each (24 total), and ancient Babylonians used a base-60 (sexagesimal) counting system because 60 divides cleanly by 2, 3, 4, 5, 6, 10, 12, 15, 20, and 30!',
+    usage: '86,400 is one of the most typed magic numbers in software engineering — used for Unix timestamps, browser cookie expirations, DNS TTL caching (86400 = 1 day), scheduling cron jobs, and satellite atomic clocks.',
+    fun: 'A 1-in-100,000 exact roll that also triggers Round number, ends in 00!'
+  }
+};
+
+let foundMap = {};
+try { foundMap = JSON.parse(CLStore.get('cl_found') || '{}') || {}; } catch (_) { foundMap = {}; }
+
+function saveFound() {
+  try { CLStore.set('cl_found', JSON.stringify(foundMap)); } catch (_) {}
+  updateFindBtn();
+}
+
+function recordDiscovery(s) {
+  if (!s || s.length < 5) return;
+  const n5 = s.slice(0, 5);
+  let changed = false;
+  for (let i = 0; i < traits.length; i++) {
+    const [name, fn] = traits[i];
+    if (!foundMap[name] && fn(n5)) {
+      foundMap[name] = n5;
+      changed = true;
+    }
+  }
+  if (changed) saveFound();
+}
+
+function scanAllSlotsForDiscoveries() {
+  let changed = false;
+  for (let si = 0; si < slots.length; si++) {
+    const arr = slots[si] || [];
+    for (let j = 0; j < arr.length; j++) {
+      const n5 = String(arr[j]).slice(0, 5);
+      for (let i = 0; i < traits.length; i++) {
+        const [name, fn] = traits[i];
+        if (!foundMap[name] && fn(n5)) { foundMap[name] = n5; changed = true; }
+      }
+    }
+  }
+  if (changed) saveFound();
+  else updateFindBtn();
+}
+
+function updateFindBtn() {
+  const cnt = Object.keys(foundMap).length;
+  const b = $('findbtn');
+  if (b) b.textContent = `All findings (${cnt} / ${traits.length})`;
+}
+
+const FIB_SEQ = (() => {
+  const a = [0, 1];
+  while (a[a.length - 1] < 100000) a.push(a[a.length - 1] + a[a.length - 2]);
+  return a;
+})();
+
+function customBreakdown(name, s) {
+  const num = +s, digs = [...s].map(Number);
+  if (name === 'Prime number') return `${num.toLocaleString()} is divisible only by 1 and ${num.toLocaleString()} — no whole number between 2 and ${Math.floor(Math.sqrt(num))} divides it evenly.`;
+  if (name === 'Perfect square') { const rt = Math.round(Math.sqrt(num)); return `${num.toLocaleString()} = ${rt} × ${rt} (${rt}²).`; }
+  if (name === 'Perfect cube') { const rt = Math.round(Math.cbrt(num)); return `${num.toLocaleString()} = ${rt} × ${rt} × ${rt} (${rt}³).`; }
+  if (name === 'Power of 2') { const p = Math.round(Math.log2(num)); return `${num.toLocaleString()} = 2^${p} (in binary: 1${'0'.repeat(p)}₂).`; }
+  if (name === 'Fibonacci number') {
+    const idx = FIB_SEQ.indexOf(num);
+    if (idx >= 2) return `Term #${idx} in the Fibonacci sequence (F_${idx}): ${FIB_SEQ[idx-2].toLocaleString()} + ${FIB_SEQ[idx-1].toLocaleString()} = ${num.toLocaleString()}.`;
+    return `Starts the Fibonacci sequence: 0, 1, 1, 2, 3, 5, 8...`;
+  }
+  if (name === 'Only 0s and 1s, binary') return `Read as a 5-bit binary number, ${s}₂ = ${parseInt(s, 2)} in regular decimal!`;
+  if (name === 'Digit sum is 7' || name === 'Digit sum over 35') return `${digs.join(' + ')} = ${digs.reduce((a,b)=>a+b,0)}.`;
+  if (name === 'Palindrome') return `Forwards: ${s} · Backwards: ${[...s].reverse().join('')} (digits 1↔5 and 2↔4 mirror each other).`;
+  if (name === 'Bookends match') return `Starts with ${s[0]} and ends with ${s[4]}.`;
+  if (name === 'Straight up, like 34567') return `Climbs +1 at every step: ${digs.join(' → ')}.`;
+  if (name === 'Countdown, like 76543') return `Drops −1 at every step: ${digs.join(' → ')}.`;
+  if (name === 'Zigzag like ABABA') return `Alternates between ${s[0]} and ${s[1]}: ${s[0]}-${s[1]}-${s[0]}-${s[1]}-${s[0]}.`;
+  if (name === 'Echo, a two-digit chunk repeats') { const m = s.match(/(\d\d)\d?\1/); return m ? `The 2-digit chunk "${m[1]}" echoes twice inside ${s}.` : ''; }
+  if (name === 'Full house' || name === 'Two pairs' || name === 'Four of a kind' || name === 'Three of a kind' || name === 'Pair') {
+    const counts = {};
+    digs.forEach(x => counts[x] = (counts[x] || 0) + 1);
+    const parts = Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([k,v]) => `${k} (×${v})`);
+    return `Digit counts: ${parts.join(', ')}.`;
+  }
+  if (name === '2 side by side doubles') {
+    const ms = s.match(/(\d)\1+/g) || [];
+    return `Found two separate adjacent pairs (${ms.join(' and ')}), tripling the normal double-digit score!`;
+  }
+  return '';
+}
+
+function fmtTraitName(nm) {
+  return nm.replace('Brainrot: ', 'Brainrot ').replace('Two pairs', '2 pairs');
+}
+
+function renderInfoSections(info) {
+  if (!info) return '';
+  let h = '';
+  if (info.origin) h += `<div class="tsec"><h4>What it is &amp; Origin</h4><p>${info.origin}</p></div>`;
+  if (info.usage) h += `<div class="tsec"><h4>Why it matters &amp; How it’s used</h4><p>${info.usage}</p></div>`;
+  if (info.fun) h += `<div class="tsec"><h4>Cool detail</h4><p>${info.fun}</p></div>`;
+  return h;
+}
+
+function resolveComboParts(t, s) {
+  if (Array.isArray(t.parts) && t.parts.length) return t.parts;
+  if (!s) return [];
+  const isBrain = t.name.endsWith('brainrots');
+  const isIconic = t.name.endsWith('iconic numbers');
+  if (!isBrain && !isIconic) return [];
+  const out = [];
+  traits.forEach(([nm, fn], idx) => {
+    if (!fn.q) return;
+    if (isBrain && !nm.startsWith('Brainrot')) return;
+    if (isIconic && (nm.startsWith('Brainrot') || nm === 'The absolute max' || nm === 'Dead center')) return;
+    if (fn(s)) {
+      const cnt = s.split(fn.q).length - 1;
+      const c = odds[idx];
+      out.push({ name: nm, q: fn.q, count: cnt, c, pts: Math.round(Math.sqrt(100000 / c) * 10) });
+    }
+  });
+  return out;
+}
+
+function openTraitExplain(t, rolledObj) {
+  odds = odds || traits.map(([,f])=>{let c=0;for(let i=0;i<100000;i++)if(f(String(i).padStart(5,'0')))c++;return c});
+  const baseIdx = traits.findIndex(([nm]) => nm === t.name);
+  const info = TRAIT_INFO[t.name];
+  const s = rolledObj ? rolledObj.s : (foundMap[t.name] || '');
+  const comboParts = resolveComboParts(t, s);
+  const isGot = baseIdx >= 0 ? !!foundMap[t.name] : true;
+
+  const badge = $('texp-badge');
+  badge.textContent = isGot ? '★ Discovered!' : 'Not found yet';
+  badge.className = 'tbadge ' + (isGot ? 'got' : 'lock');
+
+  const catEl = $('texp-cat');
+  const catLabel = info ? info.cat : (comboParts.length ? 'Combo Bonus' : (t.name === '2 side by side doubles' ? 'Combo Bonus · Runs' : ''));
+  if (catLabel) { catEl.textContent = catLabel; catEl.style.display = ''; }
+  else catEl.style.display = 'none';
+
+  $('texp-title').textContent = fmtTraitName(t.name) + (comboParts.length && t.text ? ` (${t.text})` : '');
+
+  // Context box (highlighted digits from rolled number or saved discovered example)
+  const ctxEl = $('texp-ctx');
+  if (s) {
+    const at = rolledObj ? (t.at || spot(t, s)) : (baseIdx >= 0 ? spot({name: traits[baseIdx][0], f: traits[baseIdx][1]}, s) : [0,1,2,3,4]);
+    const htmlNum = [...s].map((ch, i) => at.includes(i) ? `<mark>${ch}</mark>` : `<span>${ch}</span>`).join('');
+    const why = customBreakdown(t.name, s);
+    ctxEl.innerHTML = `<div style="font-size:.82rem;color:var(--mute);margin-bottom:4px">${rolledObj ? 'Found in your number:' : 'One of your discovered numbers:'}</div><div class="tnum">${htmlNum}</div>${why ? `<div style="font-size:.88rem;margin-top:4px">${why}</div>` : ''}`;
+    ctxEl.style.display = '';
+  } else {
+    ctxEl.style.display = 'none';
+  }
+
+  // Detailed researched explanation (for all 66 base traits + full individual breakdown for combos!)
+  let descHtml = '';
+  if (info) {
+    descHtml = renderInfoSections(info);
+  } else if (comboParts.length) {
+    const n = t.comboCount || comboParts.reduce((a, p) => a + (p.count || 1), 0);
+    const kind = t.name.endsWith('brainrots') ? 'viral brainrot meme numbers' : 'iconic math, tech, or pop-culture numbers';
+    descHtml = `<div class="tsec"><h4>Why this is a ${n}× Combo</h4><p>Your single 5-digit roll packed <strong>${n} ${kind}</strong> (${t.text || ''}) together at the same time! Instead of listing them separately, Chance Lab adds up their individual base points and multiplies the total by <strong>${n}×</strong>. Here is the full story behind every number inside this combo:</p></div>`;
+    comboParts.forEach(p => {
+      const pInfo = TRAIT_INFO[p.name];
+      const pOdds = p.c ? `1 in ${Math.round(100000 / p.c).toLocaleString()}` : '';
+      const multNote = p.count > 1 ? ` · appeared ${p.count}×` : '';
+      descHtml += `<div class="tpart"><div class="tpart-h"><strong>${fmtTraitName(p.name)}${multNote}</strong><span>${pOdds}${p.pts ? ` · +${p.pts} base pts` : ''}</span></div>${pInfo ? renderInfoSections(pInfo) : '<p>A famous number detected inside this roll.</p>'}</div>`;
+    });
+  } else if (t.name === '2 side by side doubles') {
+    const baseDouble = TRAIT_INFO['Double digit side by side'];
+    descHtml = `<div class="tsec"><h4>Why this is a 3× Combo</h4><p>Your 5-digit number contains <strong>two separate adjacent matching pairs</strong> (${t.text || 'like 22 and 88'}) in the same roll! Landing two different side-by-side pairs leaves only 1 leftover digit, so Chance Lab upgrades regular Double digit side by side and triples (<strong>3×</strong>) its points.</p></div>` + renderInfoSections(baseDouble);
+  } else {
+    descHtml = `<div class="tsec"><h4>What it means</h4><p>A special mathematical or pop-culture pattern detected inside this 5-digit number.</p></div>`;
+  }
+  $('texp-desc').innerHTML = descHtml;
+
+  // Odds, points & examples
+  const cnt = baseIdx >= 0 ? odds[baseIdx] : (t.c || 0);
+  const basePts = baseIdx >= 0 ? Math.round(Math.sqrt(100000 / cnt) * 10) : (t.pts || 0);
+  const oddsStr = cnt ? `<strong>1 in ${Math.round(100000 / cnt).toLocaleString()}</strong> (${cnt.toLocaleString()} out of 100,000 numbers)` : '<strong>Stacked Combo Bonus</strong> (multiplies combined pattern points)';
+  const exStr = info && info.ex ? `<br><strong>Examples:</strong> ${info.ex}` : '';
+  $('texp-meta').innerHTML = `<strong>Rarity:</strong> ${oddsStr}<br><strong>Points:</strong> +${(rolledObj ? t.pts : basePts).toLocaleString()} pts${exStr}`;
+
+  $('texp').classList.add('on');
+}
+
+$('texp-close').onclick = () => $('texp').classList.remove('on');
+$('texp').onclick = (e) => { if (e.target === $('texp')) $('texp').classList.remove('on'); };
+
+let findFilter = 'all';
+document.querySelectorAll('[data-ff]').forEach(b => {
+  b.onclick = () => {
+    findFilter = b.dataset.ff;
+    document.querySelectorAll('[data-ff]').forEach(x => x.classList.toggle('on', x === b));
+    renderFindings();
+  };
+});
+
+function renderFindings() {
+  stopAuto();
+  odds = odds || traits.map(([,f])=>{let c=0;for(let i=0;i<100000;i++)if(f(String(i).padStart(5,'0')))c++;return c});
+  scanAllSlotsForDiscoveries();
+  const total = traits.length;
+  const gotCnt = Object.keys(foundMap).length;
+  $('fprog').textContent = `Discovered ${gotCnt} of ${total} key things. Yellow glowing = found! Tap any card to learn what it means.`;
+  $('fbarf').style.width = `${Math.round((gotCnt / total) * 100)}%`;
+
+  const grid = $('fgrid');
+  grid.textContent = '';
+  // Sort so discovered glowing yellow ones appear first (or by rarity) within each group
+  const items = traits.map(([name, f], idx) => ({
+    name, f, c: odds[idx], pts: Math.round(Math.sqrt(100000 / odds[idx]) * 10), got: !!foundMap[name], ex: foundMap[name] || ''
+  })).filter(it => findFilter === 'all' || (findFilter === 'got' ? it.got : !it.got));
+
+  items.sort((a, b) => (b.got - a.got) || (b.pts - a.pts));
+  items.forEach(it => {
+    const b = el('button', 'fcard ' + (it.got ? 'got' : 'lock'), grid);
+    el('div', 'ftit', b).textContent = (it.got ? '★ ' : '') + it.name.replace('Brainrot: ', 'Brainrot ').replace('Two pairs', '2 pairs');
+    const sub = el('small', '', b);
+    sub.textContent = it.got
+      ? `Found in ${it.ex} · +${it.pts} pts`
+      : `1 in ${Math.round(100000 / it.c).toLocaleString()} · +${it.pts} pts`;
+    b.onclick = () => openTraitExplain(it, null);
+  });
+}
+
+scanAllSlotsForDiscoveries();
+
+function clSaveAllNow(){try{flush();saveCredits();save();saveCoin();saveWheel();saveDel();saveFound();CLStore.flushAll()}catch(_){}}
+window.clSaveAllNow=clSaveAllNow;
+addEventListener('pagehide',clSaveAllNow);
+addEventListener('beforeunload',clSaveAllNow);
+(async()=>{
+  try{
+    const d0=JSON.parse(CLStore.get('cl_dice')||'null');
+    if(d0){if(d0.n)$('dn').value=d0.n;if(d0.s)$('ds').value=d0.s}
+  }catch(_){}
+  const changed=await CLStore.hydrate();
+  if(!changed)return;
+  try{
+    credits=+CLStore.get('credits')||credits;
+    JSON.parse(CLStore.get('firsts')||'[]').forEach(f=>firsts.add(f));
+    $('credn').textContent=credits.toLocaleString();
+    $('credline').textContent=credits.toLocaleString();
+    const sOpts=JSON.parse(CLStore.get('opts')||'null');
+    if(Array.isArray(sOpts)){opts=sOpts;if(document.querySelector('#pct.on'))build()}
+    loadCoin();
+    loadWheel();buildWheel();
+    loadDel();if(typeof showDeleted==='function')showDeleted();
+    const d1=JSON.parse(CLStore.get('cl_dice')||'null');
+    if(d1){if(d1.n)$('dn').value=d1.n;if(d1.s)$('ds').value=d1.s}
+    for(let i=0;i<5;i++){
+      const g=JSON.parse(CLStore.get(skey(i))||'null');
+      if(Array.isArray(g)&&g.length>slots[i].length)slots[i]=g;
+    }
+    const n=+CLStore.get('slot');if(n>=0&&n<5)cur=Math.floor(n);
+    got=slots[cur];
+    try{const fm=JSON.parse(CLStore.get('cl_found')||'{}');Object.assign(foundMap,fm)}catch(_){}scanAllSlotsForDiscoveries();if($('findings').classList.contains('on'))renderFindings();if(typeof render==='function')render();
+  }catch(_){}
+})();
+
+</script>
+
+<style id="ag-arcade-bar-css">
+#ag-arcade-nav{position:fixed;bottom:10px;right:10px;z-index:2147483647;display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:999px;background:rgba(15,23,42,.84);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(6px);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:12px;line-height:1;box-shadow:0 4px 14px rgba(0,0,0,.35);opacity:.78;transition:opacity .15s ease}
+#ag-arcade-nav:hover{opacity:1}
+#ag-arcade-nav a,#ag-arcade-nav button{all:unset;cursor:pointer;color:#f8fafc;font-weight:600;padding:5px 9px;border-radius:999px;display:inline-flex;align-items:center;gap:4px}
+#ag-arcade-nav a:hover,#ag-arcade-nav button:hover{background:rgba(255,255,255,.14)}
+#ag-arcade-nav.min a.ag-full,#ag-arcade-nav.min button.ag-full{display:none}
+</style>
+<div id="ag-arcade-nav" aria-label="Google Antigravity Arcade Navigation">
+  <a class="ag-full" id="ag-back-link" href="./index.html" onclick="if(window.clSaveAllNow)clSaveAllNow()">&larr; Arcade</a>
+  <button class="ag-full" type="button" onclick="window.location.reload()" title="Restart game">&#x21bb;</button>
+  <button type="button" id="ag-min-btn" title="Hide/show bar" onclick="var n=document.getElementById('ag-arcade-nav');n.classList.toggle('min');this.textContent=n.classList.contains('min')?'Arcade':'×'">&times;</button>
+</div>
+</body>
+</html>

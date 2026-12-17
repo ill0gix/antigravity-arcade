@@ -1,0 +1,663 @@
+/* Google Antigravity — Unified Zero-Setup Online & Persistent Storage Engine for Orb Wars
+ * Multi-layer persistence: Server Disk (/api/ow-store when present) + localStorage + IndexedDB + window.name
+ * Real-time multiplayer: WebRTC PeerJS (Public Directory Hub + Direct Room Codes) + BroadcastChannel
+ * 100% compatible with Antigravity Preview, GitHub Pages, and itch.io.
+ */
+(function (global) {
+  'use strict';
+
+  const DB_KEY = 'ag_orbwars_db_v1';
+  const UID_KEY = 'ag_orbwars_uid_v1';
+  const KV_KEY = 'ag_orbwars_kv_v1';
+  const IDB_NAME = 'ag_orbwars_persist_v1';
+  const WN_PREFIX = 'AG_OW_STATE:';
+  const BC_DB = 'ag_orbwars_db_chan_v1';
+  const HUB_ID = 'ag-orbwars-pub-hub-v1';
+  const CODE_ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const ICE_CFG = {
+    debug: 0,
+    config: {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun2.l.google.com:19302' }
+      ]
+    }
+  };
+
+  function randId(len = 10) {
+    return Math.random().toString(36).slice(2, 2 + len) + Date.now().toString(36).slice(-4);
+  }
+  function genCode(len = 4) {
+    let s = '';
+    for (let i = 0; i < len; i++) s += CODE_ALPHA[Math.floor(Math.random() * CODE_ALPHA.length)];
+    return s;
+  }
+  function cleanCode(raw) {
+    return String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  }
+  function clone(v) {
+    return v === undefined ? undefined : JSON.parse(JSON.stringify(v));
+  }
+
+  // ---- Layer D: window.name backup (survives navigation even in strict iframes) ----
+  function readWinName() {
+    try {
+      if (typeof window.name === 'string' && window.name.startsWith(WN_PREFIX)) {
+        return JSON.parse(window.name.slice(WN_PREFIX.length));
+      }
+    } catch (_) {}
+    return null;
+  }
+  function writeWinName(obj) {
+    try {
+      const str = WN_PREFIX + JSON.stringify(obj);
+      if (str.length < 1500000) window.name = str;
+    } catch (_) {}
+  }
+
+  // ---- Layer C: IndexedDB backup ----
+  let idbPromise = null;
+  function openIDB() {
+    if (idbPromise) return idbPromise;
+    idbPromise = new Promise((resolve) => {
+      try {
+        if (!global.indexedDB) return resolve(null);
+        const req = global.indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const d = req.result;
+          if (!d.objectStoreNames.contains('state')) d.createObjectStore('state');
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch (_) { resolve(null); }
+    });
+    return idbPromise;
+  }
+  function idbGet(key) {
+    return openIDB().then(d => {
+      if (!d) return null;
+      return new Promise(res => {
+        try {
+          const tx = d.transaction('state', 'readonly');
+          const r = tx.objectStore('state').get(key);
+          r.onsuccess = () => res(r.result ?? null);
+          r.onerror = () => res(null);
+        } catch (_) { res(null); }
+      });
+    });
+  }
+  function idbSet(key, val) {
+    openIDB().then(d => {
+      if (!d) return;
+      try {
+        const tx = d.transaction('state', 'readwrite');
+        tx.objectStore('state').put(val, key);
+      } catch (_) {}
+    });
+  }
+
+  // ---- Layer B: localStorage helpers ----
+  function lsGetJson(k, def) {
+    try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch (_) { return def; }
+  }
+  function lsSetJson(k, v) {
+    try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {}
+  }
+
+  // ---- Layer A: Optional disk API (/api/ow-store on Arcade server; gracefully disabled on static hosts) ----
+  let diskApiAvailable = null; // null = unknown, true = active, false = static host
+  function postDisk(payload) {
+    if (diskApiAvailable === false) return;
+    try {
+      fetch('./api/ow-store', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        keepalive: true
+      }).then(r => { if (r.status === 404 || r.status === 405) diskApiAvailable = false; else if (r.ok) diskApiAvailable = true; })
+        .catch(() => { diskApiAvailable = false; });
+    } catch (_) { diskApiAvailable = false; }
+  }
+
+  let store = lsGetJson(DB_KEY, {});
+  let kv = lsGetJson(KV_KEY, {});
+  const wn = readWinName();
+  if (wn && typeof wn === 'object') {
+    if (wn.db) store = Object.assign({}, wn.db, store);
+    if (wn.kv) kv = Object.assign({}, wn.kv, kv);
+  }
+
+  let uid = '';
+  function ensureUid() {
+    if (uid) return uid;
+    try { uid = localStorage.getItem(UID_KEY) || ''; } catch (_) {}
+    if (!uid && kv[UID_KEY]) uid = kv[UID_KEY];
+    if (!uid) uid = 'u_' + randId(10);
+    setKV(UID_KEY, uid, true);
+    return uid;
+  }
+  const tabId = 't_' + randId(8);
+
+  function persistAllLocal(dbOp, kvPatch) {
+    lsSetJson(DB_KEY, store);
+    lsSetJson(KV_KEY, kv);
+    writeWinName({ db: store, kv });
+    idbSet('bundle', { db: store, kv });
+    if (dbOp || kvPatch) {
+      const payload = {};
+      if (dbOp) payload.dbOp = dbOp;
+      if (kvPatch) payload.kv = kvPatch;
+      postDisk(payload);
+    }
+  }
+
+  function setKV(key, val, silentDisk) {
+    if (val === null || val === undefined) {
+      delete kv[key];
+      try { localStorage.removeItem(key); } catch (_) {}
+    } else {
+      kv[key] = String(val);
+      try { localStorage.setItem(key, String(val)); } catch (_) {}
+    }
+    lsSetJson(KV_KEY, kv);
+    writeWinName({ db: store, kv });
+    idbSet('bundle', { db: store, kv });
+    if (!silentDisk) postDisk({ kv: { [key]: val === undefined ? null : (val === null ? null : String(val)) } });
+  }
+
+  function getKV(key) {
+    try {
+      const v = localStorage.getItem(key);
+      if (v !== null && v !== undefined && v !== '') return v;
+    } catch (_) {}
+    return kv[key] !== undefined ? kv[key] : '';
+  }
+
+  function applyHydrated(remoteDb, remoteKv) {
+    let changed = false;
+    if (remoteDb && typeof remoteDb === 'object') {
+      for (const [k, v] of Object.entries(remoteDb)) {
+        const cur = store[k];
+        if (!cur || (v && (v.t || 0) >= (cur.t || 0))) {
+          store[k] = clone(v);
+          changed = true;
+        }
+      }
+    }
+    if (remoteKv && typeof remoteKv === 'object') {
+      for (const [k, v] of Object.entries(remoteKv)) {
+        if (v !== null && v !== undefined && v !== '') {
+          // Prefer non-empty hydrated value if local is empty or if remote has richer history
+          const curV = kv[k];
+          if (!curV || (k === 'orbwars_alltime' && String(v).length > String(curV).length)) {
+            kv[k] = String(v);
+            try { localStorage.setItem(k, String(v)); } catch (_) {}
+            changed = true;
+          }
+        }
+      }
+      if (kv[UID_KEY]) {
+        uid = kv[UID_KEY];
+        try { localStorage.setItem(UID_KEY, uid); } catch (_) {}
+      }
+    }
+    if (changed) {
+      lsSetJson(DB_KEY, store);
+      lsSetJson(KV_KEY, kv);
+      writeWinName({ db: store, kv });
+    }
+    return changed;
+  }
+
+  const listeners = new Set();
+  function notifyAll() {
+    listeners.forEach(fn => { try { fn(); } catch (e) { console.error(e); } });
+  }
+
+  function isPrivatePath(path) {
+    const m = /^lobbies\/([^/]+)/.exec(path);
+    if (!m) return false;
+    const lob = store['lobbies/' + m[1]];
+    return !!(lob && lob.isPrivate);
+  }
+
+  function applyOpLocal(op, path, data, fromRemote) {
+    if (op === 'set') store[path] = clone(data);
+    else if (op === 'update') store[path] = Object.assign({}, store[path] || {}, clone(data));
+    else if (op === 'delete') delete store[path];
+
+    const diskOp = isPrivatePath(path) ? null : { op, path, data: store[path] };
+    persistAllLocal(fromRemote ? null : diskOp, null);
+    notifyAll();
+
+    if (!fromRemote) {
+      if (bcDB) { try { bcDB.postMessage({ tabId, op, path, data: store[path] }); } catch (_) {} }
+      if (!isPrivatePath(path)) sendHubOp({ op, path, data: store[path] });
+      const lm = /^lobbies\/([^/]+)/.exec(path);
+      if (lm) sendMatchDbOp(lm[1], { op, path, data: store[path] });
+    }
+  }
+
+  let bcDB = null;
+  if (typeof BroadcastChannel !== 'undefined') {
+    bcDB = new BroadcastChannel(BC_DB);
+    bcDB.onmessage = (ev) => {
+      const m = ev.data;
+      if (!m || m.tabId === tabId) return;
+      if (m.op === 'delete') delete store[m.path];
+      else if (m.op === 'set' || m.op === 'update') store[m.path] = clone(m.data);
+      notifyAll();
+    };
+  }
+  window.addEventListener('storage', (ev) => {
+    if (ev.key === DB_KEY) { store = lsGetJson(DB_KEY, store); notifyAll(); }
+  });
+
+  // ---------------- Public Directory Hub (Zero-Setup PeerJS) ----------------
+  let hubPeer = null, isHub = false, hubConn = null;
+  const hubClients = new Set();
+
+  function getPublicSnapshot() {
+    const out = {}, now = Date.now();
+    for (const [k, v] of Object.entries(store)) {
+      if (!v || isPrivatePath(k)) continue;
+      if (k.startsWith('lobbies/') && k.split('/').length === 2 && now - (v.t || 0) > 120000) continue;
+      out[k] = v;
+    }
+    return out;
+  }
+
+  function mergeSnapshot(snap) {
+    if (!snap || typeof snap !== 'object') return;
+    let changed = false;
+    for (const [k, v] of Object.entries(snap)) {
+      if (isPrivatePath(k)) continue;
+      const cur = store[k];
+      if (!cur || (v && (v.t || 0) >= (cur.t || 0))) {
+        store[k] = clone(v);
+        changed = true;
+      }
+    }
+    if (changed) { persistAllLocal(null, null); notifyAll(); }
+  }
+
+  function sendHubOp(pkt) {
+    if (isHub) {
+      for (const c of hubClients) { try { if (c.open) c.send({ kind: 'dbop', pkt }); } catch (_) {} }
+    } else if (hubConn && hubConn.open) {
+      try { hubConn.send({ kind: 'dbop', pkt }); } catch (_) {}
+    }
+  }
+
+  function startPublicHub() {
+    if (typeof global.Peer === 'undefined' || hubPeer) return;
+    try {
+      const p = new global.Peer(undefined, ICE_CFG);
+      hubPeer = p;
+      p.on('open', () => {
+        const c = p.connect(HUB_ID, { reliable: true });
+        let opened = false;
+        const fallbackT = setTimeout(() => { if (!opened) becomeHub(); }, 2200);
+        c.on('open', () => {
+          opened = true; clearTimeout(fallbackT); hubConn = c; isHub = false;
+          c.send({ kind: 'sync', snap: getPublicSnapshot() });
+        });
+        c.on('data', (msg) => {
+          if (!msg) return;
+          if (msg.kind === 'sync') mergeSnapshot(msg.snap);
+          else if (msg.kind === 'dbop' && msg.pkt) applyOpLocal(msg.pkt.op, msg.pkt.path, msg.pkt.data, true);
+        });
+        c.on('close', () => { hubConn = null; setTimeout(() => { if (!isHub) becomeHub(); }, 900); });
+        c.on('error', () => { clearTimeout(fallbackT); if (!opened) becomeHub(); });
+      });
+      p.on('error', () => {});
+    } catch (_) {}
+  }
+
+  function becomeHub() {
+    if (typeof global.Peer === 'undefined' || isHub) return;
+    try {
+      if (hubPeer) { try { hubPeer.destroy(); } catch (_) {} hubPeer = null; }
+      const hp = new global.Peer(HUB_ID, ICE_CFG);
+      hubPeer = hp;
+      hp.on('open', () => { isHub = true; });
+      hp.on('connection', (conn) => {
+        conn.on('open', () => { hubClients.add(conn); conn.send({ kind: 'sync', snap: getPublicSnapshot() }); });
+        conn.on('data', (msg) => {
+          if (!msg) return;
+          if (msg.kind === 'sync') {
+            mergeSnapshot(msg.snap);
+            for (const c of hubClients) { if (c !== conn && c.open) try { c.send({ kind: 'sync', snap: msg.snap }); } catch (_) {} }
+          } else if (msg.kind === 'dbop' && msg.pkt) {
+            applyOpLocal(msg.pkt.op, msg.pkt.path, msg.pkt.data, true);
+            for (const c of hubClients) { if (c !== conn && c.open) try { c.send(msg); } catch (_) {} }
+          }
+        });
+        conn.on('close', () => hubClients.delete(conn));
+        conn.on('error', () => hubClients.delete(conn));
+      });
+      hp.on('error', () => { isHub = false; });
+    } catch (_) {}
+  }
+
+  // ---------------- Direct Match Room (Public & Private Room Codes + Live Game Packets) ----------------
+  let activeMatch = null;
+
+  function closeMatchRoom() {
+    if (!activeMatch) return;
+    const m = activeMatch; activeMatch = null;
+    if (m.bc) { try { m.bc.close(); } catch (_) {} }
+    if (m.conns) m.conns.forEach(c => { try { c.close(); } catch (_) {} });
+    if (m.hostConn) { try { m.hostConn.close(); } catch (_) {} }
+    if (m.peer) { try { m.peer.destroy(); } catch (_) {} }
+  }
+
+  function getMatchSubtree(mid) {
+    const out = {}, pref = 'lobbies/' + mid;
+    for (const [k, v] of Object.entries(store)) {
+      if (k === pref || k.startsWith(pref + '/')) out[k] = v;
+    }
+    return out;
+  }
+
+  function sendMatchDbOp(mid, pkt) {
+    if (!activeMatch || activeMatch.mid !== mid) return;
+    const msg = { kind: 'mdb', tabId, mid, pkt };
+    if (activeMatch.bc) { try { activeMatch.bc.postMessage(msg); } catch (_) {} }
+    if (activeMatch.isHost) {
+      activeMatch.conns.forEach(c => { try { if (c.open) c.send(msg); } catch (_) {} });
+    } else if (activeMatch.hostConn && activeMatch.hostConn.open) {
+      try { activeMatch.hostConn.send(msg); } catch (_) {}
+    }
+  }
+
+  function dispatchRoomPacket(m, msg) {
+    if (!msg) return;
+    if (msg.kind === 'mdb' && msg.pkt) {
+      applyOpLocal(msg.pkt.op, msg.pkt.path, msg.pkt.data, true);
+      if (m.isHost) {
+        m.conns.forEach(c => { if (c !== msg._src && c.open) try { c.send({ kind: 'mdb', mid: m.mid, pkt: msg.pkt }); } catch (_) {} });
+      }
+      return;
+    }
+    if (msg.kind === 'msync' && msg.snap) {
+      for (const [k, v] of Object.entries(msg.snap)) store[k] = clone(v);
+      persistAllLocal(null, null); notifyAll();
+      return;
+    }
+    if (msg.kind === 'topic') {
+      if (m.isHost && msg.relay) {
+        m.conns.forEach(c => { if (c !== msg._src && c.open) try { c.send({ kind: 'topic', topic: msg.topic, data: msg.data, by: msg.by }); } catch (_) {} });
+      }
+      const hs = m.topicHandlers.get(msg.topic);
+      if (hs) hs.forEach(fn => { try { fn({ data: msg.data, by: msg.by }); } catch (e) { console.error(e); } });
+    }
+  }
+
+  function hostMatchRoom(mid, rawCode) {
+    closeMatchRoom();
+    const code = cleanCode(rawCode) || genCode(4);
+    const m = { mid, code, isHost: true, peer: null, conns: new Set(), hostConn: null, bc: null, topicHandlers: new Map() };
+    activeMatch = m;
+
+    if (typeof BroadcastChannel !== 'undefined') {
+      m.bc = new BroadcastChannel('ag_ow_rm_' + code);
+      m.bc.onmessage = (ev) => {
+        const d = ev.data;
+        if (!d || d.tabId === tabId) return;
+        if (d.kind === 'probe') {
+          m.bc.postMessage({ kind: 'probe_ok', tabId, mid: m.mid, code: m.code, snap: getMatchSubtree(m.mid) });
+          return;
+        }
+        dispatchRoomPacket(m, d);
+      };
+    }
+
+    if (typeof global.Peer !== 'undefined') {
+      try {
+        const peer = new global.Peer('ag-ow-rm-' + code, ICE_CFG);
+        m.peer = peer;
+        peer.on('connection', (conn) => {
+          conn.on('open', () => {
+            m.conns.add(conn);
+            conn.send({ kind: 'probe_ok', mid: m.mid, code: m.code, snap: getMatchSubtree(m.mid) });
+          });
+          conn.on('data', (d) => {
+            if (!d) return;
+            d._src = conn;
+            if (d.kind === 'probe') {
+              conn.send({ kind: 'probe_ok', mid: m.mid, code: m.code, snap: getMatchSubtree(m.mid) });
+              return;
+            }
+            dispatchRoomPacket(m, d);
+          });
+          conn.on('close', () => m.conns.delete(conn));
+          conn.on('error', () => m.conns.delete(conn));
+        });
+        peer.on('error', () => {});
+      } catch (_) {}
+    }
+    return code;
+  }
+
+  function connectMatchByCode(rawCode) {
+    const code = cleanCode(rawCode);
+    if (!code) return Promise.resolve(null);
+    for (const [k, v] of Object.entries(store)) {
+      if (k.startsWith('lobbies/') && k.split('/').length === 2 && v && cleanCode(v.code) === code && v.status === 'waiting' && Date.now() - (v.t || 0) < 90000) {
+        const mid = k.split('/')[1];
+        return attachClientMatchRoom(mid, code).then(() => ({ id: mid, ...v }));
+      }
+    }
+    return attachClientMatchRoom(null, code);
+  }
+
+  function attachClientMatchRoom(knownMid, rawCode) {
+    closeMatchRoom();
+    const code = cleanCode(rawCode);
+    return new Promise((resolve) => {
+      let done = false;
+      const finish = (val) => { if (!done) { done = true; clearTimeout(timer); resolve(val); } };
+      const timer = setTimeout(() => finish(null), 5000);
+      const m = { mid: knownMid, code, isHost: false, peer: null, conns: new Set(), hostConn: null, bc: null, topicHandlers: new Map() };
+      activeMatch = m;
+
+      const onProbeOk = (d) => {
+        if (!d || !d.mid) return;
+        m.mid = d.mid;
+        if (d.snap) {
+          for (const [k, v] of Object.entries(d.snap)) store[k] = clone(v);
+          persistAllLocal(null, null); notifyAll();
+        }
+        const lob = store['lobbies/' + m.mid];
+        finish(lob ? { id: m.mid, ...lob } : null);
+      };
+
+      if (typeof BroadcastChannel !== 'undefined') {
+        m.bc = new BroadcastChannel('ag_ow_rm_' + code);
+        m.bc.onmessage = (ev) => {
+          const d = ev.data;
+          if (!d || d.tabId === tabId) return;
+          if (d.kind === 'probe_ok') { onProbeOk(d); return; }
+          dispatchRoomPacket(m, d);
+        };
+        m.bc.postMessage({ kind: 'probe', tabId, code });
+      }
+
+      if (typeof global.Peer !== 'undefined') {
+        try {
+          const peer = new global.Peer(undefined, ICE_CFG);
+          m.peer = peer;
+          peer.on('open', () => {
+            const conn = peer.connect('ag-ow-rm-' + code, { reliable: true });
+            m.hostConn = conn;
+            conn.on('open', () => { conn.send({ kind: 'probe', tabId, code }); });
+            conn.on('data', (d) => {
+              if (!d) return;
+              if (d.kind === 'probe_ok') { onProbeOk(d); return; }
+              dispatchRoomPacket(m, d);
+            });
+            conn.on('error', () => { if (!done && !m.bc) finish(null); });
+          });
+          peer.on('error', () => {});
+        } catch (_) {}
+      }
+      if (knownMid) {
+        const lob = store['lobbies/' + knownMid];
+        if (lob) setTimeout(() => finish({ id: knownMid, ...lob }), 160);
+      }
+    });
+  }
+
+  function joinLiveRoom(mid, code) {
+    if (!activeMatch || (mid && activeMatch.mid !== mid)) {
+      const lob = store['lobbies/' + mid];
+      const c = cleanCode(code || (lob && lob.code) || mid);
+      if (!activeMatch) {
+        activeMatch = { mid, code: c, isHost: false, peer: null, conns: new Set(), hostConn: null, bc: typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('ag_ow_rm_' + c) : null, topicHandlers: new Map() };
+        if (activeMatch.bc) {
+          activeMatch.bc.onmessage = (ev) => {
+            const d = ev.data;
+            if (!d || d.tabId === tabId) return;
+            dispatchRoomPacket(activeMatch, d);
+          };
+        }
+      }
+    }
+    const m = activeMatch;
+    return Promise.resolve({
+      emit(topic, data) {
+        const pkt = { kind: 'topic', tabId, topic, data, by: ensureUid(), relay: !m.isHost };
+        if (m.bc) { try { m.bc.postMessage(pkt); } catch (_) {} }
+        if (m.isHost) {
+          m.conns.forEach(c => { try { if (c.open) c.send(pkt); } catch (_) {} });
+        } else if (m.hostConn && m.hostConn.open) {
+          try { m.hostConn.send(pkt); } catch (_) {}
+        }
+        return Promise.resolve();
+      },
+      on(topic, fn) {
+        if (!m.topicHandlers.has(topic)) m.topicHandlers.set(topic, new Set());
+        m.topicHandlers.get(topic).add(fn);
+        return () => { const s = m.topicHandlers.get(topic); if (s) s.delete(fn); };
+      },
+      leave() { m.topicHandlers.clear(); }
+    });
+  }
+
+  // ---------------- Firestore-compatible DB Facade ----------------
+  function makeDocSnap(id, val) {
+    const exists = val !== undefined && val !== null;
+    return { id, exists, data: () => (exists ? clone(val) : undefined) };
+  }
+  function makeQuerySnap(colPath, filter) {
+    const pref = colPath + '/', depth = colPath.split('/').length + 1, docs = [];
+    for (const [k, v] of Object.entries(store)) {
+      if (!k.startsWith(pref) || v === undefined || v === null) continue;
+      const parts = k.split('/');
+      if (parts.length !== depth) continue;
+      if (filter && v[filter.field] !== filter.val) continue;
+      docs.push(makeDocSnap(parts[parts.length - 1], v));
+    }
+    return { size: docs.length, empty: docs.length === 0, docs };
+  }
+  function makeDocRef(path) {
+    const id = path.split('/').pop();
+    return {
+      id, path,
+      collection(sub) { return makeColRef(path + '/' + sub); },
+      get() { return Promise.resolve(makeDocSnap(id, store[path])); },
+      set(data) { applyOpLocal('set', path, data, false); return Promise.resolve(); },
+      update(data) { applyOpLocal('update', path, data, false); return Promise.resolve(); },
+      delete() { applyOpLocal('delete', path, null, false); return Promise.resolve(); },
+      onSnapshot(cb) {
+        let lastJson = null;
+        const fire = () => {
+          const snap = makeDocSnap(id, store[path]);
+          const j = JSON.stringify(snap.exists ? snap.data() : null);
+          if (j !== lastJson) { lastJson = j; cb(snap); }
+        };
+        listeners.add(fire); setTimeout(fire, 0);
+        return () => listeners.delete(fire);
+      }
+    };
+  }
+  function makeColRef(path, filter) {
+    return {
+      path,
+      doc(id) { return makeDocRef(path + '/' + (id || randId(12))); },
+      where(field, op, val) { return makeColRef(path, { field, op, val }); },
+      get() { return Promise.resolve(makeQuerySnap(path, filter)); },
+      onSnapshot(cb) {
+        let lastJson = null;
+        const fire = () => {
+          const qs = makeQuerySnap(path, filter);
+          const j = JSON.stringify(qs.docs.map(d => [d.id, d.data()]));
+          if (j !== lastJson) { lastJson = j; cb(qs); }
+        };
+        listeners.add(fire); setTimeout(fire, 0);
+        return () => listeners.delete(fire);
+      }
+    };
+  }
+
+  const db = {
+    doc: (p) => makeDocRef(p.replace(/^\/+|\/+$/g, '')),
+    collection: (p) => makeColRef(p.replace(/^\/+|\/+$/g, ''))
+  };
+
+  let initPromise = null;
+  function init() {
+    if (initPromise) return initPromise;
+    initPromise = (async () => {
+      // 1. Hydrate from IndexedDB
+      const idbBundle = await idbGet('bundle');
+      if (idbBundle) applyHydrated(idbBundle.db, idbBundle.kv);
+
+      // 2. Hydrate from Arcade server disk API if running under Preview server
+      try {
+        const res = await fetch('./api/ow-store', { cache: 'no-store' });
+        if (res.ok) {
+          diskApiAvailable = true;
+          const disk = await res.json();
+          if (disk) applyHydrated(disk.db, disk.kv);
+        } else {
+          diskApiAvailable = false;
+        }
+      } catch (_) {
+        diskApiAvailable = false;
+      }
+
+      ensureUid();
+      // Sync local key store upward if disk was empty
+      if (diskApiAvailable) postDisk({ kv });
+      startPublicHub();
+      return { uid, tabId, db };
+    })();
+    return initPromise;
+  }
+
+  function setUid(newUid) {
+    if (!newUid) return;
+    uid = newUid;
+    setKV(UID_KEY, uid, false);
+  }
+
+  global.AGOrbNet = {
+    init,
+    db,
+    genCode,
+    cleanCode,
+    hostMatchRoom,
+    connectMatchByCode,
+    attachClientMatchRoom,
+    joinLiveRoom,
+    closeMatchRoom,
+    setKV,
+    getKV,
+    setUid,
+    getUid: () => ensureUid(),
+    getTabId: () => tabId
+  };
+})(window);

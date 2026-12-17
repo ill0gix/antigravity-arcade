@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Google Antigravity Arcade — Your Recreated Games</title>
+<meta name="description" content="Play all 7 games recreated from your Claude exports, upgraded for Google Antigravity.">
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --surface: #ffffff;
+    --surface-2: #eef1f5;
+    --ink: #111827;
+    --muted: #5b6474;
+    --border: #e2e6ee;
+    --accent: #1a73e8;
+    --accent-hover: #1558b8;
+    --accent-soft: #e8f0fe;
+    --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
+    --shadow-md: 0 8px 24px rgba(16, 24, 40, 0.08);
+    --radius: 16px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0e1116;
+      --surface: #161b22;
+      --surface-2: #1f2630;
+      --ink: #f0f4f8;
+      --muted: #9aa5b4;
+      --border: #2a3340;
+      --accent: #4d94ff;
+      --accent-hover: #70abff;
+      --accent-soft: rgba(77, 148, 255, 0.14);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+      --shadow-md: 0 12px 28px rgba(0, 0, 0, 0.42);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0e1116;
+    --surface: #161b22;
+    --surface-2: #1f2630;
+    --ink: #f0f4f8;
+    --muted: #9aa5b4;
+    --border: #2a3340;
+    --accent: #4d94ff;
+    --accent-hover: #70abff;
+    --accent-soft: rgba(77, 148, 255, 0.14);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 12px 28px rgba(0, 0, 0, 0.42);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #hub-view {
+    min-height: 100%;
+    padding: 28px 20px 56px;
+  }
+  .container {
+    max-width: 1140px;
+    margin: 0 auto;
+  }
+  header.topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 24px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .brand-mark {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+  h1 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+  .subtitle {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .pill-stat {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 7px 12px;
+    border-radius: 999px;
+  }
+  .icon-btn {
+    height: 36px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background 0.15s ease, transform 0.12s ease;
+  }
+  .icon-btn:hover { background: var(--surface-2); }
+  .icon-btn:active { transform: scale(0.98); }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 22px;
+  }
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .chip {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 7px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .chip:hover { color: var(--ink); background: var(--surface-2); }
+  .chip.active {
+    background: var(--ink);
+    color: var(--surface);
+    border-color: var(--ink);
+  }
+  .search-input {
+    width: 240px;
+    max-width: 100%;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 14px;
+    outline: none;
+  }
+  .search-input:focus { border-color: var(--accent); }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    gap: 20px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  }
+  .card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-md);
+    border-color: var(--accent);
+  }
+  .cover {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+    background: #10141c;
+    border-bottom: 1px solid var(--border);
+  }
+  .cover svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    transition: transform 0.25s ease;
+  }
+  .card:hover .cover svg { transform: scale(1.03); }
+  .genre-tag {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 4px 9px;
+    border-radius: 6px;
+    background: rgba(15, 23, 42, 0.78);
+    color: #f8fafc;
+    backdrop-filter: blur(4px);
+  }
+  .card-body {
+    padding: 18px 18px 16px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    gap: 10px;
+  }
+  .card-title-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .card h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .card-desc {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--muted);
+    flex: 1;
+  }
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .tag {
+    font-size: 12px;
+    color: var(--muted);
+    background: var(--surface-2);
+    padding: 3px 8px;
+    border-radius: 6px;
+  }
+  .card-footer {
+    margin-top: 6px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .controls-hint {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .btn-row {
+    display: flex;
+    gap: 8px;
+  }
+  .play-btn, .mp-btn {
+    flex: 1;
+    border: none;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 9px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background 0.15s ease, transform 0.12s ease, border-color 0.15s ease;
+  }
+  .play-btn {
+    background: var(--accent);
+    color: #ffffff;
+  }
+  .play-btn:hover { background: var(--accent-hover); }
+  .mp-btn {
+    background: var(--surface-2);
+    color: var(--ink);
+    border: 1px solid var(--border);
+  }
+  .mp-btn:hover { border-color: #16a34a; color: #16a34a; }
+  .mp-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #16a34a;
+    flex-shrink: 0;
+  }
+  .play-btn:active, .mp-btn:active { transform: scale(0.97); }
+  a.cover { display: block; text-decoration: none; }
+
+  .footnote {
+    margin-top: 32px;
+    padding: 16px 18px;
+    border-radius: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--muted);
+  }
+  .footnote strong { color: var(--ink); }
+
+  @media (max-width: 640px) {
+    #hub-view { padding: 18px 14px 40px; }
+    .grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div id="hub-view">
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 28 28" fill="none">
+            <path d="M14 3L24 23H19.4L14 12.2L8.6 23H4L14 3Z" fill="#1A73E8"/>
+            <circle cx="14" cy="20" r="2.7" fill="#EA4335"/>
+            <circle cx="7" cy="22" r="1.8" fill="#FBBC04"/>
+            <circle cx="21" cy="22" r="1.8" fill="#34A853"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Google Antigravity Arcade</h1>
+          <p class="subtitle">8 recreated games — Orb Wars (Online &amp; Solo) plus 7 single-player games, ready for GitHub Pages &amp; itch.io.</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span class="pill-stat" id="count-pill">8 Playable Games</span>
+        <button class="icon-btn" id="theme-btn" type="button" aria-label="Toggle theme">Theme</button>
+      </div>
+    </header>
+
+    <div class="toolbar">
+      <div class="filters" id="filters" role="tablist" aria-label="Filter games by genre">
+        <button class="chip active" data-cat="all" type="button">All Games</button>
+        <button class="chip" data-cat="Strategy" type="button">Strategy</button>
+        <button class="chip" data-cat="Action" type="button">Action</button>
+        <button class="chip" data-cat="Horror" type="button">Horror</button>
+        <button class="chip" data-cat="Adventure" type="button">Adventure</button>
+        <button class="chip" data-cat="Sandbox" type="button">Sandbox</button>
+        <button class="chip" data-cat="RNG" type="button">RNG</button>
+      </div>
+      <input class="search-input" id="search" type="search" placeholder="Search games..." aria-label="Search games">
+    </div>
+
+    <main class="grid" id="grid"></main>
+
+    <aside class="footnote">
+      <strong>Ready to Play Anywhere:</strong> <strong>Orb Wars</strong> includes built-in live Online multiplayer (Public &amp; Private matches with room codes, Accounts &amp; Admin) alongside Offline AI play, while all other 7 games are pure single-player. Every file uses relative paths so the entire Arcade deploys seamlessly to <strong>GitHub Pages</strong> or <strong>itch.io</strong> with zero configuration.
+    </aside>
+  </div>
+</div>
+
+<script>
+const GAMES = [
+  {
+    id: 'orb-wars',
+    title: 'Orb Wars',
+    file: 'orb-wars.html',
+    unified: true,
+    genre: 'Strategy',
+    desc: 'Your original Orb Wars — unified Online (Public & Private matches with room codes, Accounts, Vault, DMs, Feedback & Admin) + Offline (1–99 AI rivals, Bombs, Tutorial & Stats) all in one mode.',
+    tags: ['Public & Private Rooms', 'Accounts & Admin', '100-Cell Grid', '1–99 AI'],
+    controls: 'Online + Offline built in · Drag cell to attack · Send ALL · Bombs',
+    cover: `<svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">
+      <rect width="320" height="180" fill="#05070c"/>
+      <g stroke-width="2">
+        <rect x="34" y="24" width="42" height="36" rx="4" fill="#06b6d4" fill-opacity="0.28" stroke="#22d3ee"/>
+        <text x="55" y="47" text-anchor="middle" fill="#fff" font-size="14" font-weight="800" font-family="sans-serif">28</text>
+        <rect x="84" y="24" width="42" height="36" rx="4" fill="#06b6d4" fill-opacity="0.28" stroke="#ffd400" stroke-width="2.6"/>
+        <text x="105" y="47" text-anchor="middle" fill="#fff" font-size="14" font-weight="800" font-family="sans-serif">19</text>
+        <rect x="134" y="24" width="42" height="36" rx="4" fill="#1e2430" stroke="#3b4456"/>
+        <text x="155" y="47" text-anchor="middle" fill="#94a3b8" font-size="14" font-weight="800" font-family="sans-serif">5</text>
+        <rect x="184" y="24" width="42" height="36" rx="4" fill="#ec4899" fill-opacity="0.28" stroke="#f472b6"/>
+        <text x="205" y="47" text-anchor="middle" fill="#fff" font-size="14" font-weight="800" font-family="sans-serif">22</text>
+        <rect x="234" y="24" width="42" height="36" rx="4" fill="#ec4899" fill-opacity="0.28" stroke="#f472b6"/>
+        <text x="255" y="47" text-anchor="middle" fill="#fff" font-size="14" font-weight="800" font-family="sans-serif">34</text>
+
+        <rect x="34" y="72" width="42" height="36" rx="4" fill="#1e2430" stroke="#3b4456"/>
+        <text x="55" y="95" text-anchor="middle" fill="#94a3b8" font-size="14" font-weight="800" font-family="sans-serif">5</text>
+        <rect x="84" y="72" width="42" height="36" rx="4" fill="#22c55e" fill-opacity="0.28" stroke="#4ade80"/>
+        <text x="105" y="95" text-anchor="middle" fill="#fff" font-size="14" font-weight="800" font-family="sans-serif">16</text>
+        <rect x="134" y="72" width="42" height="36" rx="4" fill="#1e2430" stroke="#ffd400" stroke-dasharray="4 3"/>
+        <text x="155" y="95" text-anchor="middle" fill="#fde047" font-size="14" font-weight="800" font-family="sans-serif">5</text>
+        <rect x="184" y="72" width="42" height="36" rx="4" fill="#a855f7" fill-opacity="0.28" stroke="#c084fc"/>
+        <text x="205" y="95" text-anchor="middle" fill="#fff" font-size="14" font-weight="800" font-family="sans-serif">14</text>
+        <rect x="234" y="72" width="42" height="36" rx="4" fill="#1e2430" stroke="#3b4456"/>
+        <text x="255" y="95" text-anchor="middle" fill="#94a3b8" font-size="14" font-weight="800" font-family="sans-serif">5</text>
+
+        <rect x="34" y="120" width="42" height="36" rx="4" fill="#22c55e" fill-opacity="0.28" stroke="#4ade80"/>
+        <text x="55" y="143" text-anchor="middle" fill="#fff" font-size="14" font-weight="800" font-family="sans-serif">21</text>
+        <rect x="84" y="120" width="42" height="36" rx="4" fill="#1e2430" stroke="#3b4456"/>
+        <rect x="134" y="120" width="42" height="36" rx="4" fill="#f97316" fill-opacity="0.28" stroke="#fb923c"/>
+        <text x="155" y="143" text-anchor="middle" fill="#fff" font-size="14" font-weight="800" font-family="sans-serif">18</text>
+        <rect x="184" y="120" width="42" height="36" rx="4" fill="#a855f7" fill-opacity="0.28" stroke="#c084fc"/>
+        <text x="205" y="143" text-anchor="middle" fill="#fff" font-size="14" font-weight="800" font-family="sans-serif">12</text>
+        <rect x="234" y="120" width="42" height="36" rx="4" fill="#f97316" fill-opacity="0.28" stroke="#fb923c"/>
+        <text x="255" y="143" text-anchor="middle" fill="#fff" font-size="14" font-weight="800" font-family="sans-serif">25</text>
+      </g>
+      <circle cx="123" cy="60" r="5" fill="#22d3ee"/><circle cx="137" cy="72" r="6" fill="#22d3ee"/><circle cx="148" cy="83" r="4.5" fill="#22d3ee"/>
+    </svg>`
+  },
+  {
+    id: 'hotel-50',
+    title: 'Hotel 50',
+    file: 'hotel-50.html',
+    genre: 'Horror',
+    desc: 'Top-down Doors-inspired hotel escape as a green cube. Survive 100 rooms, Rush, Ambush, Seek chases, the Library & Figure, Halt, Hide, Eyes, subrooms, and the shop.',
+    tags: ['100 Doors', 'Seek & Figure', 'Shop & Keys', 'Mobile Mode'],
+    controls: 'WASD / Arrows / Touch Joystick · E Interact',
+    cover: `<svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">
+      <rect width="320" height="180" fill="#141118"/>
+      <rect x="24" y="18" width="272" height="144" rx="6" fill="#231c24" stroke="#473a4a" stroke-width="4"/>
+      <rect x="136" y="14" width="48" height="12" fill="#7c4f2b"/>
+      <rect x="148" y="16" width="24" height="8" rx="2" fill="#e8c36a"/>
+      <text x="160" y="22.5" text-anchor="middle" font-size="6.5" font-weight="700" fill="#23180c" font-family="sans-serif">0050</text>
+      <polygon points="104,116 176,36 226,56" fill="#fde68a" opacity="0.18"/>
+      <rect x="92" y="106" width="24" height="24" rx="4" fill="#34d399" stroke="#065f46" stroke-width="2.5"/>
+      <rect x="97" y="112" width="4" height="4" fill="#064e3b"/><rect x="107" y="112" width="4" height="4" fill="#064e3b"/>
+      <rect x="34" y="42" width="32" height="44" rx="3" fill="#4a3122" stroke="#2c1b12" stroke-width="2"/>
+      <rect x="254" y="42" width="32" height="44" rx="3" fill="#4a3122" stroke="#2c1b12" stroke-width="2"/>
+      <circle cx="212" cy="68" r="14" fill="#09070b" opacity="0.85"/>
+      <circle cx="207" cy="66" r="3" fill="#f87171"/><circle cx="217" cy="66" r="3" fill="#f87171"/>
+    </svg>`
+  },
+  {
+    id: 'portal-defenders-td',
+    title: 'Portal Defenders TD',
+    file: 'portal-defenders-td.html',
+    genre: 'Strategy',
+    desc: 'BTD6-style tower defense across 5 themed maps (Forest, Desert, Volcano, Arctic, Meadow) with 100 unique towers, 5 upgrade tiers each, 50 portal enemies, crowns & endless mode.',
+    tags: ['5 Maps', '100 Towers', '50 Enemies', 'Endless + Crowns'],
+    controls: 'Click / Tap to place & upgrade · 1x / 2x / 3x Speed',
+    cover: `<svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">
+      <rect width="320" height="180" fill="#5da644"/>
+      <path d="M0 95 Q80 95 100 55 T200 120 T320 85" fill="none" stroke="#c89d66" stroke-width="34" stroke-linecap="round"/>
+      <path d="M0 95 Q80 95 100 55 T200 120 T320 85" fill="none" stroke="#b58952" stroke-width="24" stroke-linecap="round"/>
+      <ellipse cx="26" cy="95" rx="14" ry="26" fill="#2563eb" stroke="#93c5fd" stroke-width="3"/>
+      <ellipse cx="26" cy="95" rx="7" ry="15" fill="#1e1b4b"/>
+      <circle cx="64" cy="36" r="18" fill="#2e7d32"/><circle cx="272" cy="36" r="20" fill="#2e7d32"/><circle cx="284" cy="144" r="18" fill="#2e7d32"/>
+      <g transform="translate(132,102)">
+        <circle r="15" fill="#e2e8f0" stroke="#334155" stroke-width="2.5"/>
+        <rect x="-4" y="-18" width="8" height="14" rx="2" fill="#475569"/>
+        <circle r="6" fill="#ef4444"/>
+      </g>
+      <g transform="translate(216,58)">
+        <circle r="14" fill="#fef08a" stroke="#854d0e" stroke-width="2.5"/>
+        <polygon points="0,-16 8,6 -8,6" fill="#f97316"/>
+      </g>
+      <circle cx="88" cy="70" r="9" fill="#ef4444" stroke="#7f1d1d" stroke-width="2"/>
+      <circle cx="152" cy="82" r="11" fill="#3b82f6" stroke="#1e3a8a" stroke-width="2"/>
+    </svg>`
+  },
+  {
+    id: 'shape-siege',
+    title: 'Shape Siege',
+    file: 'shape-siege.html',
+    genre: 'Strategy',
+    desc: 'Central fortress defense against 39 enemy shape classes, bosses, and infinite waves. Features 10 tower weapons, 2nd & 3rd mega towers, gold bank, nuke, achievements & lifetime stats.',
+    tags: ['39 Enemies', '10 Weapons', 'Gold Bank', 'Nuke + Multi-Towers'],
+    controls: 'Auto-aim + Mid-run Upgrades [U] · Pause / Resume',
+    cover: `<svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">
+      <rect width="320" height="180" fill="#0d1328"/>
+      <circle cx="160" cy="90" r="64" fill="none" stroke="#1e2d56" stroke-width="1.5" stroke-dasharray="5 5"/>
+      <line x1="160" y1="90" x2="255" y2="54" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round"/>
+      <line x1="160" y1="90" x2="66" y2="128" stroke="#f472b6" stroke-width="2.5" stroke-linecap="round"/>
+      <polygon points="160,66 181,78 181,102 160,114 139,102 139,78" fill="#1e40af" stroke="#60a5fa" stroke-width="3"/>
+      <circle cx="160" cy="90" r="9" fill="#38bdf8"/>
+      <polygon points="255,40 269,64 241,64" fill="#f59e0b" stroke="#fef3c7" stroke-width="2"/>
+      <rect x="54" y="116" width="22" height="22" rx="3" fill="#ef4444" stroke="#fecaca" stroke-width="2"/>
+      <polygon points="74,40 86,52 74,64 62,52" fill="#22c55e" stroke="#bbf7d0" stroke-width="2"/>
+      <polygon points="246,120 264,126 260,144 242,144 238,126" fill="#fb7185" stroke="#ffe4e6" stroke-width="2"/>
+    </svg>`
+  },
+  {
+    id: 'grid-runner',
+    title: 'Grid Runner',
+    file: 'grid-runner.html',
+    genre: 'Action',
+    desc: 'High-speed vertical grid survival as a green circle dodging red blocks, movers, and 10x portals. Includes 5 handcrafted levels, the extreme Verity challenge, custom Level Builder & AI Bot.',
+    tags: ['5 Levels + Verity', 'Level Builder', 'AI Bot', '10x Portals'],
+    controls: 'A/D or Left/Right or Touch · Build Custom Levels',
+    cover: `<svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">
+      <rect width="320" height="180" fill="#07080b"/>
+      <g stroke="#ffffff" stroke-opacity="0.22" stroke-width="1">
+        <line x1="60" y1="0" x2="60" y2="180"/><line x1="100" y1="0" x2="100" y2="180"/>
+        <line x1="140" y1="0" x2="140" y2="180"/><line x1="180" y1="0" x2="180" y2="180"/>
+        <line x1="220" y1="0" x2="220" y2="180"/><line x1="260" y1="0" x2="260" y2="180"/>
+        <line x1="0" y1="36" x2="320" y2="36"/><line x1="0" y1="72" x2="320" y2="72"/>
+        <line x1="0" y1="108" x2="320" y2="108"/><line x1="0" y1="144" x2="320" y2="144"/>
+      </g>
+      <rect x="102" y="38" width="36" height="32" fill="#ef4444"/>
+      <rect x="182" y="38" width="36" height="32" fill="#ef4444"/>
+      <rect x="62" y="74" width="36" height="32" fill="#ef4444"/>
+      <rect x="142" y="110" width="36" height="32" fill="#ef4444"/>
+      <rect x="222" y="74" width="36" height="32" fill="#38bdf8" opacity="0.85"/>
+      <circle cx="160" cy="90" r="13" fill="#22c55e" stroke="#bbf7d0" stroke-width="2.5"/>
+    </svg>`
+  },
+  {
+    id: 'cubeworld',
+    title: 'Cubeworld: Crown of Ten Thousand',
+    file: 'cubeworld.html',
+    genre: 'Adventure',
+    desc: 'Open-world cube adventure across a randomly generated 10,000x10,000 glowing blue terrain grid with 5 save slots, chests, crafting, 100 weapons, 20 enemies, villages, castles & story paths.',
+    tags: ['10,000x10,000 Map', '5 Save Slots', '100 Weapons', 'Hero / Villain'],
+    controls: 'WASD / Arrows / Touch · Click / Tap to attack & open UI',
+    cover: `<svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">
+      <rect width="320" height="180" fill="#091526"/>
+      <g stroke="#38bdf8" stroke-opacity="0.35" stroke-width="1.2">
+        <path d="M0 130 Q160 88 320 130" fill="none"/><path d="M0 154 Q160 118 320 154" fill="none"/>
+        <path d="M0 106 Q160 58 320 106" fill="none"/><path d="M0 82 Q160 36 320 82" fill="none"/>
+        <line x1="60" y1="40" x2="20" y2="180"/><line x1="110" y1="40" x2="90" y2="180"/>
+        <line x1="160" y1="40" x2="160" y2="180"/><line x1="210" y1="40" x2="230" y2="180"/>
+        <line x1="260" y1="40" x2="300" y2="180"/>
+      </g>
+      <rect x="224" y="54" width="38" height="32" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+      <rect x="224" y="46" width="10" height="10" fill="#475569"/><rect x="252" y="46" width="10" height="10" fill="#475569"/>
+      <rect x="82" y="102" width="24" height="18" rx="3" fill="#d97706" stroke="#fde68a" stroke-width="2"/>
+      <rect x="144" y="88" width="32" height="32" rx="5" fill="#38bdf8" stroke="#e0f2fe" stroke-width="2.5"/>
+      <rect x="152" y="98" width="5" height="5" fill="#0c4a6e"/><rect x="163" y="98" width="5" height="5" fill="#0c4a6e"/>
+    </svg>`
+  },
+  {
+    id: 'chance-lab',
+    title: 'Chance Lab',
+    file: 'chance-lab.html',
+    soloOnly: true,
+    genre: 'RNG',
+    desc: 'Coin flipper, % tally pie chart, weighted wheel spinner, custom dice, and high-speed RNG roll hunter (up to 200 rolls/sec) with Legendary/Mythic/Godly rarities, persistent saves, credits & story.',
+    tags: ['Coin & % Pie', 'Weighted Wheel', '200/s RNG Rolls', 'Auto-Saved History'],
+    controls: 'Click / Tap across all 5 lab modes + Auto-Roll',
+    cover: `<svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">
+      <rect width="320" height="180" fill="#fff7ed"/>
+      <circle cx="96" cy="90" r="46" fill="#f59e0b" stroke="#b45309" stroke-width="4"/>
+      <circle cx="96" cy="90" r="35" fill="#fbbf24" stroke="#fef3c7" stroke-width="2"/>
+      <text x="96" y="100" text-anchor="middle" font-size="30" font-weight="800" fill="#92400e" font-family="sans-serif">$</text>
+      <g transform="translate(222,90)">
+        <path d="M0,0 L0,-46 A46,46 0 0,1 44,14 Z" fill="#ef4444"/>
+        <path d="M0,0 L44,14 A46,46 0 0,1 -28,36 Z" fill="#3b82f6"/>
+        <path d="M0,0 L-28,36 A46,46 0 0,1 -38,-26 Z" fill="#10b981"/>
+        <path d="M0,0 L-38,-26 A46,46 0 0,1 0,-46 Z" fill="#f59e0b"/>
+        <circle r="10" fill="#ffffff" stroke="#1e293b" stroke-width="2.5"/>
+      </g>
+    </svg>`
+  },
+  {
+    id: 'blockforge',
+    title: 'Blockforge',
+    file: 'blockforge.html',
+    genre: 'Sandbox',
+    desc: 'No-code 2D & 3D game creation studio with pixel sprite drawing, hitboxes, physics rules, world painting, local saves, Antigravity Showcase publishing, and a built-in zero-CDN 3D voxel engine.',
+    tags: ['No-Code Studio', '2D & 3D Play', 'Sprite Editor', 'Local Showcase'],
+    controls: 'Draw Sprites & Paint Worlds · WASD + Mouse in Play Mode',
+    cover: `<svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">
+      <rect width="320" height="180" fill="#162133"/>
+      <rect x="0" y="114" width="320" height="66" fill="#4f8341"/>
+      <g transform="translate(88,58)">
+        <polygon points="36,0 72,18 36,36 0,18" fill="#60a5fa"/>
+        <polygon points="0,18 36,36 36,76 0,58" fill="#2563eb"/>
+        <polygon points="72,18 36,36 36,76 72,58" fill="#1d4ed8"/>
+      </g>
+      <g transform="translate(158,42)">
+        <polygon points="36,0 72,18 36,36 0,18" fill="#fbbf24"/>
+        <polygon points="0,18 36,36 36,76 0,58" fill="#d97706"/>
+        <polygon points="72,18 36,36 36,76 72,58" fill="#b45309"/>
+      </g>
+      <g transform="translate(124,78)">
+        <polygon points="36,0 72,18 36,36 0,18" fill="#4ade80"/>
+        <polygon points="0,18 36,36 36,76 0,58" fill="#16a34a"/>
+        <polygon points="72,18 36,36 36,76 72,58" fill="#15803d"/>
+      </g>
+    </svg>`
+  }
+];
+
+let activeCat = 'all';
+let query = '';
+
+const grid = document.getElementById('grid');
+const countPill = document.getElementById('count-pill');
+
+function render() {
+  const q = query.trim().toLowerCase();
+  const list = GAMES.filter(g => {
+    const catOk = activeCat === 'all' || g.genre === activeCat;
+    const qOk = !q || (g.title + ' ' + g.desc + ' ' + g.tags.join(' ') + ' ' + g.genre).toLowerCase().includes(q);
+    return catOk && qOk;
+  });
+  countPill.textContent = `${list.length} Playable Games`;
+  grid.innerHTML = '';
+  for (const g of list) {
+    const soloUrl = './' + g.file;
+    const card = document.createElement('article');
+    card.className = 'card';
+    const actionsHtml = g.unified
+      ? `<a class="play-btn" href="${soloUrl}"><span class="mp-dot" style="background:#4ade80"></span>Play ${g.title} (Online &amp; Solo) &rarr;</a>`
+      : `<a class="play-btn" href="${soloUrl}">Play ${g.title} &rarr;</a>`;
+    card.innerHTML = `
+      <a class="cover" href="${soloUrl}" aria-label="Play ${g.title}">
+        ${g.cover}
+        <span class="genre-tag">${g.genre}</span>
+      </a>
+      <div class="card-body">
+        <div class="card-title-row"><h2>${g.title}</h2></div>
+        <p class="card-desc">${g.desc}</p>
+        <div class="tags">${g.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
+        <div class="card-footer">
+          <span class="controls-hint">${g.controls}</span>
+          <div class="btn-row">${actionsHtml}</div>
+        </div>
+      </div>`;
+    grid.appendChild(card);
+  }
+}
+
+document.getElementById('filters').addEventListener('click', e => {
+  const btn = e.target.closest('.chip');
+  if (!btn) return;
+  activeCat = btn.dataset.cat;
+  document.querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c === btn));
+  render();
+});
+document.getElementById('search').addEventListener('input', e => {
+  query = e.target.value;
+  render();
+});
+
+const themeBtn = document.getElementById('theme-btn');
+themeBtn.addEventListener('click', () => {
+  const cur = document.documentElement.getAttribute('data-theme');
+  const next = cur === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  try { localStorage.setItem('ag_arcade_theme', next); } catch (_) {}
+});
+try {
+  const saved = localStorage.getItem('ag_arcade_theme');
+  if (saved) document.documentElement.setAttribute('data-theme', saved);
+} catch (_) {}
+
+render();
+</script>
+</body>
+</html>
