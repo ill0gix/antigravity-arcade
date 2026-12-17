@@ -420,13 +420,13 @@ async function claimName(name,code){
    }catch(e){return 'Could not reach the server. Try again.';}
   }
  }
- if(chg&&cdLeft()>0)return 'You can change your username again in '+cdTxt()+'.';
+ if(chg&&!isMeAdmin()&&cdLeft()>0)return 'You can change your username again in '+cdTxt()+'.';
  try{
   const ref=netDB.doc('names/'+key);
   await ref.set({uid:netUid,sid:netSid,name,t:Date.now()});
  }catch(e){return 'Could not reach the server. Try again.';}
 
- const old=netSaved;if(!old||chg)netUchg=Date.now();
+ const old=netSaved;if(chg&&isMeAdmin())netIsAdmin=true;if(!old||chg)netUchg=Date.now();
  if(ph&&!netCodeHash)netCodeHash=ph;
  netName=name;netSaved=name;if(!netDisp)netDisp=name;
  try{
