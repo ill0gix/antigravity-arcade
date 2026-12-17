@@ -285,6 +285,7 @@ function endTut(m){hideTut();tutorial=false;if(m)menu()}
 function tutCheck(){const s=TUT[tutStep];if(!s||!s.wait||tutDone||document.getElementById('tp').style.display==='none')return;if(s.wait()){tutDone=true;setTimeout(()=>{if(tutorial)nextTut()},800)}}
 function startTut(){spectate=false;spd=1;focus=-1;spUI();NT=3;tutorial=true;tutStep=0;tutAI=false;setup('Easy');cells[44].n=14;paused=false;document.getElementById('ps').textContent='Pause';running=true;ov.className='hide';enterTut()}
 let online=false,netHost=false,netRoom=null,netMe=0,netNT=2,netMid=null,netUid=null,netDB=null,netName='',netHumans=new Set(),netOrder=[],netCols=[],netNames=[],netVerifieds=[],netIds=new Set(),netAcc=0,netElim=false,netOver=false,netGot=false,netUns=[],netHB=null,nid=0,lobUn=[],lobList=[],wm=null,wp=[],wHost=false,wHB=null,wBusy=false,wStarted=false,netCol=5,cName='',cMax=4,netSid='',netUids=[],netRec=false,netPk=[0,0],netBF=new Set(),netMax=0,netPB=[];
+let netHostIdx=0,netGen=0,netCode='',netLeft=new Set(),netLastSnapAt=0,netLastPbs=null,netLastTs=null,netWatchT=null,netToastT=null,netTickC=0,wGen=0;
 let netSaved='',netUchg=0,netDisp='',wProf=null,netCodeHash='';const CKEY='orbwars_ch',DKEY='orbwars_disp',UKEY='orbwars_uchg',UCD=18000000;const NKEY='orbwars_user',isH=o=>online?netHumans.has(o):(o===0&&!spectate);
 const ADMIN_NAMES=new Set(['ultimategamesyt','ultimategamesyt2']);
 let netGH='',netBio='',netVerified=false,netIsAdmin=false,netChatOn=true,homeChecked=false,adminTab='vault',adminQ='',adminProfiles=null,fbList=null,dmUid='',dmName='',dmUn2=null,dmList=[];
@@ -420,6 +421,18 @@ async function claimName(name,code){
  return '';
 }
 addEventListener('pagehide',()=>{
+ // Hand off host cleanly if closing tab during a waiting room or active match
+ try{
+  if(online&&!netOver)netCleanup();
+  else if(ovPage==='wait'&&wHost&&netMid&&wm&&wm.status==='waiting'){
+   const others=wp.filter(p=>p.id!==netSid).sort((a,b)=>(a.t||0)-(b.t||0)||String(a.id).localeCompare(String(b.id)));
+   if(others.length&&netDB){
+    const nx=others[0];
+    netDB.doc('lobbies/'+netMid+'/players/'+netSid).delete().catch(()=>{});
+    netDB.doc('lobbies/'+netMid).update({host:nx.id,hostName:nx.name,hostUser:nx.user||nx.name,hostVerified:!!nx.verified,hostGen:((wm&&wm.hostGen)||0)+1,count:others.length,cols:others.map(p=>p.color),t:Date.now()}).catch(()=>{});
+   }
+  }
+ }catch(_){}
  // Release ONLY active session lock so another device/reload can resume cleanly — NEVER delete the account!
  if(netName&&netDB){try{netDB.doc('names/'+nk(netName)).update({sid:'',t:0})}catch(e){}}
  if(netName&&netDB)saveProf();
@@ -635,10 +648,49 @@ function showCreate(err){if(!cCode)cCode=AGOrbNet.genCode(4);
    await ref.collection('players').doc(netSid).set({uid:netUid,name:netDisp||netName,user:netName,color:netCol,verified:netVerified,t:Date.now()});
    showWaiting(ref.id,true)}catch(e){showCreate('Could not create the match.')}}}
 function plist(){const me=wp.find(p=>p.id===netSid)||{id:netSid,uid:netUid,name:netDisp||netName,user:netName,color:netCol,verified:netVerified,t:0};return [me,...wp.filter(p=>p.id!==netSid)]}
-function showWaiting(mid,host){wProf=null;stopLobby();netMid=mid;wHost=host;wm=null;wp=[];wStarted=false;ovPage='wait';
- lobUn.push(netDB.doc('lobbies/'+mid).onSnapshot(s=>{if(!s.exists){if(!wStarted){stopLobby();showOnline('The match was closed.')}return}wm=s.data();if(wm.status==='playing'&&!host&&!wStarted){wStarted=true;startOnline(false,wm)}else renderWait()},()=>{}));
- lobUn.push(netDB.collection('lobbies/'+mid+'/players').onSnapshot(s=>{wp=s.docs.map(d=>({id:d.id,...d.data()}));if(!host&&wp.length&&!wp.some(p=>p.id===netSid)&&!wStarted&&ovPage==='wait'){stopLobby();showOnline('You left the match.');return}if(host)hostSync();renderWait()},()=>{}));
- if(host)wHB=setInterval(()=>{if(wm&&wm.status==='waiting')netDB.doc('lobbies/'+mid).update({t:Date.now()}).catch(()=>{})},20000)}
+function showWaiting(mid,host){wProf=null;stopLobby();netMid=mid;wHost=host;wm=null;wp=[];wStarted=false;wGen=0;ovPage='wait';
+ const startWaitHB=()=>{if(wHB)clearInterval(wHB);wHB=setInterval(()=>{if(wHost&&wm&&wm.status==='waiting')netDB.doc('lobbies/'+mid).update({t:Date.now()}).catch(()=>{})},20000)};
+ lobUn.push(netDB.doc('lobbies/'+mid).onSnapshot(s=>{
+  if(!s.exists){if(!wStarted){stopLobby();showOnline('The match was closed.')}return}
+  wm=s.data();
+  if(wm.status==='waiting'){
+   if(wm.host===netSid&&!wHost){
+    wHost=true;wGen=Math.max(wGen+1,wm.hostGen||1);
+    if(wm.code)AGOrbNet.promoteToHost(mid,wm.code,wGen,true);
+    startWaitHB();hostSync();
+   }else if(!wHost&&wm.host!==netSid&&(wm.hostGen||0)>wGen){
+    wGen=wm.hostGen;
+    if(wm.code)AGOrbNet.reconnectToHost(mid,wm.code,wGen);
+   }
+  }
+  if(wm.status==='playing'&&!wHost&&!wStarted){wStarted=true;startOnline(false,wm)}else renderWait()
+ },()=>{}));
+ lobUn.push(netDB.collection('lobbies/'+mid+'/players').onSnapshot(s=>{
+  wp=s.docs.map(d=>({id:d.id,...d.data()}));
+  if(!wHost&&wp.length&&!wp.some(p=>p.id===netSid)&&!wStarted&&ovPage==='wait'){stopLobby();showOnline('You left the match.');return}
+  if(wHost)hostSync();renderWait()
+ },()=>{}));
+ lobUn.push(AGOrbNet.onHostDrop(()=>{
+  if(ovPage!=='wait'||wHost||!wm||wm.status!=='waiting')return;
+  const oldH=wm.host,oldG=wm.hostGen||0;
+  setTimeout(()=>{
+   if(ovPage!=='wait'||wHost||!wm||wm.status!=='waiting'||wm.host!==oldH)return;
+   const others=wp.filter(p=>p.id!==oldH).sort((a,b)=>(a.t||0)-(b.t||0)||String(a.id).localeCompare(String(b.id)));
+   if(!others.length)return;
+   const nx=others[0],ng=oldG+1;
+   if(nx.id===netSid){
+    wHost=true;wGen=ng;
+    if(wm.code)AGOrbNet.promoteToHost(mid,wm.code,ng,true);
+    netDB.doc('lobbies/'+mid+'/players/'+oldH).delete().catch(()=>{});
+    netDB.doc('lobbies/'+mid).update({host:netSid,hostName:netDisp||netName,hostUser:netName,hostVerified:netVerified,hostGen:ng,count:others.length,cols:others.map(p=>p.color),t:Date.now()}).catch(()=>{});
+    startWaitHB();renderWait();
+   }else{
+    wGen=ng;
+    if(wm.code)AGOrbNet.reconnectToHost(mid,wm.code,ng);
+   }
+  },450);
+ }));
+ if(host)startWaitHB()}
 async function hostSync(){if(wBusy||!wm||wm.status!=='waiting')return;const L=plist(),a=L.map(p=>p.color).sort().join(),b=(wm.cols||[]).slice().sort().join();if(L.length===wm.count&&a===b)return;wBusy=true;try{await netDB.doc('lobbies/'+netMid).update({count:L.length,cols:L.map(p=>p.color),t:Date.now()})}catch(e){}wBusy=false}
 function buildRoomUrl(code){try{const u=new URL(window.location.href);u.searchParams.set('room',code);return u.toString()}catch(_){return window.location.origin+window.location.pathname+'?room='+encodeURIComponent(code)}}
 function execCopySync(text){try{const ta=document.createElement('textarea');ta.value=text;ta.setAttribute('aria-hidden','true');ta.style.cssText='position:fixed;top:0;left:0;width:2em;height:2em;padding:0;border:0;outline:0;box-shadow:none;background:transparent;font-size:16px;opacity:0.01;user-select:text;-webkit-user-select:text';document.body.appendChild(ta);ta.focus({preventScroll:true});ta.select();ta.setSelectionRange(0,text.length);const ok=document.execCommand('copy');document.body.removeChild(ta);return !!ok}catch(_){return false}}
@@ -660,32 +712,118 @@ function renderWait(){if(ovPage!=='wait'||!wm)return;if(wProf){showProf();return
  const cpL=document.getElementById('cpLink');if(cpL)cpL.onclick=()=>copyMatchText(roomUrl,cpL,'Copy Link');
  ov.querySelectorAll('[data-ci]').forEach(b=>b.onclick=()=>{const c=+b.dataset.ci;if(taken.includes(c))return;netCol=c;netDB.doc('lobbies/'+netMid+'/players/'+netSid).update({color:c}).catch(()=>{})});
  ov.querySelectorAll('[data-p]').forEach(r=>r.onclick=()=>{wProf=plist().find(p=>p.id===r.dataset.p)||null;renderWait()});const st=document.getElementById('st');if(st)st.onclick=hostStart;document.getElementById('lv').onclick=leaveWait}
-async function leaveWait(){const mid=netMid,host=wHost;stopLobby();try{if(host){const ps=await netDB.collection('lobbies/'+mid+'/players').get();await Promise.all(ps.docs.map(d=>netDB.doc('lobbies/'+mid+'/players/'+d.id).delete()));await netDB.doc('lobbies/'+mid).delete()}else await netDB.doc('lobbies/'+mid+'/players/'+netSid).delete()}catch(e){}AGOrbNet.closeMatchRoom();showOnline()}
-async function hostStart(){if(plist().length<2||!wm||wm.status!=='waiting')return;const ps=plist().sort((a,b)=>a.id===netSid?-1:b.id===netSid?1:(a.t||0)-(b.t||0));const info={order:ps.map(p=>p.id),uids:ps.map(p=>p.uid),cols:ps.map(p=>p.color),names:ps.map(p=>p.name),users:ps.map(p=>p.user||p.name),verified:ps.map(p=>!!p.verified),code:wm.code||''};
+async function leaveWait(){const mid=netMid,host=wHost,curWm=wm,curWp=wp.slice();stopLobby();try{
+ if(host){
+  const others=curWp.filter(p=>p.id!==netSid).sort((a,b)=>(a.t||0)-(b.t||0)||String(a.id).localeCompare(String(b.id)));
+  if(others.length){
+   // Hand off waiting room to the next player instead of closing the match!
+   const nx=others[0];
+   await netDB.doc('lobbies/'+mid+'/players/'+netSid).delete();
+   await netDB.doc('lobbies/'+mid).update({host:nx.id,hostName:nx.name,hostUser:nx.user||nx.name,hostVerified:!!nx.verified,hostGen:((curWm&&curWm.hostGen)||0)+1,count:others.length,cols:others.map(p=>p.color),t:Date.now()});
+   await new Promise(r=>setTimeout(r,180));
+  }else{
+   const ps=await netDB.collection('lobbies/'+mid+'/players').get();
+   await Promise.all(ps.docs.map(d=>netDB.doc('lobbies/'+mid+'/players/'+d.id).delete()));
+   await netDB.doc('lobbies/'+mid).delete();
+  }
+ }else{
+  await netDB.doc('lobbies/'+mid+'/players/'+netSid).delete();
+  await new Promise(r=>setTimeout(r,80));
+ }
+}catch(e){}AGOrbNet.closeMatchRoom();showOnline()}
+async function hostStart(){if(plist().length<2||!wm||wm.status!=='waiting')return;const ps=plist().sort((a,b)=>a.id===netSid?-1:b.id===netSid?1:(a.t||0)-(b.t||0));const info={order:ps.map(p=>p.id),uids:ps.map(p=>p.uid),cols:ps.map(p=>p.color),names:ps.map(p=>p.name),users:ps.map(p=>p.user||p.name),verified:ps.map(p=>!!p.verified),code:wm.code||'',hostGen:wm.hostGen||0};
  try{await netDB.doc('lobbies/'+netMid).update({status:'playing',...info,t:Date.now()})}catch(e){return}
  wStarted=true;startOnline(true,info)}
+const toG=L=>L<0?-1:(L+netMe)%netNT;
+const toL=G=>G<0?-1:(G-netMe+netNT)%netNT;
+function netToast(msg){banner(msg);if(netToastT)clearTimeout(netToastT);netToastT=setTimeout(()=>{if(!selMode&&fillSrc===null)banner(false)},3400)}
+function packGlobalTS(){return Array.from({length:netNT},(_,g)=>{const s=TS[toL(g)]||{dmg:0,taken:0,gain:0,kills:0,lost:0,claims:0,sent:0};return [s.dmg,s.taken,s.gain,s.kills,s.lost,s.claims,s.sent]})}
+function packGlobalPB(){return Array.from({length:netNT},(_,g)=>(netPB[toL(g)]||[]).map(x=>x.orbs))}
+function triggerFailoverHost(){
+ if(!online||netHost||netOver||!running)return;
+ netLeft.add(netHostIdx);
+ const rem=Array.from({length:netNT},(_,g)=>g).filter(g=>!netLeft.has(g));
+ if(!rem.length)return;
+ const nextHost=rem[0];
+ handleHostMigrate({newHost:nextHost,oldHost:netHostIdx,gen:netGen+1,left:[...netLeft],pbs:netLastPbs,ts:netLastTs,tm:Math.round(clock),bt:Math.round(bombT)});
+}
+function handleHostMigrate(d){
+ if(!online||netOver||!d)return;
+ const ng=d.gen|0;if(ng<=netGen)return;
+ netGen=ng;netHostIdx=d.newHost;netLastSnapAt=Date.now();
+ if(Array.isArray(d.left))d.left.forEach(x=>netLeft.add(x));
+ if(Number.isInteger(d.oldHost))netLeft.add(d.oldHost);
+ if(d.o&&d.n){
+  for(let i=0;i<100;i++){const ch=d.o[i],c=cells[i];c.o=ch==='x'?-1:toL(+ch);c.n=d.n[i];c.q=[]}
+ }
+ if(Number.isInteger(d.oldHost)){const oldL=toL(d.oldHost);if(oldL>=0)cells.forEach(c=>{if(c.o===oldL)c.q=[]})}
+ if(d.tm!==undefined)clock=d.tm;
+ if(d.bt!==undefined)bombT=d.bt;
+ if(d.pbs)netLastPbs=d.pbs;
+ if(d.ts)netLastTs=d.ts;
+ if(d.newHost===netMe){
+  const pbsSrc=d.pbs||netLastPbs;
+  netPB=Array.from({length:netNT},(_,L)=>((pbsSrc&&pbsSrc[toG(L)])||[]).map(x=>({orbs:x})));
+  pb=netPB[0];sbTouch();
+  const tsSrc=d.ts||netLastTs;
+  TS=newTS();
+  if(Array.isArray(tsSrc)){
+   for(let L=0;L<netNT;L++){const a=tsSrc[toG(L)];if(a){TS[L].dmg=a[0]||0;TS[L].taken=a[1]||0;TS[L].gain=a[2]||0;TS[L].kills=a[3]||0;TS[L].lost=a[4]||0;TS[L].claims=a[5]||0;TS[L].sent=a[6]||0}}
+  }
+  TS[0].pkc=Math.max(TS[0].pkc||0,netPk[0]);TS[0].pko=Math.max(TS[0].pko||0,netPk[1]);
+  bombsFly=bombsFly.filter(b=>!b.cl);
+  grow=0;emit=0;netAcc=999;netTickC=0;netHost=true;netGot=true;
+  if(ovPage==='wait'){ov.className='hide';ovPage=''}
+  AGOrbNet.promoteToHost(netMid,netCode,netGen,false);
+  if(netDB&&netMid)netDB.doc('lobbies/'+netMid).update({host:netSid,hostGen:netGen,t:Date.now()}).catch(()=>{});
+  netToast('Host left — you are now the host!');
+  hostTick(200);
+ }else{
+  netHost=false;
+  AGOrbNet.reconnectToHost(netMid,netCode,netGen);
+  netToast('Host left — '+(netNames[d.newHost]||'another player')+' is now the host!');
+ }
+}
 async function startOnline(host,info){stopLobby();const n=info.order.length,me=host?0:info.order.indexOf(netSid);if(me<0){showOnline('The match started without you.');return}
- try{netRoom=await AGOrbNet.joinLiveRoom(netMid,info.code||(wm&&wm.code)||'')}catch(e){netRoom=null}
+ netCode=info.code||(wm&&wm.code)||'';
+ try{netRoom=await AGOrbNet.joinLiveRoom(netMid,netCode)}catch(e){netRoom=null}
  if(!netRoom){netShow(`<h1 style="font-size:34px">ONLINE</h1><div class="how">The live connection isn’t available, so the match can’t run.</div><button class="m" style="border-color:#888" id="ob">Back</button>`,'lobby');document.getElementById('ob').onclick=menu;return}
- online=true;netHost=host;netMe=me;netNT=n;netOrder=info.order;netCols=info.cols;netNames=info.names;netVerifieds=info.verified||[];netUids=info.uids||[];netHumans=new Set([...Array(n).keys()]);netElim=false;netOver=false;netGot=host;netIds=new Set();netRec=false;netPk=[0,0];
+ online=true;netHost=host;netMe=me;netNT=n;netHostIdx=0;netGen=info.hostGen||(wm&&wm.hostGen)||0;netLeft=new Set();netLastSnapAt=Date.now();netLastPbs=null;netLastTs=null;netTickC=0;
+ netOrder=info.order;netCols=info.cols;netNames=info.names;netVerifieds=info.verified||[];netUids=info.uids||[];netHumans=new Set([...Array(n).keys()]);netElim=false;netOver=false;netGot=host;netIds=new Set();netRec=false;netPk=[0,0];
  for(let L=0;L<n;L++)tcol[L]=info.cols[(L+me)%n];pc=info.cols[me];
- spectate=false;tutorial=false;hideTut();focus=-1;spd=1;NT=n;spUI();setup('Normal');netPB=Array.from({length:n},()=>[]);pb=host?netPB[0]:[];netBF=new Set();netMax=0;paused=false;document.getElementById('ps').textContent='Pause';running=true;
- netUns=[netRoom.on('cmd',m=>{if(netHost)onCmd(m)}),netRoom.on('snap',m=>{if(!netHost&&m.data)netApply(m.data)}),netRoom.on('over',m=>{if(m.data)netOverMsg(m.data)})];
+ spectate=false;tutorial=false;hideTut();focus=-1;spd=1;NT=n;spUI();setup('Normal');netPB=Array.from({length:n},()=>[]);pb=netPB[0];netBF=new Set();netMax=0;paused=false;document.getElementById('ps').textContent='Pause';running=true;
+ netUns=[
+  netRoom.on('cmd',m=>{if(netHost)onCmd(m)}),
+  netRoom.on('snap',m=>{if(!netHost&&m.data)netApply(m.data)}),
+  netRoom.on('over',m=>{if(m.data)netOverMsg(m.data)}),
+  netRoom.on('migrate',m=>{if(m.data)handleHostMigrate(m.data)}),
+  netRoom.on('pleft',m=>{if(m.data&&Number.isInteger(m.data.who)){netLeft.add(m.data.who);if(netHost){const L=toL(m.data.who);if(L>=0)cells.forEach(c=>{if(c.o===L)c.q=[]})}}}),
+  AGOrbNet.onHostDrop(()=>{if(online&&!netHost&&!netOver&&running)setTimeout(()=>{if(online&&!netHost&&!netOver&&running&&Date.now()-netLastSnapAt>900)triggerFailoverHost()},500)})
+ ];
+ if(netWatchT)clearInterval(netWatchT);
+ netWatchT=setInterval(()=>{if(online&&!netHost&&!netOver&&running&&netGot&&Date.now()-netLastSnapAt>3500)triggerFailoverHost()},1000);
  if(host)ov.className='hide';else netShow('<h1 style="font-size:34px">STARTING</h1><div class="how">Waiting for the host…</div>','wait')}
 function netCmd(o){if(netRoom&&online)netRoom.emit('cmd',{...o,sid:netSid}).catch(()=>{})}
 function doSend(s,i){if(online&&!netHost)netCmd({c:'send',s,i});else send(s,i,cells[s].n)}
-function onCmd(m){const d=m.data||{},t=netOrder.indexOf(d.sid);if(t<0||!d.c||netUids[t]!==m.by)return;const ok=i=>Number.isInteger(i)&&i>=0&&i<100;
+function onCmd(m){const d=m.data||{},g=netOrder.indexOf(d.sid);if(g<0||!d.c||netUids[g]!==m.by)return;const t=toL(g),ok=i=>Number.isInteger(i)&&i>=0&&i<100;
  if(d.c==='send'&&ok(d.s)&&ok(d.i)&&cells[d.s].o===t&&d.s!==d.i)send(d.s,d.i,0);
  else if(d.c==='stop'&&ok(d.s)&&cells[d.s].o===t)cells[d.s].q=[];
  else if(d.c==='all'&&ok(d.i)){for(let s=0;s<100;s++)if(cells[s].o===t&&s!==d.i)send(s,d.i,0)}
  else if(d.c==='stopall'){cells.forEach(c=>{if(c.o===t)c.q=[]})}
  else if(d.c==='fill'&&ok(d.s)&&Number.isInteger(d.b)&&cells[d.s].o===t&&netPB[t]&&netPB[t][d.b]){const a=Math.min(Math.max(1,d.a|0),cells[d.s].n-1);if(a>0){cells[d.s].n-=a;netPB[t][d.b].orbs+=a}}
  else if(d.c==='launch'&&ok(d.i)&&Number.isInteger(d.b)&&netPB[t]&&netPB[t][d.b]&&netPB[t][d.b].orbs>0&&cells[d.i].o!==t){const bm=netPB[t].splice(d.b,1)[0];fireBomb(t,d.i,bm.orbs)}}
-function hostTick(dt){netAcc+=dt;if(netAcc<120)return;netAcc=0;
- const o=cells.map(c=>c.o<0?'x':c.o).join(''),n=cells.map(c=>c.n),s=[];cells.forEach((c,i)=>{if(c.q.length)s.push(i)});
- const bl=balls.slice(0,220).map(x=>[x.a,x.b,x.o,+Math.max(0,x.t).toFixed(2),Math.round(x.dur),x.id,+(x.arc/cs).toFixed(2)]);
- netRoom.emit('snap',{o,n,s,tm:Math.round(clock),bt:Math.round(bombT),pbs:netPB.map(a=>a.map(x=>x.orbs)),bf:bombsFly.map(x=>[x.id,x.o,x.si,x.i,+x.t.toFixed(2),x.dmg])}).catch(()=>{});for(let q=0;q<bl.length;q+=110)netRoom.emit('snap',{b:bl.slice(q,q+110)}).catch(()=>{})}
+function hostTick(dt){netAcc+=dt;if(netAcc<120)return;netAcc=0;netTickC++;
+ const o=cells.map(c=>c.o<0?'x':toG(c.o)).join(''),n=cells.map(c=>c.n),s=[];cells.forEach((c,i)=>{if(c.q.length)s.push(i)});
+ const bl=balls.slice(0,220).map(x=>[x.a,x.b,toG(x.o),+Math.max(0,x.t).toFixed(2),Math.round(x.dur),x.id,+(x.arc/cs).toFixed(2)]);
+ const pkt={o,n,s,tm:Math.round(clock),bt:Math.round(bombT),h:netMe,gen:netGen,lf:[...netLeft],pbs:packGlobalPB(),bf:bombsFly.map(x=>[x.id,toG(x.o),x.si,x.i,+Math.max(0,x.t).toFixed(2),x.dmg])};
+ if(netTickC%8===1)pkt.ts=packGlobalTS();
+ netRoom.emit('snap',pkt).catch(()=>{});for(let q=0;q<bl.length;q+=110)netRoom.emit('snap',{b:bl.slice(q,q+110)}).catch(()=>{})}
 function netApply(d){if(!online||netHost||!d)return;const n=netNT,tr=o=>o<0?-1:(o-netMe+n)%n;
+ netLastSnapAt=Date.now();
+ if(d.gen!==undefined&&d.gen>netGen)netGen=d.gen;
+ if(d.h!==undefined)netHostIdx=d.h;
+ if(Array.isArray(d.lf))d.lf.forEach(x=>netLeft.add(x));
+ if(d.ts)netLastTs=d.ts;
  if(d.o&&!netGot){netGot=true;ov.className='hide';ovPage=''}
  if(d.o)for(let i=0;i<100;i++){const ch=d.o[i],c=cells[i],po=c.o;c.o=ch==='x'?-1:tr(+ch);c.n=d.n[i];c.q=[];if(po!==c.o&&c.o>=0&&!LQ){const[x,y]=ctr(i);fx.push({x,y,t:0,o:c.o,big:1})}}
  if(d.s)d.s.forEach(i=>{if(cells[i])cells[i].q=[{n:1,t:0,o:cells[i].o}]});
@@ -693,7 +831,7 @@ function netApply(d){if(!online||netHost||!d)return;const n=netNT,tr=o=>o<0?-1:(
  if(d.b)d.b.forEach(r=>{const id=r[5];if(id>netMax)netMax=id;seen.add(id);if(netIds.has(id))return;netIds.add(id);const o=tr(r[2]),[sx,sy]=ctr(r[0]),[tx,ty]=ctr(r[1]);
   balls.push({id,a:r[0],b:r[1],o,t:r[3],dur:r[4],arc:r[6]*cs,sx,sy,tx,ty});
   if(!src.has(r[0])){src.add(r[0]);cells[r[0]].fl=1;shootFlag(o);if(fx.length<500){if(!LQ)fx.push({x:sx,y:sy,t:0,o});fx.push({x:sx,y:sy,t:0,M:1,o,a:Math.atan2(ty-sy,tx-sx)})}}});
- if(netIds.size>3000){const lim=netMax-1500;netIds=new Set([...netIds].filter(x=>x>lim))}flushShoot();if(d.tm!==undefined)clock=d.tm;if(d.bt!==undefined)bombT=d.bt;if(d.pbs){const np=(d.pbs[netMe]||[]).map(x=>({orbs:x})),ch=JSON.stringify(np)!==JSON.stringify(pb);pb=np;if(ch)sbTouch()}
+ if(netIds.size>3000){const lim=netMax-1500;netIds=new Set([...netIds].filter(x=>x>lim))}flushShoot();if(d.tm!==undefined)clock=d.tm;if(d.bt!==undefined)bombT=d.bt;if(d.pbs){netLastPbs=d.pbs;const np=(d.pbs[netMe]||[]).map(x=>({orbs:x})),ch=JSON.stringify(np)!==JSON.stringify(pb);pb=np;if(ch)sbTouch()}
  if(d.bf)d.bf.forEach(r=>{if(netBF.has(r[0]))return;netBF.add(r[0]);if(netBF.size>800)netBF=new Set([r[0]]);const[tx,ty]=ctr(r[3]),[sx,sy]=r[2]>=0?ctr(r[2]):[S/2,S+20];bombsFly.push({id:r[0],sx,sy,tx,ty,t:r[4],dur:900,i:r[3],dmg:r[5],o:tr(r[1]),arc:cs*.9,cl:1})})}
 function clientStep(dt){clock+=dt;
  for(let i=balls.length-1;i>=0;i--){const b=balls[i];b.t+=dt/b.dur;if(b.t>=1){const c=cells[b.b];if(c){if(c.o===b.o)c.hg=1;else{c.hf=1;if(!LQ&&fx.length<300){const[x,y]=ctr(b.b);fx.push({x,y,t:0,P:1,o:b.o,a:Math.random()*6.28})}}}balls.splice(i,1)}}
@@ -706,14 +844,48 @@ function netHud(){let mine=0,orbs=0;const al=new Set();cells.forEach(c=>{if(c.o=
  tickUI();if(mine===0&&netGot&&!netElim&&!netOver){netElim=true;showElim()}}
 function showElim(){netShow(`<h1 style="font-size:34px">ELIMINATED</h1><div class="how">You have no cells left. You can keep watching the match.</div><button class="m" style="border-color:#5ef" id="ew">Keep watching</button><button class="m" style="border-color:#888" id="el">Leave match</button>`,'elim');document.getElementById('ew').onclick=()=>{ov.className='hide'};document.getElementById('el').onclick=()=>{recordOnline(false,null);menu()}}
 function netEndCheck(mine){if(netOver)return;const al=new Set();cells.forEach(c=>{if(c.o>=0)al.add(c.o)});if(mine===0&&!netElim&&al.size>1){netElim=true;showElim()}if(al.size<=1)netFinish(al.size?[...al][0]:-1)}
-function netFinish(w){const ts=TS.slice(0,netNT).map(s=>[s.dmg,s.taken,s.gain,s.kills,s.lost,s.claims,s.sent]);if(netRoom)netRoom.emit('over',{w,ts}).catch(()=>{});netOverMsg({w,ts})}
+function netFinish(wLocal){const w=wLocal>=0?toG(wLocal):-1,ts=packGlobalTS();if(netRoom)netRoom.emit('over',{w,ts}).catch(()=>{});netOverMsg({w,ts})}
 function netOverMsg(d){if(netOver)return;netOver=true;const w=d.w,n=netNT,L=w>=0?(w-netMe+n)%n:-1;let t,msg;
- if(w===-2){t='MATCH ENDED';msg='The host left the match.'}else if(L===0){t='VICTORY';msg='You conquered every other player.'}else{t='DEFEAT';msg=(netNames[w]?badge(netVerifieds[w])+esc(netNames[w]):'Another player')+' ('+cname(L)+') won the match.'}
- netShow(`<h1 style="font-size:34px">${t}</h1><div class="how" style="font-size:16px">${msg} Time: ${fmtLong(clock)}</div><button class="m" style="border-color:#888" id="om">Main menu</button>`,'netend');document.getElementById('om').onclick=menu;running=false;if(w!==-2)recordOnline(L===0,d.ts)}
-function netCleanup(){const host=netHost,mid=netMid,r=netRoom;netUns.forEach(f=>{try{f()}catch(e){}});netUns=[];
- try{if(r){if(host&&!netOver)r.emit('over',{w:-2}).catch(()=>{});setTimeout(()=>{try{r.leave()}catch(e){}},500)}}catch(e){}
- netRoom=null;if(netDB&&mid){if(host){netDB.doc('lobbies/'+mid).delete().catch(()=>{});netOrder.forEach(u=>netDB.doc('lobbies/'+mid+'/players/'+u).delete().catch(()=>{}))}else if(netUid)netDB.doc('lobbies/'+mid+'/players/'+netSid).delete().catch(()=>{})}
- online=false;netHost=false;netMid=null;try{AGOrbNet.closeMatchRoom()}catch(_){}setHues()}
+ if(L===0){t='VICTORY';msg='You conquered every other player.'}else if(w>=0){t='DEFEAT';msg=(netNames[w]?badge(netVerifieds[w])+esc(netNames[w]):'Another player')+' ('+cname(L)+') won the match.'}else{t='MATCH OVER';msg='No teams remain on the grid.'}
+ netShow(`<h1 style="font-size:34px">${t}</h1><div class="how" style="font-size:16px">${msg} Time: ${fmtLong(clock)}</div><button class="m" style="border-color:#888" id="om">Main menu</button>`,'netend');document.getElementById('om').onclick=menu;running=false;if(w>=0)recordOnline(L===0,d.ts)}
+function netCleanup(){const host=netHost,mid=netMid,r=netRoom,myIdx=netMe;
+ if(netWatchT){clearInterval(netWatchT);netWatchT=null}
+ if(netToastT){clearTimeout(netToastT);netToastT=null}
+ netUns.forEach(f=>{try{f()}catch(e){}});netUns=[];
+ let handedOff=false;
+ try{
+  if(r&&!netOver){
+   if(host){
+    netLeft.add(myIdx);
+    const rem=Array.from({length:netNT},(_,g)=>g).filter(g=>!netLeft.has(g));
+    if(rem.length){
+     // Migrate host to the next remaining player so the match keeps going!
+     const aliveRem=rem.filter(g=>cells.some(c=>c.o===toL(g)));
+     const newHost=(aliveRem.length?aliveRem:rem)[0];
+     cells.forEach(c=>{if(c.o===0)c.q=[]});
+     const o=cells.map(c=>c.o<0?'x':toG(c.o)).join(''),n=cells.map(c=>c.n);
+     r.emit('migrate',{newHost,oldHost:myIdx,gen:netGen+1,left:[...netLeft],o,n,tm:Math.round(clock),bt:Math.round(bombT),pbs:packGlobalPB(),ts:packGlobalTS()}).catch(()=>{});
+     handedOff=true;
+    }
+   }else{
+    r.emit('pleft',{who:myIdx}).catch(()=>{});
+   }
+  }
+ }catch(e){}
+ netRoom=null;
+ if(netDB&&mid){
+  if(host&&!handedOff){
+   netDB.doc('lobbies/'+mid).delete().catch(()=>{});
+   netOrder.forEach(u=>netDB.doc('lobbies/'+mid+'/players/'+u).delete().catch(()=>{}));
+  }else if(netSid){
+   netDB.doc('lobbies/'+mid+'/players/'+netSid).delete().catch(()=>{});
+  }
+ }
+ online=false;netHost=false;netMid=null;
+ const delay=handedOff?260:(r?120:0);
+ if(delay){setTimeout(()=>{try{if(r)r.leave()}catch(_){}try{AGOrbNet.closeMatchRoom(mid)}catch(_){}},delay)}
+ else{try{if(r)r.leave()}catch(_){}try{AGOrbNet.closeMatchRoom(mid)}catch(_){}}
+ setHues()}
 let statsBack=null,statsTab='off';
 function agg(list){const t={games:0,wins:0,time:0},b={},wm={},we={};let maxEn=0,fast=null;SUMS.forEach(k=>{t[k]=0});
  list.forEach(e=>{t.games++;t.time+=e.time;if(e.win)t.wins++;SUMS.forEach(k=>{t[k]+=e[k]||0});BESTK.forEach(k=>{if((e[k]||0)>(b[k]||0))b[k]=e[k]});if(e.win){wm[e.mode]=(wm[e.mode]||0)+1;we[e.en]=(we[e.en]||0)+1;if(e.en>maxEn)maxEn=e.en;if(!fast||e.time<fast.time)fast={time:e.time,mode:e.mode,en:e.en}}});

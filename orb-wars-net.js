@@ -343,14 +343,32 @@
 
   // ---------------- Direct Match Room (Public & Private Room Codes + Live Game Packets) ----------------
   let activeMatch = null;
+  let hostDropCbs = new Set();
 
-  function closeMatchRoom() {
+  function onHostDrop(fn) {
+    hostDropCbs.add(fn);
+    return () => hostDropCbs.delete(fn);
+  }
+  function fireHostDrop(m) {
+    if (!m || m !== activeMatch || m.isHost) return;
+    hostDropCbs.forEach(fn => { try { fn({ mid: m.mid, code: m.code, gen: m.gen || 0 }); } catch (_) {} });
+  }
+
+  function closePeerOnly(m) {
+    if (!m) return;
+    if (m.reconnTimer) { clearTimeout(m.reconnTimer); m.reconnTimer = null; }
+    if (m.conns) { m.conns.forEach(c => { try { c.close(); } catch (_) {} }); m.conns.clear(); }
+    if (m.hostConn) { try { m.hostConn._agIgnoreClose = true; m.hostConn.close(); } catch (_) {} m.hostConn = null; }
+    if (m.peer) { try { m.peer.destroy(); } catch (_) {} m.peer = null; }
+    if (m.codePeer) { try { m.codePeer.destroy(); } catch (_) {} m.codePeer = null; }
+  }
+
+  function closeMatchRoom(onlyMid) {
     if (!activeMatch) return;
+    if (onlyMid && activeMatch.mid !== onlyMid) return;
     const m = activeMatch; activeMatch = null;
+    closePeerOnly(m);
     if (m.bc) { try { m.bc.close(); } catch (_) {} }
-    if (m.conns) m.conns.forEach(c => { try { c.close(); } catch (_) {} });
-    if (m.hostConn) { try { m.hostConn.close(); } catch (_) {} }
-    if (m.peer) { try { m.peer.destroy(); } catch (_) {} }
   }
 
   function getMatchSubtree(mid) {
@@ -395,50 +413,167 @@
     }
   }
 
-  function hostMatchRoom(mid, rawCode) {
-    closeMatchRoom();
-    const code = cleanCode(rawCode) || genCode(4);
-    const m = { mid, code, isHost: true, peer: null, conns: new Set(), hostConn: null, bc: null, topicHandlers: new Map() };
-    activeMatch = m;
-
-    if (typeof BroadcastChannel !== 'undefined') {
-      m.bc = new BroadcastChannel('ag_ow_rm_' + code);
-      m.bc.onmessage = (ev) => {
-        const d = ev.data;
-        if (!d || d.tabId === tabId) return;
+  function wireHostPeer(m, peer) {
+    peer.on('connection', (conn) => {
+      conn.on('open', () => {
+        if (m !== activeMatch) { try { conn.close(); } catch (_) {} return; }
+        m.conns.add(conn);
+        conn.send({ kind: 'probe_ok', mid: m.mid, code: m.code, gen: m.gen || 0, snap: getMatchSubtree(m.mid) });
+      });
+      conn.on('data', (d) => {
+        if (!d || m !== activeMatch) return;
+        d._src = conn;
         if (d.kind === 'probe') {
-          m.bc.postMessage({ kind: 'probe_ok', tabId, mid: m.mid, code: m.code, snap: getMatchSubtree(m.mid) });
+          conn.send({ kind: 'probe_ok', mid: m.mid, code: m.code, gen: m.gen || 0, snap: getMatchSubtree(m.mid) });
           return;
         }
         dispatchRoomPacket(m, d);
-      };
-    }
+      });
+      conn.on('close', () => m.conns.delete(conn));
+      conn.on('error', () => m.conns.delete(conn));
+    });
+    peer.on('error', () => {});
+  }
+
+  function ensureMatchBC(m) {
+    if (m.bc || typeof BroadcastChannel === 'undefined') return;
+    m.bc = new BroadcastChannel('ag_ow_rm_' + m.code);
+    m.bc.onmessage = (ev) => {
+      const d = ev.data;
+      if (!d || d.tabId === tabId || m !== activeMatch) return;
+      if (d.kind === 'probe' && m.isHost) {
+        m.bc.postMessage({ kind: 'probe_ok', tabId, mid: m.mid, code: m.code, gen: m.gen || 0, snap: getMatchSubtree(m.mid) });
+        return;
+      }
+      if (d.kind === 'probe_ok' && m._onProbeOk) { m._onProbeOk(d); return; }
+      dispatchRoomPacket(m, d);
+    };
+  }
+
+  function hostPeerId(code, gen) {
+    return gen > 0 ? ('ag-ow-rm-' + code + '-h' + gen) : ('ag-ow-rm-' + code);
+  }
+
+  function hostMatchRoom(mid, rawCode) {
+    closeMatchRoom();
+    const code = cleanCode(rawCode) || genCode(4);
+    const m = { mid, code, gen: 0, isHost: true, peer: null, codePeer: null, conns: new Set(), hostConn: null, bc: null, reconnTimer: null, topicHandlers: new Map() };
+    activeMatch = m;
+    ensureMatchBC(m);
 
     if (typeof global.Peer !== 'undefined') {
       try {
-        const peer = new global.Peer('ag-ow-rm-' + code, ICE_CFG);
+        const peer = new global.Peer(hostPeerId(code, 0), ICE_CFG);
         m.peer = peer;
-        peer.on('connection', (conn) => {
-          conn.on('open', () => {
-            m.conns.add(conn);
-            conn.send({ kind: 'probe_ok', mid: m.mid, code: m.code, snap: getMatchSubtree(m.mid) });
-          });
-          conn.on('data', (d) => {
-            if (!d) return;
-            d._src = conn;
-            if (d.kind === 'probe') {
-              conn.send({ kind: 'probe_ok', mid: m.mid, code: m.code, snap: getMatchSubtree(m.mid) });
-              return;
-            }
-            dispatchRoomPacket(m, d);
-          });
-          conn.on('close', () => m.conns.delete(conn));
-          conn.on('error', () => m.conns.delete(conn));
-        });
-        peer.on('error', () => {});
+        wireHostPeer(m, peer);
       } catch (_) {}
     }
     return code;
+  }
+
+  // Promote an existing client match room in-place to become the new Host (preserving topicHandlers & BC)
+  function promoteToHost(mid, rawCode, gen, forLobby) {
+    const code = cleanCode(rawCode || (activeMatch && activeMatch.code) || '') || genCode(4);
+    const g = Math.max(1, gen | 0);
+    if (!activeMatch || (mid && activeMatch.mid && activeMatch.mid !== mid)) {
+      activeMatch = { mid, code, gen: g, isHost: true, peer: null, codePeer: null, conns: new Set(), hostConn: null, bc: null, reconnTimer: null, topicHandlers: new Map() };
+    }
+    const m = activeMatch;
+    closePeerOnly(m);
+    m.mid = mid || m.mid;
+    m.code = code;
+    m.gen = g;
+    m.isHost = true;
+    m._onProbeOk = null;
+    ensureMatchBC(m);
+
+    if (typeof global.Peer !== 'undefined') {
+      try {
+        const peer = new global.Peer(hostPeerId(code, g), ICE_CFG);
+        m.peer = peer;
+        wireHostPeer(m, peer);
+      } catch (_) {}
+      // In waiting room, also try to reclaim the base room-code peer ID so brand-new code joiners can connect
+      if (forLobby) {
+        const tryClaimBase = (attempt) => {
+          if (m !== activeMatch || !m.isHost) return;
+          try {
+            const cp = new global.Peer(hostPeerId(code, 0), ICE_CFG);
+            m.codePeer = cp;
+            wireHostPeer(m, cp);
+            cp.on('error', (err) => {
+              if (err && err.type === 'unavailable-id' && attempt < 6) {
+                try { cp.destroy(); } catch (_) {}
+                if (m.codePeer === cp) m.codePeer = null;
+                m.reconnTimer = setTimeout(() => tryClaimBase(attempt + 1), 1500);
+              }
+            });
+          } catch (_) {}
+        };
+        m.reconnTimer = setTimeout(() => tryClaimBase(0), 600);
+      }
+    }
+    return code;
+  }
+
+  // Reconnect an existing non-host client in-place to the migrated Host generation (preserving topicHandlers & BC)
+  function reconnectToHost(mid, rawCode, gen) {
+    const code = cleanCode(rawCode || (activeMatch && activeMatch.code) || '');
+    const g = Math.max(0, gen | 0);
+    if (!code) return;
+    if (!activeMatch || (mid && activeMatch.mid && activeMatch.mid !== mid)) {
+      activeMatch = { mid, code, gen: g, isHost: false, peer: null, codePeer: null, conns: new Set(), hostConn: null, bc: null, reconnTimer: null, topicHandlers: new Map() };
+    }
+    const m = activeMatch;
+    closePeerOnly(m);
+    m.mid = mid || m.mid;
+    m.code = code;
+    m.gen = g;
+    m.isHost = false;
+    ensureMatchBC(m);
+
+    if (typeof global.Peer !== 'undefined') {
+      const targetId = hostPeerId(code, g);
+      const attemptConn = (tries) => {
+        if (m !== activeMatch || m.isHost || m.gen !== g) return;
+        try {
+          const peer = new global.Peer(undefined, ICE_CFG);
+          m.peer = peer;
+          let opened = false;
+          const retry = () => {
+            if (opened || m !== activeMatch || m.isHost || m.gen !== g) return;
+            try { peer.destroy(); } catch (_) {}
+            if (m.peer === peer) m.peer = null;
+            if (tries < 6) m.reconnTimer = setTimeout(() => attemptConn(tries + 1), 650);
+          };
+          peer.on('open', () => {
+            if (m !== activeMatch || m.isHost || m.gen !== g) return;
+            const conn = peer.connect(targetId, { reliable: true });
+            m.hostConn = conn;
+            const openGuard = setTimeout(() => { if (!opened) retry(); }, 2200);
+            conn.on('open', () => {
+              opened = true; clearTimeout(openGuard);
+              conn.send({ kind: 'probe', tabId, code });
+            });
+            conn.on('data', (d) => {
+              if (!d || m !== activeMatch) return;
+              if (d.kind === 'probe_ok') {
+                if (d.snap) { for (const [k, v] of Object.entries(d.snap)) store[k] = clone(v); persistAllLocal(null, null); notifyAll(); }
+                return;
+              }
+              dispatchRoomPacket(m, d);
+            });
+            conn.on('close', () => {
+              clearTimeout(openGuard);
+              if (!conn._agIgnoreClose && opened && m === activeMatch && !m.isHost && m.gen === g) fireHostDrop(m);
+            });
+            conn.on('error', () => { clearTimeout(openGuard); if (!opened) retry(); });
+          });
+          peer.on('error', () => { if (!opened) retry(); });
+        } catch (_) {}
+      };
+      m.reconnTimer = setTimeout(() => attemptConn(0), 250);
+    }
   }
 
   function connectMatchByCode(rawCode) {
@@ -447,25 +582,27 @@
     for (const [k, v] of Object.entries(store)) {
       if (k.startsWith('lobbies/') && k.split('/').length === 2 && v && cleanCode(v.code) === code && v.status === 'waiting' && Date.now() - (v.t || 0) < 90000) {
         const mid = k.split('/')[1];
-        return attachClientMatchRoom(mid, code).then(() => ({ id: mid, ...v }));
+        return attachClientMatchRoom(mid, code, v.hostGen || 0).then(() => ({ id: mid, ...v }));
       }
     }
-    return attachClientMatchRoom(null, code);
+    return attachClientMatchRoom(null, code, 0);
   }
 
-  function attachClientMatchRoom(knownMid, rawCode) {
+  function attachClientMatchRoom(knownMid, rawCode, gen) {
     closeMatchRoom();
     const code = cleanCode(rawCode);
+    const g = Math.max(0, gen | 0);
     return new Promise((resolve) => {
       let done = false;
       const finish = (val) => { if (!done) { done = true; clearTimeout(timer); resolve(val); } };
       const timer = setTimeout(() => finish(null), 5000);
-      const m = { mid: knownMid, code, isHost: false, peer: null, conns: new Set(), hostConn: null, bc: null, topicHandlers: new Map() };
+      const m = { mid: knownMid, code, gen: g, isHost: false, peer: null, codePeer: null, conns: new Set(), hostConn: null, bc: null, reconnTimer: null, topicHandlers: new Map() };
       activeMatch = m;
 
       const onProbeOk = (d) => {
         if (!d || !d.mid) return;
         m.mid = d.mid;
+        if (d.gen) m.gen = d.gen;
         if (d.snap) {
           for (const [k, v] of Object.entries(d.snap)) store[k] = clone(v);
           persistAllLocal(null, null); notifyAll();
@@ -473,30 +610,27 @@
         const lob = store['lobbies/' + m.mid];
         finish(lob ? { id: m.mid, ...lob } : null);
       };
+      m._onProbeOk = onProbeOk;
 
-      if (typeof BroadcastChannel !== 'undefined') {
-        m.bc = new BroadcastChannel('ag_ow_rm_' + code);
-        m.bc.onmessage = (ev) => {
-          const d = ev.data;
-          if (!d || d.tabId === tabId) return;
-          if (d.kind === 'probe_ok') { onProbeOk(d); return; }
-          dispatchRoomPacket(m, d);
-        };
-        m.bc.postMessage({ kind: 'probe', tabId, code });
-      }
+      ensureMatchBC(m);
+      if (m.bc) m.bc.postMessage({ kind: 'probe', tabId, code });
 
       if (typeof global.Peer !== 'undefined') {
         try {
           const peer = new global.Peer(undefined, ICE_CFG);
           m.peer = peer;
           peer.on('open', () => {
-            const conn = peer.connect('ag-ow-rm-' + code, { reliable: true });
+            const conn = peer.connect(hostPeerId(code, g), { reliable: true });
             m.hostConn = conn;
-            conn.on('open', () => { conn.send({ kind: 'probe', tabId, code }); });
+            let opened = false;
+            conn.on('open', () => { opened = true; conn.send({ kind: 'probe', tabId, code }); });
             conn.on('data', (d) => {
               if (!d) return;
               if (d.kind === 'probe_ok') { onProbeOk(d); return; }
               dispatchRoomPacket(m, d);
+            });
+            conn.on('close', () => {
+              if (!conn._agIgnoreClose && opened && m === activeMatch && !m.isHost) fireHostDrop(m);
             });
             conn.on('error', () => { if (!done && !m.bc) finish(null); });
           });
@@ -515,14 +649,8 @@
       const lob = store['lobbies/' + mid];
       const c = cleanCode(code || (lob && lob.code) || mid);
       if (!activeMatch) {
-        activeMatch = { mid, code: c, isHost: false, peer: null, conns: new Set(), hostConn: null, bc: typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('ag_ow_rm_' + c) : null, topicHandlers: new Map() };
-        if (activeMatch.bc) {
-          activeMatch.bc.onmessage = (ev) => {
-            const d = ev.data;
-            if (!d || d.tabId === tabId) return;
-            dispatchRoomPacket(activeMatch, d);
-          };
-        }
+        activeMatch = { mid, code: c, gen: (lob && lob.hostGen) || 0, isHost: false, peer: null, codePeer: null, conns: new Set(), hostConn: null, bc: null, reconnTimer: null, topicHandlers: new Map() };
+        ensureMatchBC(activeMatch);
       }
     }
     const m = activeMatch;
@@ -650,6 +778,9 @@
     genCode,
     cleanCode,
     hostMatchRoom,
+    promoteToHost,
+    reconnectToHost,
+    onHostDrop,
     connectMatchByCode,
     attachClientMatchRoom,
     joinLiveRoom,
