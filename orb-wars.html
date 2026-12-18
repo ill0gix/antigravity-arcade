@@ -518,7 +518,7 @@ async function loadProf(){
   if(s.exists){
    const x=s.data();
    if(x.user){u=x.user;d=x.disp||d||u;c=Math.max(c,+x.uchg||0);h=x.ch||h}
-   netBio=x.bio||'';netVerified=!!x.verified;netVip=!!x.vip;netIsAdmin=!!x.isAdmin;netChatOn=x.chatOn!==false;netGH=x.gh||'';
+   netBio=x.bio||'';netVerified=!!x.verified;netVip=!!x.vip;netIsAdmin=!!x.isAdmin;netRoleT=x.roleT||x.t||0;netChatOn=x.chatOn!==false;netGH=x.gh||'';
    if(x.alltime)mergeAlltimeData(x.alltime);
   }
  }catch(e){}
@@ -536,6 +536,39 @@ async function loadProf(){
   }
   if(running)spUI();
  }
+ watchMyProf();
+}
+let profUn=null,profWatchUid='',netRoleT=0;
+function watchMyProf(){
+ if(!netDB||!netUid)return;
+ if(profUn&&profWatchUid===netUid)return;
+ if(profUn){try{profUn()}catch(_){}profUn=null}
+ profWatchUid=netUid;
+ profUn=netDB.doc('profiles/'+netUid).onSnapshot(s=>{
+  if(!s.exists)return;
+  const x=s.data();if(!x)return;
+  const nv=!!x.verified,nvip=!!x.vip,nadm=!!x.isAdmin,rt=x.roleT||0;
+  const changed=(nv!==netVerified)||(nvip!==netVip)||(nadm!==netIsAdmin);
+  if(rt>=netRoleT||changed){
+   netVerified=nv;netVip=nvip;netIsAdmin=nadm;
+   if(rt>netRoleT)netRoleT=rt;
+  }
+  if(changed){
+   if(online&&Number.isInteger(netMe)){
+    netVerifieds[netMe]=netVerified;netVips[netMe]=netVip;netAdmins[netMe]=isMeAdmin();
+   }
+   if(running){spUI();if(sbIsOpen)sbRender()}
+   else if(ovPage==='home')showHome();
+   else if(ovPage==='lobby')renderLobby();
+   else if(ovPage==='wait'&&netMid){
+    netDB.doc('lobbies/'+netMid+'/players/'+netSid).update({verified:!!netVerified,vip:!!netVip,isAdmin:isMeAdmin()}).catch(()=>{});
+    renderWait();
+   }else if(ovPage==='account'&&lastAccountP&&lastAccountP.uid===netUid){
+    lastAccountP={...lastAccountP,verified:netVerified,vip:netVip,isAdmin:isMeAdmin()};
+    showAccount(lastAccountP,lastAccountBack==='lobby'?()=>showOnline():(lastAccountBack==='vault'?()=>showVault(false):menu),lastAccountBack);
+   }else if(ovPage==='vault'){loadVault(true).then(()=>renderVault(false))}
+  }
+ },()=>{});
 }
 function saveProf(){
  if(!netDB||!netUid||!netName)return;
@@ -545,13 +578,22 @@ function saveProf(){
   AGOrbNet.setKV(NKEY,netName);AGOrbNet.setKV(DKEY,netDisp||netName);
   AGOrbNet.setKV(UKEY,String(netUchg));if(netCodeHash)AGOrbNet.setKV(CKEY,netCodeHash);
  }
- netDB.doc('profiles/'+netUid).set({
-  uid:netUid,user:netName,disp:netDisp||netName,uchg:netUchg,
-  ch:netCodeHash||'',gh:netGH||'',bio:netBio||'',
-  verified:!!netVerified,vip:!!netVip,isAdmin:!!netIsAdmin,chatOn:netChatOn!==false,
-  stats:st,alltime:{h:(alltime.h||[]).slice(-400)},
-  t:Date.now()
+ netDB.doc('profiles/'+netUid).get().then(cur=>{
+  if(cur.exists){
+   const d=cur.data();
+   if(d&&(d.roleT||0)>netRoleT){
+    netVerified=!!d.verified;netVip=!!d.vip;netIsAdmin=!!d.isAdmin;netRoleT=d.roleT||0;
+   }
+  }
+  return netDB.doc('profiles/'+netUid).set({
+   uid:netUid,user:netName,disp:netDisp||netName,uchg:netUchg,
+   ch:netCodeHash||'',gh:netGH||'',bio:netBio||'',
+   verified:!!netVerified,vip:!!netVip,isAdmin:!!netIsAdmin,roleT:netRoleT,chatOn:netChatOn!==false,
+   stats:st,alltime:{h:(alltime.h||[]).slice(-400)},
+   t:Date.now()
+  });
  }).catch(()=>{});
+ watchMyProf();
 }
 function showDisp(err){netShow(`<h1 style="font-size:34px">DISPLAY NAME</h1><div class="how">This is the big name other players see. You can change it any time, and it does not have to be unique.</div><div style="text-align:center;font-size:20px;font-weight:700;color:#5ef;margin-bottom:6px">${myBadges()}${esc(netDisp||netName)}</div><input type="text" id="dn" maxlength="20" placeholder="Display name" value="${esc(netDisp||netName)}"><div class="how">Bio, shown on your account page</div><textarea id="bioI" maxlength="400" rows="4" style="width:min(300px,80vw);background:#111;color:#fff;border:1px solid #444;border-radius:8px;padding:8px;font-family:inherit">${esc(netBio||'')}</textarea><div class="how" id="bioC" style="color:#889"></div><div class="how" style="color:#f88">${esc(err||'')}</div><button class="m" style="border-color:#6f6" id="ds">Save</button><button class="m" style="border-color:#888" id="db2">Back</button>`,'disp');
  const bioEl=document.getElementById('bioI'),bioCount=()=>{document.getElementById('bioC').textContent=bioEl.value.length+' / 400 characters ('+(400-bioEl.value.length)+' left)'};bioCount();bioEl.oninput=bioCount;
@@ -582,7 +624,7 @@ function openAdmin(){if(netIsAdmin){adminTab='vault';showAdmin();return}
  const ic=document.getElementById('ac');ic.oninput=()=>{ic.value=ic.value.replace(/[^0-9]/g,'')};document.getElementById('ab').onclick=menu;
  document.getElementById('au').onclick=async()=>{if(!ADMIN_NAMES.has(nk(netName))){document.getElementById('ace').textContent='Only ultimategamesYT and UltimateGamesYT 2 can use Admin.';return}
   const entered=ic.value.trim();if(entered!=='67415589'){document.getElementById('ace').textContent='Wrong admin code.';return}
-  netIsAdmin=true;saveProf();adminTab='vault';showAdmin()}}
+  netIsAdmin=true;netRoleT=Date.now();saveProf();adminTab='vault';showAdmin()}}
 async function showVault(forAdmin){if(!await netInit()){netShow(`<h1 style="font-size:30px">PLAYERS</h1><div class="how">This needs the online connection, which isn\u2019t available here.</div><button class="m" style="border-color:#888" id="pb4">Back</button>`,'vault');document.getElementById('pb4').onclick=menu;return}
  if(!netName)await loadProf();adminQ='';ovPage=forAdmin?'admin':'vault';await loadVault(true);renderVault(forAdmin)}
 function renderVault(forAdmin){const q=adminQ.toLowerCase();const list=(adminProfiles||[]).filter(p=>p.user&&(!q||p.user.toLowerCase().includes(q)||(p.disp||'').toLowerCase().includes(q)));
@@ -595,11 +637,11 @@ function renderVault(forAdmin){const q=adminQ.toLowerCase();const list=(adminPro
  ov.querySelectorAll('[data-open]').forEach(el=>el.onclick=()=>{const p=adminProfiles.find(x=>x.uid===el.dataset.open);if(p)showAccount({name:p.disp||p.user,user:p.user,bio:p.bio,verified:p.verified,vip:p.vip,isAdmin:p.isAdmin,uid:p.uid,stats:p.stats},()=>renderVault(forAdmin),forAdmin?'admin':'vault')});
  if(forAdmin)wireVaultBtns(forAdmin)}
 function wireVaultBtns(){
- ov.querySelectorAll('[data-v]').forEach(b=>b.onclick=async()=>{const uid=b.dataset.v,p=adminProfiles.find(x=>x.uid===uid);if(!p)return;const nv=!p.verified;if(uid===netUid)netVerified=nv;await netDB.doc('profiles/'+uid).update({verified:nv}).catch(()=>{});await loadVault(true);renderVault(true)});
- ov.querySelectorAll('[data-vip]').forEach(b=>b.onclick=async()=>{const uid=b.dataset.vip,p=adminProfiles.find(x=>x.uid===uid);if(!p)return;const nv=!p.vip;if(uid===netUid)netVip=nv;await netDB.doc('profiles/'+uid).update({vip:nv}).catch(()=>{});await loadVault(true);renderVault(true)});
- ov.querySelectorAll('[data-g]').forEach(b=>b.onclick=async()=>{const uid=b.dataset.g,p=adminProfiles.find(x=>x.uid===uid);if(!p)return;const na=!p.isAdmin;if(uid===netUid)netIsAdmin=na;await netDB.doc('profiles/'+uid).update({isAdmin:na}).catch(()=>{});await loadVault(true);renderVault(true)});
- ov.querySelectorAll('[data-ru]').forEach(b=>b.onclick=async()=>{const uid=b.dataset.ru,p=adminProfiles.find(x=>x.uid===uid);if(!p)return;if(!b.dataset.arm){b.dataset.arm='1';b.textContent='Tap again';return}try{await netDB.doc('names/'+nk(p.user)).delete()}catch(e){}await netDB.doc('profiles/'+uid).update({user:''}).catch(()=>{});await loadVault(true);renderVault(true)});
- ov.querySelectorAll('[data-rc]').forEach(b=>b.onclick=async()=>{const uid=b.dataset.rc,p=adminProfiles.find(x=>x.uid===uid);if(!p)return;if(!b.dataset.arm){b.dataset.arm='1';b.textContent='Tap again';return}try{if(p.gh)await netDB.doc('codes/'+p.gh).delete()}catch(e){}await netDB.doc('profiles/'+uid).update({ch:'',gh:''}).catch(()=>{});await loadVault(true);renderVault(true)})}
+ ov.querySelectorAll('[data-v]').forEach(b=>b.onclick=async()=>{const uid=b.dataset.v,p=adminProfiles.find(x=>x.uid===uid);if(!p)return;const nv=!p.verified,now=Date.now();if(uid===netUid){netVerified=nv;netRoleT=now}await netDB.doc('profiles/'+uid).update({verified:nv,roleT:now,t:now}).catch(()=>{});await loadVault(true);renderVault(true)});
+ ov.querySelectorAll('[data-vip]').forEach(b=>b.onclick=async()=>{const uid=b.dataset.vip,p=adminProfiles.find(x=>x.uid===uid);if(!p)return;const nv=!p.vip,now=Date.now();if(uid===netUid){netVip=nv;netRoleT=now}await netDB.doc('profiles/'+uid).update({vip:nv,roleT:now,t:now}).catch(()=>{});await loadVault(true);renderVault(true)});
+ ov.querySelectorAll('[data-g]').forEach(b=>b.onclick=async()=>{const uid=b.dataset.g,p=adminProfiles.find(x=>x.uid===uid);if(!p)return;const na=!p.isAdmin,now=Date.now();if(uid===netUid){netIsAdmin=na;netRoleT=now}await netDB.doc('profiles/'+uid).update({isAdmin:na,roleT:now,t:now}).catch(()=>{});await loadVault(true);renderVault(true)});
+ ov.querySelectorAll('[data-ru]').forEach(b=>b.onclick=async()=>{const uid=b.dataset.ru,p=adminProfiles.find(x=>x.uid===uid);if(!p)return;if(!b.dataset.arm){b.dataset.arm='1';b.textContent='Tap again';return}try{await netDB.doc('names/'+nk(p.user)).delete()}catch(e){}await netDB.doc('profiles/'+uid).update({user:'',t:Date.now()}).catch(()=>{});await loadVault(true);renderVault(true)});
+ ov.querySelectorAll('[data-rc]').forEach(b=>b.onclick=async()=>{const uid=b.dataset.rc,p=adminProfiles.find(x=>x.uid===uid);if(!p)return;if(!b.dataset.arm){b.dataset.arm='1';b.textContent='Tap again';return}try{if(p.gh)await netDB.doc('codes/'+p.gh).delete()}catch(e){}await netDB.doc('profiles/'+uid).update({ch:'',gh:'',t:Date.now()}).catch(()=>{});await loadVault(true);renderVault(true)})}
 function renderAdminFeedback(){const rows=(fbList||[]).slice(0,80).map(f=>`<div class="lr" style="flex-direction:column;align-items:flex-start"><div class="nm">${badge(f.verified,f.vip,f.isAdmin||ADMIN_NAMES.has(nk(f.user||'')))}${esc(f.name||f.user||'Unknown')} <small style="color:#889">@${esc(f.user||'')}</small></div><div style="color:#ccd;font-size:14px;margin-top:2px">${esc(f.text||'')}</div></div>`).join('');
  adminHead(`<div class="lb">${rows||'<div class="how">No feedback yet.</div>'}</div>`)}
 function renderAdminAnnounce(){adminHead(`<div class="how">Send a short message that pops up at the top of everyone\u2019s screen with a beep.</div><input type="text" id="gmI" maxlength="120" placeholder="Announcement"><div class="how" style="color:#f88" id="gmE"></div><button class="m" style="border-color:#6f6" id="gmS">Send</button>`);

@@ -242,7 +242,7 @@
       if (!isPrivatePath(path)) sendHubOp({ op, path, data: store[path] });
       const lm = /^lobbies\/([^/]+)/.exec(path);
       if (lm) sendMatchDbOp(lm[1], { op, path, data: store[path] });
-      else if (path.startsWith('global/') && activeMatch) sendMatchDbOp(activeMatch.mid, { op, path, data: store[path] });
+      else if ((path.startsWith('global/') || path.startsWith('profiles/')) && activeMatch) sendMatchDbOp(activeMatch.mid, { op, path, data: store[path] });
     }
   }
 
@@ -282,7 +282,14 @@
       if (isPrivatePath(k)) continue;
       const cur = store[k];
       if (!cur || (v && (v.t || 0) >= (cur.t || 0))) {
-        store[k] = clone(v);
+        const next = clone(v);
+        if (k.startsWith('profiles/') && cur && next && (cur.roleT || 0) > (next.roleT || 0)) {
+          next.verified = cur.verified; next.vip = cur.vip; next.isAdmin = cur.isAdmin; next.roleT = cur.roleT;
+        }
+        store[k] = next;
+        changed = true;
+      } else if (k.startsWith('profiles/') && cur && v && (v.roleT || 0) > (cur.roleT || 0)) {
+        store[k] = Object.assign({}, cur, { verified: v.verified, vip: v.vip, isAdmin: v.isAdmin, roleT: v.roleT, t: Math.max(cur.t || 0, v.t || 0) });
         changed = true;
       }
     }
