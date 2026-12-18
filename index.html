@@ -722,8 +722,8 @@
   .ug-stat span { font-size: 11px; color: #94a3b8; }
 </style>
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261218c"></script>
-<script src="./ug-account.js?v=20261218c"></script>
+<script src="./orb-wars-net.js?v=20261218d"></script>
+<script src="./ug-account.js?v=20261218d"></script>
 </head>
 <body>
 <div class="bg-stage" aria-hidden="true">
@@ -1042,7 +1042,7 @@ function render() {
   countPill.textContent = `${list.length} Playable Games`;
   grid.innerHTML = '';
   list.forEach((g, idx) => {
-    const soloUrl = './' + g.file + '?v=20261218c';
+    const soloUrl = './' + g.file + '?v=20261218d';
     const card = document.createElement('article');
     card.className = 'card';
     card.style.animationDelay = `${Math.min(idx * 45, 320)}ms`;
@@ -1185,29 +1185,45 @@ render();
     }
   }
 
-  function renderModal(errMsg, okMsg) {
+  function renderModal(errMsg, okMsg, prefillUser) {
     const st = UGAccount.getState();
     const esc = UGAccount.esc;
+    const devAccs = UGAccount.listDeviceAccounts ? UGAccount.listDeviceAccounts() : [];
     if (!st.signedIn) {
+      const savedHtml = devAccs.length ? `
+        <div style="margin-bottom:12px">
+          <div class="ug-lbl" style="margin-top:0">Accounts on this device (tap to fill)</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            ${devAccs.map(a => `<button type="button" class="ug-btn sec" data-pick="${esc(a.user)}" style="width:auto;margin:0;padding:6px 10px;font-size:12px;display:inline-flex;align-items:center;gap:5px"><span class="ug-av-dot" style="background:${esc(a.avatarColor || '#00e5ff')};color:${esc(a.avatarColor || '#00e5ff')}"></span>${UGAccount.badgeHtml(a.verified, a.vip, a.admin)}${esc(a.disp || a.user)} <span style="opacity:.6">@${esc(a.user)}</span></button>`).join('')}
+          </div>
+        </div>` : '';
       body.innerHTML = `
         <div class="ug-head">
           <h2>UltimateGames Account</h2>
           <button class="ug-x" id="ug-close" type="button" aria-label="Close">&times;</button>
         </div>
-        <p class="ug-note">One account across <strong>UltimateGames</strong> — works in <strong>Orb Wars</strong> (keeping all your chats, badges, admin &amp; stats) and <strong>Grid Runner Online Levels</strong>. Already have an Orb Wars account? Sign in with your same username &amp; secret code.</p>
+        <p class="ug-note">Each account holds its own separate stats &amp; data. Sign into an existing account or pick a new username + 1–8 digit code to create another account on this device.</p>
+        ${savedHtml}
         <label class="ug-lbl" for="ug-u">Username (unique)</label>
-        <input class="ug-in" id="ug-u" maxlength="20" placeholder="Enter username" autocomplete="username">
+        <input class="ug-in" id="ug-u" maxlength="20" value="${esc(prefillUser || '')}" placeholder="Enter username" autocomplete="username">
         <label class="ug-lbl" for="ug-c">Secret Account Code (1–8 digits)</label>
         <input class="ug-in" id="ug-c" type="password" inputmode="numeric" maxlength="8" placeholder="1–8 digits" autocomplete="current-password">
         <div class="ug-err" id="ug-err">${esc(errMsg || '')}</div>
         <button class="ug-btn" id="ug-go" type="button">Sign In / Create Account</button>
       `;
       document.getElementById('ug-close').onclick = closeModal;
+      body.querySelectorAll('[data-pick]').forEach(b => {
+        b.onclick = () => {
+          document.getElementById('ug-u').value = b.dataset.pick;
+          document.getElementById('ug-c').focus();
+        };
+      });
       const submit = async () => {
         const btn = document.getElementById('ug-go');
         btn.disabled = true; btn.textContent = 'Signing in…';
-        const err = await UGAccount.signInOrCreate(document.getElementById('ug-u').value, document.getElementById('ug-c').value);
-        if (err) { renderModal(err); return; }
+        const uVal = document.getElementById('ug-u').value;
+        const err = await UGAccount.signInOrCreate(uVal, document.getElementById('ug-c').value);
+        if (err) { renderModal(err, '', uVal); return; }
         renderModal('', 'Signed in!');
       };
       document.getElementById('ug-go').onclick = submit;
@@ -1254,8 +1270,9 @@ render();
       <button class="ug-btn" id="ug-save" type="button">Save Profile</button>
       <div class="ug-row">
         <button class="ug-btn sec" id="ug-ren-tog" type="button">${showRename ? 'Hide Rename' : 'Change Username'}</button>
-        <button class="ug-btn danger" id="ug-out" type="button">Sign Out</button>
+        <button class="ug-btn sec" id="ug-switch" type="button">+ Switch / New Account</button>
       </div>
+      <button class="ug-btn danger" id="ug-out" type="button">Sign Out</button>
       ${showRename ? `
         <div style="margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.1)">
           <label class="ug-lbl" for="ug-newu">New Username</label>
@@ -1297,11 +1314,13 @@ render();
       if (err) renderModal(err);
       else { showRename = false; renderModal('', 'Username updated!'); }
     };
-    document.getElementById('ug-out').onclick = async () => {
+    const doSignOut = async () => {
       showRename = false;
       await UGAccount.signOut();
       renderModal('', '');
     };
+    document.getElementById('ug-switch').onclick = doSignOut;
+    document.getElementById('ug-out').onclick = doSignOut;
   }
 
   function openModal() { modal.classList.add('open'); renderModal(); }

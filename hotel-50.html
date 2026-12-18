@@ -166,8 +166,9 @@ function blocked(){const b={x:pl.x-13,y:pl.y-13,w:26,h:26};return walls().some(w
 function startEv(type){const D=sIn[cur],sp=Math.max(type=='R'?1700:2400,D/(type=='R'?6:5));ev={type,ph:'go',t:0,s:0,s0:Math.max(0,sIn[cur]-1600),s1:Math.min(total,sOut[cur]+1400),dir:1,trip:0,trips:RI(2,3),sp};snd(70,1.8,'sawtooth',.4,400);say(type=='R'?'The lights are flickering... check your map!':'Something is humming... check your map!',3)}
 const FC={Rush:['#08080c','#fff'],Ambush:['#0e3b4a','#7ff'],Seek:['#000','#fff'],Figure:['#e8731a','#fff'],Spikes:['#555','#e33'],Halt:['#2a6bd6','#cff'],Eyes:['#220','#f33'],Hide:['#6b1d1d','#fff'],Damage:['#400','#fff']},GC=25;
 const hbtn=()=>({x:10,y:10,w:250,h:40}),abtn=()=>({x:10,y:56,w:250,h:40}),sbtn=()=>({x:10,y:102,w:250,h:40}),inB=(x,y)=>{const b=hbtn();return x>b.x&&x<b.x+b.w&&y>b.y&&y<b.y+b.h};
-try{const o=JSON.parse(localStorage.getItem('hotel100')||'{}');stars=o.stars|0;megas=o.megas|0;ach=o.ach||{}}catch(e){}
-function sv(){try{localStorage.setItem('hotel100',JSON.stringify({stars,megas,ach}))}catch(e){}}
+function h100Key(){const id=localStorage.getItem('ag_orb_uid_v1')||'';if(!id)return'hotel100';const sk='hotel100__'+id;try{if(localStorage.getItem(sk)===null){const leg=localStorage.getItem('hotel100'),ow=localStorage.getItem('hotel100__owner');if(leg!==null&&(!ow||ow===id)){localStorage.setItem('hotel100__owner',id);localStorage.setItem(sk,leg)}}}catch(_){}return sk}
+try{const o=JSON.parse(localStorage.getItem(h100Key())||'{}');stars=o.stars|0;megas=o.megas|0;ach=o.ach||{}}catch(e){}
+function sv(){try{localStorage.setItem(h100Key(),JSON.stringify({stars,megas,ach}))}catch(e){}}
 function giveAch(id,n,t){if(!ach[id]){ach[id]=1;sv();toast={n,t,life:5};snd(800,.5,'sine',.25,1600)}}
 function shatter(l){l.broken=true;l.sh=Array.from({length:8},()=>({x:l.x,y:l.y,vx:R(-140,140),vy:R(-60,160),t:0}));l.bt=performance.now();snd(2600,.18,'square',.1,700)}
 function tpSpecial(k){if(k=='royal'){const S=ROY&&(subs[ROY]||[]).find(q=>q.kind=='royal');if(!S){say('No royal room in this hotel.',3);return}tpTo(ROY);pl.x=S.x+S.w/2;pl.y=S.y+S.h/2}

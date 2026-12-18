@@ -191,6 +191,7 @@
         writeKV(DKEY, state.disp);
         writeKV(UKEY, String(state.uchg));
         if (state.ch) writeKV(CKEY, state.ch);
+        rememberDeviceAccount();
       }
       watchProfile();
       state.ready = true;
@@ -295,6 +296,8 @@
             state.alltime = pd.alltime || null;
             await db.doc('names/' + key).set({ uid, sid, name: state.user, t: Date.now() });
             await saveProfile();
+            rememberDeviceAccount();
+            try { sessionStorage.removeItem('ow_resume_v1'); } catch (_) {}
             watchProfile();
             return '';
           }
@@ -341,11 +344,59 @@
 
     await db.doc('names/' + key).set({ uid, sid, name, t: Date.now() });
     await saveProfile();
+    rememberDeviceAccount();
+    try { sessionStorage.removeItem('ow_resume_v1'); } catch (_) {}
     if (chg && oldUser) {
       try { await db.doc('names/' + nk(oldUser)).delete(); } catch (_) {}
     }
     watchProfile();
     return '';
+  }
+
+  const DEV_KEY = 'ug_device_accounts_v1';
+  function listDeviceAccounts() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(DEV_KEY) || '[]');
+      return Array.isArray(arr) ? arr : [];
+    } catch (_) { return []; }
+  }
+  function rememberDeviceAccount() {
+    if (!state.user || !uid) return;
+    try {
+      const list = listDeviceAccounts().filter(a => a && a.uid !== uid && nk(a.user) !== nk(state.user));
+      list.unshift({
+        uid,
+        user: state.user,
+        disp: state.disp || state.user,
+        avatarColor: state.avatarColor || '#00e5ff',
+        verified: !!state.verified,
+        vip: !!state.vip,
+        admin: isAdminAccount(state),
+        t: Date.now()
+      });
+      localStorage.setItem(DEV_KEY, JSON.stringify(list.slice(0, 12)));
+    } catch (_) {}
+  }
+
+  function scopedKey(baseKey, forUid) {
+    let id = forUid || uid || state.uid || '';
+    if (!id) {
+      try { id = (global.AGOrbNet && global.AGOrbNet.getUid && global.AGOrbNet.getUid()) || localStorage.getItem('ag_orb_uid_v1') || ''; } catch (_) {}
+    }
+    if (!id) return baseKey;
+    const sk = baseKey + '__' + id;
+    try {
+      if (localStorage.getItem(sk) === null) {
+        const legacy = localStorage.getItem(baseKey);
+        const ownerKey = baseKey + '__owner';
+        const owner = localStorage.getItem(ownerKey);
+        if (legacy !== null && (!owner || owner === id)) {
+          localStorage.setItem(ownerKey, id);
+          localStorage.setItem(sk, legacy);
+        }
+      }
+    } catch (_) {}
+    return sk;
   }
 
   async function updateProfileFields({ disp, bio, tagline, avatarColor, chatOn }) {
@@ -370,12 +421,14 @@
     if (avatarColor !== undefined) state.avatarColor = avatarColor;
     if (chatOn !== undefined) state.chatOn = !!chatOn;
     await saveProfile();
+    rememberDeviceAccount();
     return '';
   }
 
   async function signOut() {
     await init();
     if (unsub) { try { unsub(); } catch (_) {} unsub = null; }
+    if (state.user) rememberDeviceAccount();
     // Release active heartbeat timestamp so user can sign back in immediately
     if (db && state.user) {
       try { await db.doc('names/' + nk(state.user)).set({ uid, sid: '', name: state.user, t: 0 }); } catch (_) {}
@@ -390,6 +443,7 @@
       try { localStorage.removeItem(k); } catch (_) {}
       try { if (global.AGOrbNet) global.AGOrbNet.setKV(k, ''); } catch (_) {}
     });
+    try { sessionStorage.removeItem('ow_resume_v1'); } catch (_) {}
     Object.assign(state, {
       uid: newUid, user: '', disp: '', bio: '', tagline: '', avatarColor: '#00e5ff',
       uchg: 0, ch: '', gh: '', verified: false, vip: false, isAdmin: false, roleT: 0,
@@ -411,6 +465,9 @@
     updateProfileFields,
     signOut,
     onChange,
+    scopedKey,
+    listDeviceAccounts,
+    rememberDeviceAccount,
     badgeHtml,
     esc,
     nk,
