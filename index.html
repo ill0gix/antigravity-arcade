@@ -1042,7 +1042,7 @@ function render() {
   countPill.textContent = `${list.length} Playable Games`;
   grid.innerHTML = '';
   list.forEach((g, idx) => {
-    const soloUrl = './' + g.file + '?v=20261218d';
+    const soloUrl = './' + g.file + '?v=20261218e';
     const card = document.createElement('article');
     card.className = 'card';
     card.style.animationDelay = `${Math.min(idx * 45, 320)}ms`;

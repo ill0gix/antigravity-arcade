@@ -162,7 +162,8 @@ function edAct(e){const b=cv.getBoundingClientRect(),c=Math.floor((e.clientX-b.l
 function edBtn(b){const a=b.dataset.a;
  if(a=='pause'){if(st=='play'&&!lg)pause()}else if(a=='bot')botBtn();else if(a=='nc'){nc=!nc;b.textContent=ncl()}else if(a=='resume')resume();else if(a=='ear')ear(b);else if(a=='music')fi.click();else if(a=='del'){if(b.dataset.s)delLv(b.dataset.k);else{b.dataset.s=1;b.textContent='SURE?';setTimeout(()=>{delete b.dataset.s;b.textContent='\u{1f5d1}'},2500)}}else if(a=='vsong'){vl=1;fi.click()}else if(a=='new'){adminEditDoc=null;newLv2()}else if(a=='edit'||a=='mine'){if(a=='edit'&&b.dataset.k==null&&adminEditDoc){openEd();return}adminEditDoc=null;if(b.dataset.k!=null)selLv2(b.dataset.k);if(a=='edit')openEd();else start(99)}
  else if(a=='tab'){menuTab=b.dataset.tab||'levels';renderMenu()}
- else if(a=='upload'){uploadCurrentLevel()}
+ else if(a=='upload'){uploadCurrentLevel(false)}
+ else if(a=='uploadgo'){uploadCurrentLevel(true)}
  else if(a=='admsave'){adminSaveOnlineLevel(false)}
  else if(a=='admapprove'){adminSaveOnlineLevel(true)}
  else if(a=='olplay'){playOnlineById(b.dataset.id)}
@@ -529,7 +530,7 @@ function initOnlineLevels(){
  });
  UGAccount.onChange(()=>{loadBest();if(st=='menu')renderMenu()});
 }
-async function uploadCurrentLevel(){
+async function uploadCurrentLevel(confirmed){
  if(!window.UGAccount){showOver('<h2>UNAVAILABLE</h2><p>Online sync is not loaded.</p><button data-a="close">CLOSE</button>');return}
  await UGAccount.init();
  const stA=UGAccount.getState(),db=UGAccount.getDb();
@@ -541,8 +542,12 @@ async function uploadCurrentLevel(){
   showOver('<h2 style="color:#ffb020">EMPTY LEVEL</h2><p>Place at least one block before uploading.</p><button data-a="close" style="--c:#ffb020">OK</button>');
   return;
  }
- saveCL();
  const rawName=(ni.value||(LS.find(q=>q.id==cs)||{}).n||'Untitled Level').trim().slice(0,24)||'Untitled Level';
+ if(!confirmed){
+  showOver('<h2 style="color:#00e5ff">SUBMIT FOR ADMIN REVIEW?</h2><p>Do you want to submit "<b>'+grEsc(rawName)+'</b>" for Admin review? Once an Admin accepts it, it will go live in Online Levels.</p><button data-a="uploadgo" style="--c:#2ee66b">✓ YES, SUBMIT</button><button data-a="close" style="--c:#ff4455">CANCEL</button>');
+  return;
+ }
+ saveCL();
  const id='gr_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,6);
  const doc={
   id,name:rawName,
