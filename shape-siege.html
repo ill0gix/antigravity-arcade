@@ -253,34 +253,17 @@ $('shop').onclick=e=>{const q=e.target.closest('[data-eq]');if(q){sv.eq[+q.datas
 document.querySelector('.tabs').onclick=e=>{if(e.target.dataset.t){tab=e.target.dataset.t;menu()}};
 $('go').onclick=start;$('bkm').onclick=togBK;$('rt').onclick=start;$('tm').onclick=()=>{$('dead').style.display='none'};$('bt').style.display='none';$('hud').style.display='none';if(sv.run){R=sv.run;sv.run=null;R.pj=[];R.fx=[];R.pt=[];R.bm=[];R.bl=[];R.pause=1;calc();if(R.inMenu)toMenu();else backToRun()}else menu();requestAnimationFrame(loop);
 
-(function init3DBg(){
+(function initBgParticles(){
  const bc=document.getElementById('bg3d');
  if(!bc||(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches))return;
  const g=bc.getContext('2d');
  let BW=0,BH=0;
  function res3d(){const dpr=Math.min(1.5,window.devicePixelRatio||1);BW=window.innerWidth;BH=window.innerHeight;bc.width=Math.floor(BW*dpr);bc.height=Math.floor(BH*dpr);g.setTransform(dpr,0,0,dpr,0,0)}
  res3d();addEventListener('resize',res3d);
- const CUBE={v:[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]],e:[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]]};
- const OCTA={v:[[0,-1.35,0],[1,0,0],[0,0,1],[-1,0,0],[0,0,-1],[0,1.35,0]],e:[[0,1],[0,2],[0,3],[0,4],[5,1],[5,2],[5,3],[5,4],[1,2],[2,3],[3,4],[4,1]]};
- const PYR={v:[[0,-1.25,0],[-1,.85,-1],[1,.85,-1],[1,.85,1],[-1,.85,1]],e:[[0,1],[0,2],[0,3],[0,4],[1,2],[2,3],[3,4],[4,1]]};
- const RING={v:Array.from({length:12},(_,i)=>[Math.cos(i*Math.PI/6)*1.25,Math.sin(i*Math.PI/6)*1.25,0]),e:Array.from({length:12},(_,i)=>[i,(i+1)%12])};
- const SHAPES=[CUBE,OCTA,PYR,RING];
- const objs=Array.from({length:16},(_,i)=>({
-  sh:SHAPES[i%SHAPES.length],
-  x:Math.random(),y:Math.random(),z:0.55+Math.random()*1.2,
-  sz:26+Math.random()*42,
-  rx:Math.random()*6.28,ry:Math.random()*6.28,rz:Math.random()*6.28,
-  vrx:(Math.random()-.5)*.9,vry:(Math.random()-.5)*1.1,vrz:(Math.random()-.5)*.6,
-  vx:(Math.random()-.5)*.014,vy:(Math.random()-.5)*.014,
-  hue:(i*31)%360,ph:Math.random()*6.28
- }));
- const pts=Array.from({length:38},()=>({x:Math.random()*1600,y:Math.random()*1000,vx:(Math.random()-.5)*.5,vy:(Math.random()-.5)*.5,r:1.4+Math.random()*2.2,h:Math.random()*360,p:Math.random()*6.28}));
- let prev=performance.now();
- function draw3d(now){
-  const dt=Math.min(.05,(now-prev)/1000);prev=now;
+ const pts=Array.from({length:38},()=>({x:Math.random()*1600,y:Math.random()*1000,vx:(Math.random()-.5)*.45,vy:(Math.random()-.5)*.45,r:1.3+Math.random()*2,h:Math.random()*360,p:Math.random()*6.28}));
+ function drawBg(now){
   const tm=now*.001;
-  const spdMul=(R&&!R.pause)?(0.9+R.spd*.35):1;
-  const pulse=1+.12*Math.sin(tm*(R&&!R.pause?4.2:2.2));
+  const spdMul=(R&&!R.pause)?(0.9+R.spd*.3):1;
   g.clearRect(0,0,BW,BH);
   for(let i=0;i<pts.length;i++){
    const a=pts[i];
@@ -290,43 +273,16 @@ $('go').onclick=start;$('bkm').onclick=togBK;$('rt').onclick=start;$('tm').oncli
    for(let j=i+1;j<pts.length;j++){
     const b=pts[j],dx=a.x-b.x,dy=a.y-b.y,d2=dx*dx+dy*dy;
     if(d2<15000){
-     g.strokeStyle=`hsla(${hue},100%,64%,${(1-Math.sqrt(d2)/122)*.2})`;
+     g.strokeStyle=`hsla(${hue},100%,64%,${(1-Math.sqrt(d2)/122)*.18})`;
      g.lineWidth=1;g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();
     }
    }
-   g.fillStyle=`hsla(${hue},100%,70%,${.25+.35*(.5+.5*Math.sin(tm*2.2+a.p))})`;
+   g.fillStyle=`hsla(${hue},100%,70%,${.22+.32*(.5+.5*Math.sin(tm*2.2+a.p))})`;
    g.beginPath();g.arc(a.x,a.y,a.r,0,6.283);g.fill();
   }
-  for(const o of objs){
-   o.rx+=o.vrx*dt*spdMul;o.ry+=o.vry*dt*spdMul;o.rz+=o.vrz*dt;
-   o.x+=o.vx*dt*spdMul;o.y+=o.vy*dt*spdMul;
-   if(o.y>1.15)o.y=-.15;else if(o.y<-.15)o.y=1.15;
-   if(o.x>1.15)o.x=-.15;else if(o.x<-.15)o.x=1.15;
-   const cx=o.x*BW,cy=o.y*BH;
-   const cx1=Math.cos(o.rx),sx1=Math.sin(o.rx),cy1=Math.cos(o.ry),sy1=Math.sin(o.ry),cz1=Math.cos(o.rz),sz1=Math.sin(o.rz);
-   const sc=o.sz*(.85+.18*Math.sin(tm*2.4+o.ph))*pulse/o.z;
-   const proj=o.sh.v.map(([vx,vy,vz])=>{
-    let y1=vy*cx1-vz*sx1,z1=vy*sx1+vz*cx1;
-    let x2=vx*cy1+z1*sy1,z2=-vx*sy1+z1*cy1;
-    let x3=x2*cz1-y1*sz1,y3=x2*sz1+y1*cz1;
-    const p=3.4/(3.4-z2*.55);
-    return[cx+x3*sc*p,cy+y3*sc*p];
-   });
-   const hue=(o.hue+tm*36)%360;
-   const alpha=(.24+.22*(.5+.5*Math.sin(tm*2+o.ph)))/Math.max(.85,o.z);
-   g.save();
-   g.strokeStyle=`hsla(${hue},100%,66%,${alpha})`;
-   g.shadowColor=`hsl(${hue},100%,60%)`;
-   g.shadowBlur=14;
-   g.lineWidth=1.6;
-   g.beginPath();
-   for(const[a,b]of o.sh.e){g.moveTo(proj[a][0],proj[a][1]);g.lineTo(proj[b][0],proj[b][1])}
-   g.stroke();
-   g.restore();
-  }
-  requestAnimationFrame(draw3d);
+  requestAnimationFrame(drawBg);
  }
- requestAnimationFrame(draw3d);
+ requestAnimationFrame(drawBg);
 })();
 </script>
 <style id="ag-arcade-bar-css">
