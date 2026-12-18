@@ -6,10 +6,10 @@
 <title>Grid Runner · Google Antigravity</title>
 <style>
 :root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#05070e;--fg:#fff;--g:#2ee66b;--r:#ff2d2d;--rgb-linear:linear-gradient(90deg,#ff0055,#ff7b00,#ffee00,#00ff88,#00e5ff,#3b82f6,#a855f7,#ff00cc,#ff0055);--rgb-linear-v:linear-gradient(180deg,#ff0055,#ff7b00,#ffee00,#00ff88,#00e5ff,#3b82f6,#a855f7,#ff00cc,#ff0055)}
-@keyframes rgbFlowRight{0%{background-position:0% 50%}100%{background-position:200% 50%}}
-@keyframes rgbFlowLeft{0%{background-position:200% 50%}100%{background-position:0% 50%}}
-@keyframes rgbFlowDown{0%{background-position:50% 0%}100%{background-position:50% 200%}}
-@keyframes rgbFlowUp{0%{background-position:50% 200%}100%{background-position:50% 0%}}
+@keyframes rgbFlowRight{0%{background-position:0% 50%}100%{background-position:300% 50%}}
+@keyframes rgbFlowLeft{0%{background-position:300% 50%}100%{background-position:0% 50%}}
+@keyframes rgbFlowDown{0%{background-position:50% 0%}100%{background-position:50% 300%}}
+@keyframes rgbFlowUp{0%{background-position:50% 300%}100%{background-position:50% 0%}}
 @keyframes hueShift{0%{filter:hue-rotate(0deg)}100%{filter:hue-rotate(360deg)}}
 @keyframes bgPulseA{0%,100%{opacity:.26;transform:translate(0,0) scale(1)}50%{opacity:.66;transform:translate(4%,-3%) scale(1.18)}}
 @keyframes bgPulseB{0%,100%{opacity:.58;transform:translate(0,0) scale(1.12)}50%{opacity:.18;transform:translate(-4%,4%) scale(.92)}}
@@ -27,12 +27,13 @@ body{position:relative}
 #bg3d{position:absolute;inset:0;width:100%;height:100%;display:block}
 .screen-rgb-frame{position:fixed;inset:0;z-index:9999;pointer-events:none}
 .screen-rgb-edge{position:absolute;pointer-events:none}
-.screen-rgb-edge.top{top:0;left:0;right:0;height:4px;background:var(--rgb-linear);background-size:200% 100%;animation:rgbFlowLeft 3s linear infinite;box-shadow:0 0 16px rgba(0,229,255,.75),0 0 28px rgba(255,0,128,.45)}
-.screen-rgb-edge.bottom{bottom:0;left:0;right:0;height:4px;background:var(--rgb-linear);background-size:200% 100%;animation:rgbFlowRight 3s linear infinite;box-shadow:0 0 16px rgba(255,0,128,.75),0 0 28px rgba(0,255,136,.45)}
-.screen-rgb-edge.right{top:0;right:0;bottom:0;width:4px;background:var(--rgb-linear-v);background-size:100% 200%;animation:rgbFlowUp 3s linear infinite;box-shadow:0 0 16px rgba(168,85,247,.75),0 0 28px rgba(0,229,255,.45)}
-.screen-rgb-edge.left{top:0;left:0;bottom:0;width:4px;background:var(--rgb-linear-v);background-size:100% 200%;animation:rgbFlowDown 3s linear infinite;box-shadow:0 0 16px rgba(0,255,136,.75),0 0 28px rgba(255,123,0,.45)}
-.screen-rgb-glow{position:fixed;inset:0;z-index:9998;pointer-events:none;box-shadow:inset 0 0 26px rgba(0,229,255,.24),inset 0 0 54px rgba(217,70,239,.16);animation:hueShift 6s linear infinite}
-#stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;background:rgba(4,7,16,.28);border:2px solid rgba(0,229,255,.45);box-shadow:0 0 32px rgba(0,229,255,.24),0 0 60px rgba(168,85,247,.18)}
+.screen-rgb-edge.top{top:0;left:0;right:0;height:5px;background:var(--rgb-linear);background-size:300% 100%;animation:rgbFlowLeft 1.6s linear infinite;box-shadow:0 0 18px rgba(0,229,255,.8),0 0 30px rgba(255,0,128,.45)}
+.screen-rgb-edge.bottom{bottom:0;left:0;right:0;height:5px;background:var(--rgb-linear);background-size:300% 100%;animation:rgbFlowRight 1.6s linear infinite;box-shadow:0 0 18px rgba(255,0,128,.8),0 0 30px rgba(0,255,136,.45)}
+.screen-rgb-edge.right{top:0;right:0;bottom:0;width:5px;background:var(--rgb-linear-v);background-size:100% 300%;animation:rgbFlowUp 1.6s linear infinite;box-shadow:0 0 18px rgba(168,85,247,.8),0 0 30px rgba(0,229,255,.45)}
+.screen-rgb-edge.left{top:0;left:0;bottom:0;width:5px;background:var(--rgb-linear-v);background-size:100% 300%;animation:rgbFlowDown 1.6s linear infinite;box-shadow:0 0 18px rgba(0,255,136,.8),0 0 30px rgba(255,123,0,.45)}
+.screen-rgb-glow{position:fixed;inset:0;z-index:9998;pointer-events:none;box-shadow:inset 0 0 26px rgba(0,229,255,.24),inset 0 0 54px rgba(217,70,239,.16);animation:hueShift 4.5s linear infinite}
+#stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;background:rgba(4,7,16,.26);box-shadow:0 0 32px rgba(0,229,255,.28),0 0 60px rgba(168,85,247,.2)}
+#stage::after{content:'';position:absolute;inset:-3px;padding:3px;pointer-events:none;z-index:20;background:var(--rgb-linear);background-size:300% 100%;animation:rgbFlowLeft 1.6s linear infinite;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
 canvas{width:100%;height:100%;display:block;touch-action:none}
 .ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6em;background:rgba(5,8,18,.74);backdrop-filter:blur(6px);text-align:center}
 .hide{display:none}
