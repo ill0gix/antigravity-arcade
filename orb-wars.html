@@ -76,7 +76,7 @@ body{text-shadow:0 0 8px rgba(120,220,255,.5),0 0 18px rgba(120,220,255,.22)}
 }
  .on-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;box-shadow:0 0 7px rgba(34,197,94,.85);margin-left:6px;vertical-align:middle}
 </style><script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261218h"></script>
+<script src="./orb-wars-net.js?v=20261218i"></script>
 </head><body>
 <div id="app">
 <div id="hud"><span><b id="you" style="color:#0ff">● YOU</b></span><span><span data-ic="clock"></span> <b id="gt">0:00</b></span><span>Territory <b id="h1">1</b>/100</span><span><span id="l2">Rivals</span> <b id="h2">9</b></span><span>Orbs <b id="h3">0</b></span><span id="stg" style="font-weight:700"></span>
@@ -726,7 +726,7 @@ function dedupeOwProfiles(list){
 }
 async function loadVault(force){if(adminProfiles&&!force)return adminProfiles;watchPresence();try{const [s,bs,ds]=await Promise.all([netDB.collection('profiles').get(),netDB.collection('bans').get().catch(()=>({docs:[]})),netDB.collection('deleted').get().catch(()=>({docs:[]}))]);const banMap=new Map((bs.docs||[]).map(d=>[d.id,d.data()||{}]));const delMap=new Map((ds.docs||[]).map(d=>[d.id,(d.data()&&d.data().t)||0]));adminProfiles=dedupeOwProfiles(s.docs.map(d=>{const x=d.data()||{};const dt=delMap.get(d.id)||0;if(x.deleted||(dt&&dt>=(x.t||0)))return null;const bd=banMap.get(d.id);const isB=bd?(bd.active!==false):!!x.banned;return {uid:d.id,...x,banned:isB}}).filter(Boolean))}catch(e){adminProfiles=[]}return adminProfiles}
 async function loadBans(){try{const [bs,ps,ds]=await Promise.all([netDB.collection('bans').get(),netDB.collection('profiles').get().catch(()=>({docs:[]})),netDB.collection('deleted').get().catch(()=>({docs:[]}))]);const delMap=new Map((ds.docs||[]).map(d=>[d.id,(d.data()&&d.data().t)||0]));const map=new Map();for(const d of bs.docs){const x=d.data()||{};if(x.active===false)continue;const dt=delMap.get(d.id)||0;if(dt&&dt>=(x.t||0))continue;map.set(d.id,{uid:d.id,...x})}for(const d of (ps.docs||[])){const x=d.data()||{};const bd=bs.docs.find(b=>b.id===d.id);if(bd&&bd.data()&&bd.data().active===false)continue;const dt=delMap.get(d.id)||0;if(x.deleted||(dt&&dt>=(x.t||0)))continue;if(x.banned&&!map.has(d.id))map.set(d.id,{uid:d.id,user:x.user||'',disp:x.disp||x.user||'',gh:x.gh||'',by:x.bannedBy||'Admin',t:x.bannedAt||x.t||0})}banList=[...map.values()].sort((a,b)=>(b.t||0)-(a.t||0))}catch(e){banList=[]}return banList}
-async function loadFeedback(){try{const s=await netDB.collection('feedback').get();fbList=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.t||0)-(a.t||0))}catch(e){fbList=[]}return fbList}
+async function loadFeedback(){try{const s=await netDB.collection('feedback').get();fbList=s.docs.map(d=>({id:d.id,...d.data()})).filter(f=>!f.deleted).sort((a,b)=>(b.createdAt||b.t||0)-(a.createdAt||a.t||0))}catch(e){fbList=[]}return fbList}
 async function adminDeleteAccount(p){
  if(!p||!p.uid||p.uid===netUid)return;
  const now=Date.now(),key=p.user?nk(p.user):'';
@@ -793,20 +793,60 @@ function renderAdminBans(){
  ov.querySelectorAll('[data-unban]').forEach(btn=>btn.onclick=async()=>{const uid=btn.dataset.unban,b=(banList||[]).find(x=>x.uid===uid),now=Date.now();await netDB.doc('bans/'+uid).set({uid,user:(b&&b.user)||'',disp:(b&&b.disp)||'',active:false,unbannedBy:netName||'Admin',t:now}).catch(()=>{});await netDB.doc('profiles/'+uid).update({banned:false,bannedBy:'',bannedAt:0,t:now}).catch(()=>{});await loadBans();renderAdminBans()});
  ov.querySelectorAll('[data-bdel]').forEach(btn=>btn.onclick=async()=>{const uid=btn.dataset.bdel,b=(banList||[]).find(x=>x.uid===uid);if(!b)return;if(!btn.dataset.arm){btn.dataset.arm='1';btn.textContent='Tap to delete';return}await adminDeleteAccount(b);await loadBans();renderAdminBans()});
 }
-function renderAdminFeedback(){const rows=(fbList||[]).slice(0,80).map(f=>`<div class="lr" style="flex-direction:column;align-items:flex-start"><div class="nm">${badge(f.verified,f.vip,f.isAdmin||ADMIN_NAMES.has(nk(f.user||'')))}${esc(f.name||f.user||'Unknown')} <small style="color:#889">@${esc(f.user||'')}</small></div><div style="color:#ccd;font-size:14px;margin-top:2px">${esc(f.text||'')}</div></div>`).join('');
- adminHead(`<div class="lb">${rows||'<div class="how">No feedback yet.</div>'}</div>`)}
+let fbReplyOpen='';
+function renderAdminFeedback(){
+ const rows=(fbList||[]).slice(0,80).map(f=>{
+  const open=fbReplyOpen===f.id;
+  const repHtml=f.reply?`<div style="margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(0,229,255,.1);border-left:3px solid #5ef;width:100%;box-sizing:border-box"><div style="font-size:12px;color:#5ef;font-weight:700">${badge(f.replyVer,f.replyVip,f.replyAdm!==false)}${esc(f.replyBy||'Admin')} replied:</div><div style="color:#eef;font-size:13px;margin-top:2px;word-break:break-word">${esc(f.reply)}</div></div>`:'';
+  const boxHtml=open?`<div style="margin-top:6px;width:100%;display:flex;flex-direction:column;gap:4px"><textarea id="fbr_${esc(f.id)}" maxlength="400" rows="2" placeholder="Write a reply..." style="width:100%;box-sizing:border-box;background:#111;color:#fff;border:1px solid #5ef;border-radius:8px;padding:6px;font-family:inherit;font-size:13px">${esc(f.reply||'')}</textarea><div style="display:flex;gap:6px"><button class="btn chip" data-fbsend="${esc(f.id)}" style="border-color:#6f6;color:#6f6">Send reply</button><button class="btn chip" data-fbcancel="${esc(f.id)}">Cancel</button><span id="fbre_${esc(f.id)}" style="color:#f88;font-size:12px;align-self:center"></span></div></div>`:'';
+  return `<div class="lr" style="flex-direction:column;align-items:flex-start;gap:4px"><div style="display:flex;justify-content:space-between;align-items:center;width:100%;gap:6px;flex-wrap:wrap"><div class="nm">${badge(f.verified,f.vip,f.isAdmin||ADMIN_NAMES.has(nk(f.user||'')))}${esc(f.name||f.user||'Unknown')} <small style="color:#889">@${esc(f.user||'')}</small></div><span style="display:flex;gap:4px"><button class="btn chip" data-fbrep="${esc(f.id)}" style="border-color:#5ef;color:#5ef">${f.reply?'Edit reply':'Reply'}</button><button class="btn chip" data-fbdel="${esc(f.id)}" style="border-color:#f44;color:#f88">Delete</button></span></div><div style="color:#ccd;font-size:14px;word-break:break-word">${esc(f.text||'')}</div>${repHtml}${boxHtml}</div>`;
+ }).join('');
+ adminHead(`<div class="lb">${rows||'<div class="how">No feedback yet.</div>'}</div>`);
+ ov.querySelectorAll('[data-fbrep]').forEach(b=>b.onclick=()=>{fbReplyOpen=(fbReplyOpen===b.dataset.fbrep?'':b.dataset.fbrep);renderAdminFeedback();if(fbReplyOpen){const ta=document.getElementById('fbr_'+fbReplyOpen);if(ta)ta.focus()}});
+ ov.querySelectorAll('[data-fbcancel]').forEach(b=>b.onclick=()=>{fbReplyOpen='';renderAdminFeedback()});
+ ov.querySelectorAll('[data-fbsend]').forEach(b=>b.onclick=async()=>{
+  const id=b.dataset.fbsend,f=(fbList||[]).find(x=>x.id===id);if(!f)return;
+  const ta=document.getElementById('fbr_'+id),errEl=document.getElementById('fbre_'+id);
+  const txt=(ta&&ta.value||'').trim();
+  if(!txt){if(errEl)errEl.textContent='Type a reply first.';return}
+  if(txt.length>400){if(errEl)errEl.textContent='Keep replies under 400 characters.';return}
+  const now=Date.now();
+  await netDB.doc('feedback/'+id).set({...f,reply:txt,replyBy:netDisp||netName||'Admin',replyVer:!!netVerified,replyVip:!!netVip,replyAdm:isMeAdmin(),replyT:now,t:now}).catch(()=>{});
+  fbReplyOpen='';await loadFeedback();renderAdminFeedback();
+ });
+ ov.querySelectorAll('[data-fbdel]').forEach(b=>b.onclick=async()=>{
+  const id=b.dataset.fbdel,f=(fbList||[]).find(x=>x.id===id);if(!f)return;
+  if(!b.dataset.arm){b.dataset.arm='1';b.textContent='Tap to delete';return}
+  const now=Date.now();
+  await netDB.doc('feedback/'+id).set({...f,deleted:true,t:now}).catch(()=>{});
+  if(fbReplyOpen===id)fbReplyOpen='';
+  await loadFeedback();renderAdminFeedback();
+ });
+}
 function renderAdminAnnounce(){adminHead(`<div class="how">Send a short message that pops up at the top of everyone\u2019s screen with a beep.</div><input type="text" id="gmI" maxlength="120" placeholder="Announcement"><div class="how" style="color:#f88" id="gmE"></div><button class="m" style="border-color:#6f6" id="gmS">Send</button>`);
  document.getElementById('gmS').onclick=async()=>{const v=(document.getElementById('gmI').value||'').trim();const ge=document.getElementById('gmE');if(!v){ge.textContent='Type a message.';return}if(v.length>120){ge.textContent='Keep it under 120 characters.';return}if(isBad(v)){ge.textContent='That message isn\u2019t allowed.';return}
   const payload={text:v,by:netDisp||netName||'Admin',ver:!!netVerified,vip:!!netVip,adm:isMeAdmin(),t:Math.max(Date.now(),gmSeen+1)};
   try{await netDB.doc('global/announce').set(payload);if(netRoom)netRoom.emit('gmsg',payload).catch(()=>{})}catch(e){ge.textContent='Could not send. Try again.';return}
   ge.style.color='#6f6';ge.textContent='Sent!'}}
-function showFeedback(){netShow(`<h1 style="font-size:30px">FEEDBACK</h1><div class="how">Tell us what you think, up to 500 characters.</div><textarea id="fbT" maxlength="500" rows="6" style="width:min(340px,86vw);background:#111;color:#fff;border:1px solid #444;border-radius:8px;padding:8px;font-family:inherit"></textarea><div class="how" id="fbE" style="color:#f88"></div><button class="m" style="border-color:#6f6" id="fbS">Send</button><button class="m" style="border-color:#888" id="fbB">Back</button>`,'feedback');
+async function renderMyFeedbackList(){
+ const box=document.getElementById('myFbBox');if(!box)return;
+ if(!await netInit()){box.innerHTML='';return}
+ if(!netName)await loadProf();
+ await loadFeedback();
+ const myK=netName?nk(netName):'';
+ const mine=(fbList||[]).filter(f=>(netUid&&f.uid===netUid)||(myK&&f.user&&nk(f.user)===myK));
+ if(!mine.length){box.innerHTML='';return}
+ box.innerHTML=`<div class="how" style="margin-top:10px;color:#5ef;font-weight:700">Your feedback &amp; replies</div><div class="lb" style="max-height:220px;overflow-y:auto">`+mine.slice(0,20).map(f=>`<div class="lr" style="flex-direction:column;align-items:flex-start;gap:4px"><div style="color:#ccd;font-size:13px;word-break:break-word">${esc(f.text||'')}</div>${f.reply?`<div style="padding:5px 8px;border-radius:8px;background:rgba(0,229,255,.1);border-left:3px solid #5ef;width:100%;box-sizing:border-box"><div style="font-size:11px;color:#5ef;font-weight:700">${badge(f.replyVer,f.replyVip,f.replyAdm!==false)}${esc(f.replyBy||'Admin')} replied:</div><div style="color:#fff;font-size:13px;margin-top:2px;word-break:break-word">${esc(f.reply)}</div></div>`:`<div style="font-size:11px;color:#889">Waiting for reply…</div>`}</div>`).join('')+`</div>`;
+}
+function showFeedback(){netShow(`<h1 style="font-size:30px">FEEDBACK</h1><div class="how">Tell us what you think, up to 500 characters.</div><textarea id="fbT" maxlength="500" rows="5" style="width:min(340px,86vw);background:#111;color:#fff;border:1px solid #444;border-radius:8px;padding:8px;font-family:inherit"></textarea><div class="how" id="fbE" style="color:#f88"></div><button class="m" style="border-color:#6f6" id="fbS">Send</button><div id="myFbBox" style="width:min(380px,92vw)"></div><button class="m" style="border-color:#888" id="fbB">Back</button>`,'feedback');
  document.getElementById('fbB').onclick=menu;
+ renderMyFeedbackList();
  document.getElementById('fbS').onclick=async()=>{const v=(document.getElementById('fbT').value||'').trim();const fe=document.getElementById('fbE');if(!v){fe.textContent='Type some feedback first.';return}if(v.length>500){fe.textContent='Keep it under 500 characters.';return}if(isBad(v)){fe.textContent='Please keep feedback friendly \u2013 that message isn\u2019t allowed.';return}
   if(!await netInit()){fe.textContent='Feedback needs the online connection, which isn\u2019t available here.';return}
   if(!netName)await loadProf();
-  try{await netDB.collection('feedback').doc().set({uid:netUid||'anon',name:netDisp||netName||'Player',user:netName||'',verified:!!netVerified,vip:!!netVip,isAdmin:isMeAdmin(),text:v,t:Date.now()})}catch(e){fe.textContent='Could not send. Try again.';return}
-  fe.style.color='#6f6';fe.textContent='Thanks for the feedback!';document.getElementById('fbT').value=''}}
+  const now=Date.now();
+  try{await netDB.collection('feedback').doc().set({uid:netUid||'anon',name:netDisp||netName||'Player',user:netName||'',verified:!!netVerified,vip:!!netVip,isAdmin:isMeAdmin(),text:v,createdAt:now,t:now})}catch(e){fe.textContent='Could not send. Try again.';return}
+  fe.style.color='#6f6';fe.textContent='Thanks for the feedback!';document.getElementById('fbT').value='';renderMyFeedbackList()}}
 function dmConvId(a,b){return [a,b].sort().join('_')}
 function openDM(uid,name,verified,vip,isAdmin){if(!uid)return;dmUid=uid;dmName=name;dmVer=!!verified;dmVip=!!vip;dmAdm=!!isAdmin;dmList=[];ovPage='dm';
  netShow(`<h1 style="font-size:28px">${badge(dmVer,dmVip,dmAdm)}${esc(name)}</h1><div class="lb" id="dmMsgs" style="max-height:300px;overflow-y:auto"></div><input type="text" id="dmI" maxlength="300" placeholder="Message"><div class="how" id="dmE" style="color:#f88"></div><button class="m" style="border-color:#6f6" id="dmS">Send</button><button class="m" style="border-color:#888" id="dmB">Back</button>`,'dm');
