@@ -79,7 +79,8 @@ const LV=[
 {n:'CRAZY',v:4.6,col:'#ff6a2a',song:'Toccata in D minor - Bach',bpm:138,t:50,r:57,pr:[0,7,0,7],mel:'omo-----mkjhgh--cac-----a87545--',sec:[[10,1,'corridor'],[10,1.5,'weave'],[10,1,'lattice'],[10,2,'pinch'],[10,1.5,'stairs'],[10,2,'mix']],pool:['weave','lattice','pinch','diagonal','corridor','stairs','bricks'],ph:['corridor','weave','lattice','pinch','stairs','mix']},
 {n:'EXTREME',v:5.2,col:'#ff2bd6',song:'Turkish March - Mozart',bpm:150,t:45,r:68,pr:[0,7,0,7],mel:'31014---64348---9878fdcdfdcdg---',sec:[[10,1,'diagonal'],[10,1.5,'weave'],[10,1,'lattice'],[10,2,'corridor'],[10,1.5,'pinch'],[10,2,'mix']],pool:['weave','slalom','lattice','corridor','pinch','diagonal','bricks'],ph:['diagonal','weave','lattice','corridor','pinch','mix']},
 {n:'VERITY',v:4.2,col:'#b84dff',hand:1,song:'Verity (own file or synth)',bpm:150,t:45,r:62,pr:[0,-4,3,-2],mel:'7-a-c-a-7-5-3-5-7-a-c-f-e-c-a-7-'},
-{n:'FINAL CHALLENGE',v:4.2,col:'#ff1e38',hand:2,song:'Final Limit · 185 BPM (10× MAX)',bpm:185,t:41,r:64,pr:[0,1,3,1,0,-2,1,5],mel:'0367a7630369c963047af7400147a741'}];
+{n:'FINAL CHALLENGE',v:4.2,col:'#ff1e38',hand:2,song:'Final Limit · 185 BPM (10× MAX)',bpm:185,t:41,r:64,pr:[0,1,3,1,0,-2,1,5],mel:'0367a7630369c963047af7400147a741'},
+{n:'KINETIC',v:4.2,col:'#00e5ff',hand:3,song:'Kinetic Pulse · 156 BPM (100% Moving)',bpm:156,t:43,r:62,pr:[0,-2,3,5,0,-2,5,7],mel:'0-3-7-a-c-a-7-3-2-5-9-c-e-c-9-5-0-3-7-c-f-c-7-3-5-7-a-c-e-c-a-7-'}];
 const LABEL={gates:'GATES',scatter:'SCATTER',corridor:'TUNNEL',lattice:'PILLARS',diagonal:'DIAGONAL',slalom:'SLALOM',bricks:'BRICKS',stairs:'STAIRS',pinch:'PINCH',weave:'WEAVE',mix:'GAUNTLET'};const PC={1:'#4da3ff',1.25:'#b6ff3a',1.5:'#ffb020',2:'#ff2bd6',3:'#27f0ff',4:'#ffffff',5:'#a66bff',6:'#ffe600',7:'#ff8ad8',8:'#8affb0',9:'#ffa86b',10:'#ff3030'};const mAt=(p,y)=>{let m=1;for(const q of p)if(q.y<=y)m=q.m;return m};
 const PAT=['gates','scatter','corridor','lattice','diagonal','slalom','bricks'];
 const E=()=>new Uint8Array(10),rowF=f=>{const a=E();for(let c=0;c<10;c++)a[c]=f(c)?1:0;return a},cl=(a,lo,hi)=>Math.max(lo,Math.min(hi,a));
@@ -360,10 +361,108 @@ function buildFinalChallenge(){const V=4.2,rows=[],mv=[],por=[{y:0,m:5}],ph=[],t
   T+=(len+8)/(V*m);
  }
  const ye=rows.length;add(18);return{rows,mv,v:V,ph,por,ye,T,txt,lv:LV[6]}}
+function buildKinetic(){const V=4.2,rows=[],mv=[],por=[{y:0,m:1.25}],ph=[],txt=[];let T=0,pm=1.25;const add=n=>{for(let i=0;i<n;i++)rows.push(E())};add(14);
+ const SC=[
+  ['SLIDING DOORS',1.25,52,(M,gate,part,cor)=>{
+   // Clean blast doors sliding inward from both sides into rhythmic 2-cell gaps
+   const seq=[[8,4,2],[16,6,2],[24,2,2],[32,5,2],[40,1,2],[48,4,2]];
+   for(const [r,gap,gw] of seq)gate(r,gap,gw,2,2,1);
+  },'KINETIC · 100% MOVING OBJECTS'],
+  ['SCISSOR GATES',1.5,58,(M,gate,part,cor)=>{
+   // Alternating full-width shutters + parting center curtains
+   for(const [r,side] of [[6,0],[14,1],[22,0],[30,1]]){
+    for(let c=0;c<7;c++)M(r,side?c+3:c,side?c:c+3,c==0||c==6?1:2);
+   }
+   // Parting curtains: start closed in the center, glide apart to open clean side/center lanes
+   part(38,4,2,1);part(46,2,2,1);part(54,6,2,1);
+  },'SCISSOR GATES · 1.5×'],
+  ['SHIFTING TUNNEL',2,78,(M,gate,part,cor)=>{
+   // Smooth 3-cell corridor built purely from moving walls gliding in from the edges
+   cor([[0,4],[12,4],[24,7],[36,1],[48,6],[60,2],[72,4],[78,4]],3,2,2);
+   // Clean red cross-gliders inside the straightaways
+   M(24,0,6,1);M(36,9,3,1);M(48,0,5,1);M(60,9,4,1);
+  },'SHIFTING TUNNEL · 2×'],
+  ['CRISS-CROSS',2,68,(M,gate,part,cor)=>{
+   // Synchronized symmetrical pairs crossing in mid-air into clean diamond & X formations
+   for(let k=0;k<5;k++){
+    const r=8+k*12;
+    if(k%2==0){
+     // Outer pairs cross inward -> leave crisp center & outer wings
+     M(r,0,3,1);M(r,9,6,1);M(r+2,1,2,2);M(r+2,8,7,2);
+     M(r+5,4,1,1);M(r+5,5,8,1);
+    }else{
+     // Center splits outward -> clean 2-cell center needle flanked by moving red tips
+     M(r,4,0,2);M(r,5,9,2);M(r,3,1,2);M(r,6,8,2);
+     M(r+3,0,3,1);M(r+3,9,6,1);M(r+6,2,4,1);M(r+6,7,5,1);
+    }
+   }
+  },'CRISS-CROSS · 2×'],
+  ['VERTICAL SHIFT',2.5,76,(M,gate,part,cor)=>{
+   // Bars & pillars sliding vertically (tr != r) + diagonally to open crisp alleys
+   const drops=[[10,4,2],[22,7,2],[34,1,2],[46,5,2],[58,2,2],[70,4,2]];
+   for(const [r,gap,gw] of drops){
+    for(let c=0;c<10;c++)if(c<gap||c>=gap+gw)M(r,c,c,c==gap-1||c==gap+gw?1:2,r-2);
+   }
+   // Staggered diagonal gliders between drops
+   M(16,1,4,1,14);M(28,8,5,1,26);M(40,2,6,1,38);M(52,8,3,1,50);M(64,1,5,1,62);
+  },'VERTICAL SHIFT · 2.5×'],
+  ['WAVE PISTONS',3,92,(M,gate,part,cor)=>{
+   // High-speed 3x diagonal wave corridor formed by slamming blue/red pistons
+   cor([[0,4],[10,4],[22,7],[36,1],[50,7],[64,1],[76,6],[86,4],[92,4]],3,2,3);
+   // Punctuated moving pinch gates on the beats
+   gate(22,6,2,1,2,1);gate(50,6,2,1,2,1);gate(76,5,2,1,2,1);
+  },'WAVE PISTONS · 3×'],
+  ['MIRROR JAWS',4,104,(M,gate,part,cor)=>{
+   // Fast 4x precision: synchronized moving jaws snapping into clean 2-cell needles
+   const jaws=[[10,4],[22,7],[34,2],[46,6],[58,1],[70,6],[82,3],[94,4]];
+   for(const [r,gap] of jaws)gate(r,gap,2,2,2,1);
+   // Clean parting curtains between the last jaws
+   part(64,3,2,1);part(88,4,2,1);
+  },'MIRROR JAWS · 4×'],
+  ['KINETIC FINALE',4,96,(M,gate,part,cor)=>{
+   // Climax combining shifting wave -> criss-cross -> final 4x snapping jaws to FINISH
+   cor([[0,4],[12,4],[24,7],[36,1],[48,5],[58,4]],3,2,2);
+   // Rapid snapping jaws into final center needle
+   gate(66,2,2,2,1,1);
+   gate(76,6,2,2,1,1);
+   gate(86,4,2,2,1,1);
+  },'KINETIC FINALE · CLEAN FINISH']
+ ];
+ for(const [nm,m,len,f,msg] of SC){
+  const r0=rows.length;add(len+8);
+  const M=(r,c,tc,v=1,tr)=>{if(tc>=0&&tc<10)mv.push({r:r0+r,c,tr:r0+(tr==null?r:tr),tc,q:v})};
+  // Clean sliding blast door: left & right halves glide smoothly in from outer sides to frame [gap, gap+gw-1]
+  const gate=(r,gap,gw,shift=2,bodyV=2,tipV=1)=>{
+   for(let c=0;c<gap;c++)M(r,c-shift,c,c==gap-1?tipV:bodyV);
+   for(let c=gap+gw;c<10;c++)M(r,c+shift,c,c==gap+gw?tipV:bodyV);
+  };
+  // Clean parting curtain: starts pinched toward center, parts outward to open [gap, gap+gw-1]
+  const part=(r,gap,gw,tipV=1)=>{
+   for(let c=0;c<gap;c++)M(r,c+2,c,c==gap-1?tipV:2);
+   for(let c=gap+gw;c<10;c++)M(r,c-2,c,c==gap+gw?tipV:2);
+  };
+  // Clean moving corridor along keyframes K = [[r, leftCol], ...] with width `cw`
+  const cor=(K,cw,shift=2,step=2)=>{
+   for(let r=K[0][0];r<K[K.length-1][0];r+=step){
+    let i=0;while(i+1<K.length-1&&K[i+1][0]<=r)i++;
+    const a=K[i],b=K[i+1],c=cl(Math.round(a[1]+(b[1]-a[1])*(r-a[0])/Math.max(1,b[0]-a[0])),0,10-cw);
+    if(c>0)M(r,c-1-shift,c-1,2);
+    if(c>1)M(r,c-2-shift,c-2,2);
+    if(c+cw<10)M(r,c+cw+shift,c+cw,2);
+    if(c+cw+1<10)M(r,c+cw+1+shift,c+cw+1,2);
+   }
+  };
+  ph.push({row:r0,label:nm,m,t:T});
+  if(m!=pm){por.push({y:r0+.5,m});pm=m}
+  if(msg)txt.push({row:r0+2,s:msg});
+  f(M,gate,part,cor);
+  T+=(len+8)/(V*m);
+ }
+ const ye=rows.length;add(18);return{rows,mv,v:V,ph,por,ye,T,txt,lv:LV[7]}}
 function renderMenu(){menu.innerHTML='<h1>GRID RUNNER</h1><p>Hold ← → or A D (touch: hold left / right side). Red kills. Every level lasts 1 minute. Colored portals change your forward and sideways speed (up to 10×). SPACE pauses.</p>'+
  LV.map((l,i)=>`<button style="--c:${l.col}" data-i="${i}"><span>${i+1} · ${l.n} <small style="opacity:.6">${l.song}</small></span><span>${best[i]!=null?(best[i]>=100?'CLEARED':'best '+best[i]+'%'):'—'}</span></button>`).join('')+myL2()+'<button data-a="new" style="--c:#4da3ff"><span>＋ NEW LEVEL</span><span>build</span></button>'+'<button data-a="vsong" style="--c:#b84dff"><span>♪ VERITY SONG FILE</span><span>load</span></button>';
  menu.classList.remove('hide');over.classList.add('hide')}
-function start(i){pvStop();musicStop();Li=i;tb.classList.add('hide');tn=0;cS='';cT=9;G=i>50?buildCustom():(GC[i]||(GC[i]=(LV[i].hand==2?buildFinalChallenge():LV[i].hand?buildVerity():build2(i))));if(i>50){const sg=csg();if(CPL.sg==sg&&CPL.plan)G.plan=CPL.plan}bs.n=-1;cheated=0;if(!G.plan)botOn=false;t=0;px=5;py=.5;rt=3;dT=0;shown=0;cp=0;pt=0;st='ready';menu.classList.add('hide');over.classList.add('hide')}
+function start(i){pvStop();musicStop();Li=i;tb.classList.add('hide');tn=0;cS='';cT=9;G=i>50?buildCustom():(GC[i]||(GC[i]=(LV[i].hand==3?buildKinetic():LV[i].hand==2?buildFinalChallenge():LV[i].hand?buildVerity():build2(i))));if(i>50){const sg=csg();if(CPL.sg==sg&&CPL.plan)G.plan=CPL.plan}bs.n=-1;cheated=0;if(!G.plan)botOn=false;t=0;px=5;py=.5;rt=3;dT=0;shown=0;cp=0;pt=0;st='ready';menu.classList.add('hide');over.classList.add('hide')}
 function toMenu(){pvStop();musicStop();nc=false;botOn=false;if(st=='edit')saveCL();st='menu';tb.classList.add('hide');renderMenu()}
 function die(){musicStop();st='dead';dT=0;shown=0;pct=Math.min(99,Math.floor((py-.5)/(G.ye-.5)*100));if(!cheated){best[Li]=Math.max(best[Li]||0,pct);save()}}
 function win(){musicStop();st='win';t=60;if(!cheated){best[Li]=100;save()}showOver(`<h2 style="color:${G.lv.col}">LEVEL COMPLETE</h2><p>${G.lv.n} cleared${cheated?' (cheated run, not saved)':''}</p>`+(Li<LV.length-1?'<button data-a="next" style="--c:#2ee66b">NEXT LEVEL</button>':'')+'<button data-a="retry">REPLAY</button><button data-a="menu">MENU</button>')}
