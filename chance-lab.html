@@ -35,31 +35,38 @@ body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font-family
 .screen-rgb-edge.left{top:0;left:0;bottom:0;width:5px;background:var(--rgb-linear-v);background-size:100% 300%;animation:rgbFlowDown 1.6s linear infinite;box-shadow:0 0 18px rgba(0,255,136,.8),0 0 30px rgba(255,123,0,.45)}
 .screen-rgb-glow{position:fixed;inset:0;z-index:9998;pointer-events:none;box-shadow:inset 0 0 26px rgba(0,229,255,.24),inset 0 0 54px rgba(217,70,239,.16);animation:hueShift 4.5s linear infinite}
 #fw-fx{position:fixed;inset:0;width:100%;height:100%;z-index:9997;pointer-events:none}
-@keyframes crazyPulse4{0%,100%{transform:scale(1)}50%{transform:scale(1.028)}}
-@keyframes crazyPulse5{0%,100%{transform:scale(1) rotate(0deg)}25%{transform:scale(1.045) rotate(.45deg)}75%{transform:scale(1.045) rotate(-.45deg)}}
-@keyframes crazyPulse6{0%,100%{transform:scale(1) rotate(0deg)}25%{transform:scale(1.065) rotate(.85deg)}50%{transform:scale(.985) rotate(0deg)}75%{transform:scale(1.065) rotate(-.85deg)}}
-@keyframes glowPulseFast{0%,100%{box-shadow:inset 0 0 38px rgba(255,194,51,.55),inset 0 0 90px rgba(255,0,128,.35)}50%{box-shadow:inset 0 0 85px rgba(0,229,255,.85),inset 0 0 150px rgba(255,230,0,.6)}}
-body.hype-4 .screen-rgb-edge{animation-duration:.55s!important;height:8px;width:8px}
+@keyframes crazyPulse4{0%,100%{transform:scale(1)}50%{transform:scale(1.032)}}
+@keyframes crazyPulse5{0%,100%{transform:scale(1) rotate(0deg)}25%{transform:scale(1.05) rotate(.6deg)}75%{transform:scale(1.05) rotate(-.6deg)}}
+@keyframes crazyPulse6{0%,100%{transform:scale(1) rotate(0deg)}25%{transform:scale(1.07) rotate(1deg)}50%{transform:scale(.975) rotate(0deg)}75%{transform:scale(1.07) rotate(-1deg)}}
+@keyframes bgStagePulse4{0%,100%{filter:hue-rotate(0deg) brightness(1.15) saturate(1.4)}50%{filter:hue-rotate(180deg) brightness(1.75) saturate(2.1)}}
+@keyframes bgStagePulse5{0%,100%{filter:hue-rotate(0deg) brightness(1.3) saturate(1.7)}50%{filter:hue-rotate(240deg) brightness(2.15) saturate(2.6)}}
+@keyframes bgStagePulse6{0%{filter:hue-rotate(0deg) brightness(1.4) saturate(2)}33%{filter:hue-rotate(120deg) brightness(2.4) saturate(3)}66%{filter:hue-rotate(240deg) brightness(1.6) saturate(2.4)}100%{filter:hue-rotate(360deg) brightness(2.5) saturate(3)}}
+@keyframes orbWild{0%,100%{opacity:.35;transform:scale(.75)}50%{opacity:1;transform:scale(1.45)}}
+@keyframes glowPulseFast{0%,100%{box-shadow:inset 0 0 48px rgba(255,194,51,.65),inset 0 0 110px rgba(255,0,128,.45)}50%{box-shadow:inset 0 0 110px rgba(0,229,255,.95),inset 0 0 190px rgba(255,230,0,.75)}}
+body.hype-4 .bg-stage{animation:bgStagePulse4 .65s ease-in-out infinite}
+body.hype-4 .screen-rgb-edge{animation-duration:.45s!important;height:8px;width:8px}
 body.hype-4 .screen-rgb-edge.top,body.hype-4 .screen-rgb-edge.bottom{width:auto}
 body.hype-4 .screen-rgb-edge.left,body.hype-4 .screen-rgb-edge.right{height:auto}
-body.hype-4 .bg-orb{animation-duration:1.3s!important;opacity:.85!important}
-body.hype-4 .bg-grid{animation-duration:.65s!important}
-body.hype-4 .screen-rgb-glow{animation:hueShift 1.1s linear infinite,glowPulseFast .55s ease-in-out infinite}
-body.hype-4 main{animation:crazyPulse4 .48s ease-in-out infinite}
-body.hype-5 .screen-rgb-edge{animation-duration:.3s!important;height:10px;width:10px}
+body.hype-4 .bg-orb{animation:orbWild .6s ease-in-out infinite!important}
+body.hype-4 .bg-grid{animation-duration:.4s!important}
+body.hype-4 .screen-rgb-glow{animation:hueShift .8s linear infinite,glowPulseFast .45s ease-in-out infinite}
+body.hype-4 main{animation:crazyPulse4 .42s ease-in-out infinite}
+body.hype-5 .bg-stage{animation:bgStagePulse5 .38s ease-in-out infinite}
+body.hype-5 .screen-rgb-edge{animation-duration:.25s!important;height:10px;width:10px}
 body.hype-5 .screen-rgb-edge.top,body.hype-5 .screen-rgb-edge.bottom{width:auto}
 body.hype-5 .screen-rgb-edge.left,body.hype-5 .screen-rgb-edge.right{height:auto}
-body.hype-5 .bg-orb{animation-duration:.65s!important;opacity:.95!important}
-body.hype-5 .bg-grid{animation-duration:.32s!important}
-body.hype-5 .screen-rgb-glow{animation:hueShift .55s linear infinite,glowPulseFast .3s ease-in-out infinite}
-body.hype-5 main{animation:crazyPulse5 .32s ease-in-out infinite}
-body.hype-6 .screen-rgb-edge{animation-duration:.16s!important;height:12px;width:12px}
+body.hype-5 .bg-orb{animation:orbWild .34s ease-in-out infinite!important}
+body.hype-5 .bg-grid{animation-duration:.22s!important}
+body.hype-5 .screen-rgb-glow{animation:hueShift .4s linear infinite,glowPulseFast .24s ease-in-out infinite}
+body.hype-5 main{animation:crazyPulse5 .28s ease-in-out infinite}
+body.hype-6 .bg-stage{animation:bgStagePulse6 .24s linear infinite}
+body.hype-6 .screen-rgb-edge{animation-duration:.14s!important;height:12px;width:12px}
 body.hype-6 .screen-rgb-edge.top,body.hype-6 .screen-rgb-edge.bottom{width:auto}
 body.hype-6 .screen-rgb-edge.left,body.hype-6 .screen-rgb-edge.right{height:auto}
-body.hype-6 .bg-orb{animation-duration:.36s!important;opacity:1!important}
-body.hype-6 .bg-grid{animation-duration:.18s!important}
-body.hype-6 .screen-rgb-glow{animation:hueShift .28s linear infinite,glowPulseFast .18s ease-in-out infinite}
-body.hype-6 main{animation:crazyPulse6 .22s ease-in-out infinite}
+body.hype-6 .bg-orb{animation:orbWild .2s ease-in-out infinite!important}
+body.hype-6 .bg-grid{animation-duration:.14s!important}
+body.hype-6 .screen-rgb-glow{animation:hueShift .2s linear infinite,glowPulseFast .16s ease-in-out infinite}
+body.hype-6 main{animation:crazyPulse6 .19s ease-in-out infinite}
 main{position:relative;z-index:2;max-width:460px;margin:auto;padding:24px 18px;text-align:center}
 section{display:none}section.on{display:block}
 h1{font-size:2.7rem;margin:24px 0;font-weight:900;background:var(--rgb-linear);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:rgbFlowLeft 2.2s linear infinite;filter:drop-shadow(0 0 14px rgba(0,229,255,.45))}h2{margin:8px 0 16px}
@@ -1842,16 +1849,17 @@ addEventListener('beforeunload',clSaveAllNow);
   rings.push({x,y,r:10,mr:170+Math.random()*90,life:1,hue,w:3.5});
  }
  function kickShapes(tier){
-  const mag=tier===6?.55:tier===5?.32:.16;
+  const mag=tier===6?2.2:tier===5?1.35:.72;
   for(const o of objs){
-   const ang=Math.random()*6.283,s=mag*(.5+Math.random());
+   const ang=Math.random()*6.283,s=mag*(.55+Math.random());
    o.cvx=Math.cos(ang)*s;o.cvy=Math.sin(ang)*s;
+   o.hue=(o.hue+60+Math.random()*180)%360;
   }
  }
  window.clTriggerHype=function(tier){
   if(tier<4)return;
   const now=performance.now();
-  const dur=tier===6?9500:tier===5?6500:4500;
+  const dur=tier===6?10500:tier===5?7500:5500;
   if(tier>=hypeTier||now>=hypeEnd){
    hypeTier=tier;
    document.body.classList.remove('hype-4','hype-5','hype-6');
@@ -1859,9 +1867,9 @@ addEventListener('beforeunload',clSaveAllNow);
   }
   hypeEnd=Math.max(hypeEnd,now+dur);
   kickShapes(hypeTier);
-  rings.push({x:BW/2,y:BH/2,r:20,mr:Math.hypot(BW,BH)*.65,life:1,hue:tier===6?180:tier===5?350:44,w:tier===6?6:4});
+  rings.push({x:BW/2,y:BH/2,r:20,mr:Math.hypot(BW,BH)*.75,life:1,hue:tier===6?180:tier===5?350:44,w:tier===6?8:5.5});
   if(tier===6){
-   for(let k=0;k<5;k++)spawnFirework(BW*(.15+Math.random()*.7),BH+10,BH*(.14+Math.random()*.36),Math.random()*360);
+   for(let k=0;k<7;k++)spawnFirework(BW*(.1+Math.random()*.8),BH+10,BH*(.12+Math.random()*.4),Math.random()*360);
   }
   if(hypeTimer)clearTimeout(hypeTimer);
   hypeTimer=setTimeout(()=>{
@@ -1878,16 +1886,16 @@ addEventListener('beforeunload',clSaveAllNow);
   const active=hypeTier>=4&&now<hypeEnd;
   const fade=active?Math.min(1,(hypeEnd-now)/1200):0;
   const tier=active?hypeTier:0;
-  if(tier&&now-lastKick>(tier===6?130:tier===5?220:360)){lastKick=now;kickShapes(tier)}
-  if(tier>=5&&now-lastRing>(tier===6?260:520)){lastRing=now;rings.push({x:BW*(.2+Math.random()*.6),y:BH*(.2+Math.random()*.6),r:12,mr:tier===6?420:280,life:1,hue:(tm*180+Math.random()*120)%360,w:tier===6?4.5:3})}
-  if(tier===6&&now-lastFw>260){lastFw=now;spawnFirework(BW*(.1+Math.random()*.8),BH+10,BH*(.12+Math.random()*.42),Math.random()*360)}
+  if(tier&&now-lastKick>(tier===6?110:tier===5?170:260)){lastKick=now;kickShapes(tier)}
+  if(tier>=4&&now-lastRing>(tier===6?200:tier===5?360:650)){lastRing=now;rings.push({x:BW*(.15+Math.random()*.7),y:BH*(.15+Math.random()*.7),r:14,mr:tier===6?480:tier===5?340:240,life:1,hue:(tm*220+Math.random()*140)%360,w:tier===6?5.5:tier===5?4:3})}
+  if(tier===6&&now-lastFw>210){lastFw=now;spawnFirework(BW*(.08+Math.random()*.84),BH+10,BH*(.1+Math.random()*.45),Math.random()*360)}
 
-  const pMul=1+fade*(tier===6?10:tier===5?6:3.2);
-  const rotMul=1+fade*(tier===6?13:tier===5?7.5:4);
-  const pulseAmp=.08+fade*(tier===6?.75:tier===5?.48:.28);
-  const pulseFreq=tier===6?18:tier===5?12:7.5;
+  const pMul=1+fade*(tier===6?14:tier===5?8.5:4.5);
+  const rotMul=1+fade*(tier===6?18:tier===5?11:6);
+  const pulseAmp=.08+fade*(tier===6?.95:tier===5?.65:.42);
+  const pulseFreq=tier===6?22:tier===5?15:10;
   const pulse=1+pulseAmp*Math.sin(tm*(tier?pulseFreq:1.8));
-  const hueSpd=tier===6?260:tier===5?160:tier===4?95:28;
+  const hueSpd=tier===6?380:tier===5?240:tier===4?140:28;
 
   g.clearRect(0,0,BW,BH);
   for(let i=0;i<pts.length;i++){
@@ -1896,16 +1904,16 @@ addEventListener('beforeunload',clSaveAllNow);
    if(a.x<-20)a.x=BW+20;else if(a.x>BW+20)a.x=-20;
    if(a.y<-20)a.y=BH+20;else if(a.y>BH+20)a.y=-20;
    const hue=(a.h+tm*hueSpd)%360;
-   const maxD2=tier===6?26000:tier===5?22000:17500;
+   const maxD2=tier===6?32000:tier===5?26000:tier===4?22000:17500;
    for(let j=i+1;j<pts.length;j++){
     const b=pts[j],dx=a.x-b.x,dy=a.y-b.y,d2=dx*dx+dy*dy;
     if(d2<maxD2){
-     g.strokeStyle=`hsla(${hue},100%,64%,${(1-Math.sqrt(d2)/Math.sqrt(maxD2))*(.22+fade*.35)})`;
-     g.lineWidth=1+fade*(tier===6?1.4:.7);g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();
+     g.strokeStyle=`hsla(${hue},100%,66%,${(1-Math.sqrt(d2)/Math.sqrt(maxD2))*(.22+fade*.55)})`;
+     g.lineWidth=1+fade*(tier===6?2:tier===5?1.3:.9);g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();
     }
    }
-   g.fillStyle=`hsla(${hue},100%,72%,${.25+.35*(.5+.5*Math.sin(tm*(tier?8:1.8)+a.p))+fade*.3})`;
-   g.beginPath();g.arc(a.x,a.y,a.r*(1+fade*.6),0,6.283);g.fill();
+   g.fillStyle=`hsla(${hue},100%,75%,${Math.min(1,.25+.35*(.5+.5*Math.sin(tm*(tier?12:1.8)+a.p))+fade*.45)})`;
+   g.beginPath();g.arc(a.x,a.y,a.r*(1+fade*.9),0,6.283);g.fill();
   }
   for(const o of objs){
    o.rx+=o.vrx*dt*rotMul;o.ry+=o.vry*dt*rotMul;o.rz+=o.vrz*dt*rotMul;
@@ -1914,11 +1922,11 @@ addEventListener('beforeunload',clSaveAllNow);
    if(o.y>1.12)o.y=-.12;else if(o.y<-.12)o.y=1.12;
    if(o.x>1.12)o.x=-.12;else if(o.x<-.12)o.x=1.12;
    const cx=o.x*BW,cy=o.y*BH,cx1=Math.cos(o.rx),sx1=Math.sin(o.rx),cy1=Math.cos(o.ry),sy1=Math.sin(o.ry),cz1=Math.cos(o.rz),sz1=Math.sin(o.rz);
-   const sc=o.sz*(.88+.16*Math.sin(tm*(tier?pulseFreq:1.8)+o.ph))*pulse/o.z;
+   const sc=o.sz*(.88+.2*Math.sin(tm*(tier?pulseFreq:1.8)+o.ph))*pulse/o.z;
    const proj=o.sh.v.map(([vx,vy,vz])=>{let y1=vy*cx1-vz*sx1,z1=vy*sx1+vz*cx1,x2=vx*cy1+z1*sy1,z2=-vx*sy1+z1*cy1,x3=x2*cz1-y1*sz1,y3=x2*sz1+y1*cz1,p=3.4/(3.4-z2*.55);return[cx+x3*sc*p,cy+y3*sc*p]});
    const hue=(o.hue+tm*hueSpd)%360;
-   const alpha=Math.min(1,(.22+.2*(.5+.5*Math.sin(tm*(tier?10:1.8)+o.ph))+fade*(tier===6?.55:.32))/Math.max(.85,o.z));
-   g.save();g.strokeStyle=`hsla(${hue},100%,68%,${alpha})`;g.shadowColor=`hsl(${hue},100%,60%)`;g.shadowBlur=14+fade*20;g.lineWidth=1.6+fade*(tier===6?1.8:1);g.beginPath();
+   const alpha=Math.min(1,(.22+.2*(.5+.5*Math.sin(tm*(tier?12:1.8)+o.ph))+fade*(tier===6?.85:tier===5?.7:.55))/Math.max(.85,o.z));
+   g.save();g.strokeStyle=`hsla(${hue},100%,70%,${alpha})`;g.shadowColor=`hsl(${hue},100%,62%)`;g.shadowBlur=14+fade*28;g.lineWidth=1.6+fade*(tier===6?3.5:tier===5?2.5:1.8);g.beginPath();
    for(const[a,b]of o.sh.e){g.moveTo(proj[a][0],proj[a][1]);g.lineTo(proj[b][0],proj[b][1])}g.stroke();g.restore();
   }
 
