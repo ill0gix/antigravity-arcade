@@ -321,29 +321,29 @@ G=fresh();$('#title').oninput=e=>{G.title=e.target.value;save()};show('home');
  const PYR={v:[[0,-1.25,0],[-1,.85,-1],[1,.85,-1],[1,.85,1],[-1,.85,1]],e:[[0,1],[0,2],[0,3],[0,4],[1,2],[2,3],[3,4],[4,1]]};
  const RING={v:Array.from({length:12},(_,i)=>[Math.cos(i*Math.PI/6)*1.25,Math.sin(i*Math.PI/6)*1.25,0]),e:Array.from({length:12},(_,i)=>[i,(i+1)%12])};
  const SHAPES=[CUBE,OCTA,PYR,RING];
- const objs=Array.from({length:16},(_,i)=>({
-  sh:SHAPES[i%SHAPES.length],x:Math.random(),y:Math.random(),z:0.55+Math.random()*1.2,sz:26+Math.random()*42,
+ const objs=Array.from({length:14},(_,i)=>({
+  sh:SHAPES[i%SHAPES.length],x:Math.random(),y:Math.random(),z:0.65+Math.random()*1.1,sz:24+Math.random()*36,
   rx:Math.random()*6.28,ry:Math.random()*6.28,rz:Math.random()*6.28,
-  vrx:(Math.random()-.5)*.9,vry:(Math.random()-.5)*1.1,vrz:(Math.random()-.5)*.6,
-  vx:(Math.random()-.5)*.012,vy:(Math.random()-.5)*.012,hue:(i*31)%360,ph:Math.random()*6.28
+  vrx:(Math.random()-.5)*.45,vry:(Math.random()-.5)*.5,vrz:(Math.random()-.5)*.3,
+  vx:(Math.random()-.5)*.004,vy:(Math.random()-.5)*.004,hue:(i*31)%360,ph:Math.random()*6.28
  }));
- const pts=Array.from({length:38},()=>({x:Math.random()*1600,y:Math.random()*1000,vx:(Math.random()-.5)*.45,vy:(Math.random()-.5)*.45,r:1.4+Math.random()*2.2,h:Math.random()*360,p:Math.random()*6.28}));
+ const pts=Array.from({length:42},()=>({x:Math.random()*1600,y:Math.random()*1000,vx:(Math.random()-.5)*.42,vy:(Math.random()-.5)*.42,r:1.5+Math.random()*2.2,h:Math.random()*360,p:Math.random()*6.28}));
  let prev=performance.now();
  function draw3d(now){
-  const dt=Math.min(.05,(now-prev)/1000);prev=now;const tm=now*.001;const pulse=1+.1*Math.sin(tm*2.2);
+  const dt=Math.min(.05,(now-prev)/1000);prev=now;const tm=now*.001;const pulse=1+.08*Math.sin(tm*1.8);
   g.clearRect(0,0,BW,BH);
   for(let i=0;i<pts.length;i++){
-   const a=pts[i];a.x=(a.x+a.vx+BW+40)%(BW+40)-20;a.y=(a.y+a.vy+BH+40)%(BH+40)-20;const hue=(a.h+tm*34)%360;
-   for(let j=i+1;j<pts.length;j++){const b=pts[j],dx=a.x-b.x,dy=a.y-b.y,d2=dx*dx+dy*dy;if(d2<15000){g.strokeStyle=`hsla(${hue},100%,64%,${(1-Math.sqrt(d2)/122)*.2})`;g.lineWidth=1;g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke()}}
-   g.fillStyle=`hsla(${hue},100%,70%,${.25+.35*(.5+.5*Math.sin(tm*2.2+a.p))})`;g.beginPath();g.arc(a.x,a.y,a.r,0,6.283);g.fill();
+   const a=pts[i];a.x+=a.vx;a.y+=a.vy;if(a.x<-20)a.x=BW+20;else if(a.x>BW+20)a.x=-20;if(a.y<-20)a.y=BH+20;else if(a.y>BH+20)a.y=-20;const hue=(a.h+tm*28)%360;
+   for(let j=i+1;j<pts.length;j++){const b=pts[j],dx=a.x-b.x,dy=a.y-b.y,d2=dx*dx+dy*dy;if(d2<17500){g.strokeStyle=`hsla(${hue},100%,62%,${(1-Math.sqrt(d2)/132)*.22})`;g.lineWidth=1;g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke()}}
+   g.fillStyle=`hsla(${hue},100%,68%,${.25+.35*(.5+.5*Math.sin(tm*1.8+a.p))})`;g.beginPath();g.arc(a.x,a.y,a.r,0,6.283);g.fill();
   }
   for(const o of objs){
    o.rx+=o.vrx*dt;o.ry+=o.vry*dt;o.rz+=o.vrz*dt;o.x+=o.vx*dt;o.y+=o.vy*dt;
-   if(o.y>1.15)o.y=-.15;else if(o.y<-.15)o.y=1.15;if(o.x>1.15)o.x=-.15;else if(o.x<-.15)o.x=1.15;
+   if(o.y>1.12)o.y=-.12;else if(o.y<-.12)o.y=1.12;if(o.x>1.12)o.x=-.12;else if(o.x<-.12)o.x=1.12;
    const cx=o.x*BW,cy=o.y*BH,cx1=Math.cos(o.rx),sx1=Math.sin(o.rx),cy1=Math.cos(o.ry),sy1=Math.sin(o.ry),cz1=Math.cos(o.rz),sz1=Math.sin(o.rz);
-   const sc=o.sz*(.85+.18*Math.sin(tm*2.4+o.ph))*pulse/o.z;
+   const sc=o.sz*(.88+.14*Math.sin(tm*1.8+o.ph))*pulse/o.z;
    const proj=o.sh.v.map(([vx,vy,vz])=>{let y1=vy*cx1-vz*sx1,z1=vy*sx1+vz*cx1,x2=vx*cy1+z1*sy1,z2=-vx*sy1+z1*cy1,x3=x2*cz1-y1*sz1,y3=x2*sz1+y1*cz1,p=3.4/(3.4-z2*.55);return[cx+x3*sc*p,cy+y3*sc*p]});
-   const hue=(o.hue+tm*36)%360,alpha=(.24+.22*(.5+.5*Math.sin(tm*2+o.ph)))/Math.max(.85,o.z);
+   const hue=(o.hue+tm*28)%360,alpha=(.22+.2*(.5+.5*Math.sin(tm*1.8+o.ph)))/Math.max(.85,o.z);
    g.save();g.strokeStyle=`hsla(${hue},100%,66%,${alpha})`;g.shadowColor=`hsl(${hue},100%,60%)`;g.shadowBlur=14;g.lineWidth=1.6;g.beginPath();
    for(const[a,b]of o.sh.e){g.moveTo(proj[a][0],proj[a][1]);g.lineTo(proj[b][0],proj[b][1])}g.stroke();g.restore();
   }
