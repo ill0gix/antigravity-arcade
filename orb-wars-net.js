@@ -180,13 +180,28 @@
     return kv[key] !== undefined ? kv[key] : '';
   }
 
+  function preserveProfileRoles(path, cur, next) {
+    if (!path || !path.startsWith('profiles/') || !cur || !next) return next;
+    const curRT = cur.roleT || 0, nextRT = next.roleT || 0;
+    if (curRT > nextRT) {
+      next.verified = !!cur.verified;
+      next.vip = !!cur.vip;
+      next.isAdmin = !!cur.isAdmin;
+      next.roleT = curRT;
+    }
+    return next;
+  }
+
   function applyHydrated(remoteDb, remoteKv) {
     let changed = false;
     if (remoteDb && typeof remoteDb === 'object') {
       for (const [k, v] of Object.entries(remoteDb)) {
         const cur = store[k];
         if (!cur || (v && (v.t || 0) >= (cur.t || 0))) {
-          store[k] = clone(v);
+          store[k] = preserveProfileRoles(k, cur, clone(v));
+          changed = true;
+        } else if (k.startsWith('profiles/') && cur && v && (v.roleT || 0) > (cur.roleT || 0)) {
+          store[k] = Object.assign({}, cur, { verified: !!v.verified, vip: !!v.vip, isAdmin: !!v.isAdmin, roleT: v.roleT, t: Math.max(cur.t || 0, v.t || 0) });
           changed = true;
         }
       }
@@ -229,8 +244,9 @@
   }
 
   function applyOpLocal(op, path, data, fromRemote) {
-    if (op === 'set') store[path] = clone(data);
-    else if (op === 'update') store[path] = Object.assign({}, store[path] || {}, clone(data));
+    const prev = store[path];
+    if (op === 'set') store[path] = preserveProfileRoles(path, prev, clone(data));
+    else if (op === 'update') store[path] = preserveProfileRoles(path, prev, Object.assign({}, prev || {}, clone(data)));
     else if (op === 'delete') delete store[path];
 
     const diskOp = isPrivatePath(path) ? null : { op, path, data: store[path] };
@@ -253,7 +269,7 @@
       const m = ev.data;
       if (!m || m.tabId === tabId) return;
       if (m.op === 'delete') delete store[m.path];
-      else if (m.op === 'set' || m.op === 'update') store[m.path] = clone(m.data);
+      else if (m.op === 'set' || m.op === 'update') store[m.path] = preserveProfileRoles(m.path, store[m.path], clone(m.data));
       notifyAll();
     };
   }
@@ -282,14 +298,10 @@
       if (isPrivatePath(k)) continue;
       const cur = store[k];
       if (!cur || (v && (v.t || 0) >= (cur.t || 0))) {
-        const next = clone(v);
-        if (k.startsWith('profiles/') && cur && next && (cur.roleT || 0) > (next.roleT || 0)) {
-          next.verified = cur.verified; next.vip = cur.vip; next.isAdmin = cur.isAdmin; next.roleT = cur.roleT;
-        }
-        store[k] = next;
+        store[k] = preserveProfileRoles(k, cur, clone(v));
         changed = true;
       } else if (k.startsWith('profiles/') && cur && v && (v.roleT || 0) > (cur.roleT || 0)) {
-        store[k] = Object.assign({}, cur, { verified: v.verified, vip: v.vip, isAdmin: v.isAdmin, roleT: v.roleT, t: Math.max(cur.t || 0, v.t || 0) });
+        store[k] = Object.assign({}, cur, { verified: !!v.verified, vip: !!v.vip, isAdmin: !!v.isAdmin, roleT: v.roleT, t: Math.max(cur.t || 0, v.t || 0) });
         changed = true;
       }
     }
@@ -359,8 +371,13 @@
             mergeSnapshot(msg.snap);
             for (const c of hubClients) { if (c !== conn && c.open) try { c.send({ kind: 'sync', snap: msg.snap }); } catch (_) {} }
           } else if (msg.kind === 'dbop' && msg.pkt) {
-            applyOpLocal(msg.pkt.op, msg.pkt.path, msg.pkt.data, true);
-            for (const c of hubClients) { if (c !== conn && c.open) try { c.send(msg); } catch (_) {} }
+            const p = msg.pkt;
+            applyOpLocal(p.op, p.path, p.data, true);
+            const merged = (p.op === 'delete') ? msg : { kind: 'dbop', pkt: { op: p.op, path: p.path, data: store[p.path] } };
+            for (const c of hubClients) { if (c !== conn && c.open) try { c.send(merged); } catch (_) {} }
+            if (p.path && p.path.startsWith('profiles/') && store[p.path] && p.data && (store[p.path].roleT || 0) > (p.data.roleT || 0) && conn.open) {
+              try { conn.send(merged); } catch (_) {}
+            }
           }
         });
         conn.on('close', () => hubClients.delete(conn));

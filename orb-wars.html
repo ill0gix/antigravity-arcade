@@ -75,7 +75,7 @@ body{text-shadow:0 0 8px rgba(120,220,255,.5),0 0 18px rgba(120,220,255,.22)}
  #bn{top:24px}
 }
 </style><script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js"></script>
+<script src="./orb-wars-net.js?v=20261217b"></script>
 </head><body>
 <div id="app">
 <div id="hud"><span><b id="you" style="color:#0ff">● YOU</b></span><span><span data-ic="clock"></span> <b id="gt">0:00</b></span><span>Territory <b id="h1">1</b>/100</span><span><span id="l2">Rivals</span> <b id="h2">9</b></span><span>Orbs <b id="h3">0</b></span><span id="stg" style="font-weight:700"></span>
@@ -518,7 +518,7 @@ async function loadProf(){
   if(s.exists){
    const x=s.data();
    if(x.user){u=x.user;d=x.disp||d||u;c=Math.max(c,+x.uchg||0);h=x.ch||h}
-   netBio=x.bio||'';netVerified=!!x.verified;netVip=!!x.vip;netIsAdmin=!!x.isAdmin;netRoleT=x.roleT||x.t||0;netChatOn=x.chatOn!==false;netGH=x.gh||'';
+   netBio=x.bio||'';netVerified=!!x.verified;netVip=!!x.vip;netIsAdmin=!!x.isAdmin;netRoleT=x.roleT||0;netChatOn=x.chatOn!==false;netGH=x.gh||'';
    if(x.alltime)mergeAlltimeData(x.alltime);
   }
  }catch(e){}
