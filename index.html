@@ -718,8 +718,8 @@
   .ug-stat span { font-size: 11px; color: #94a3b8; }
 </style>
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261218f"></script>
-<script src="./ug-account.js?v=20261218f"></script>
+<script src="./orb-wars-net.js?v=20261218g"></script>
+<script src="./ug-account.js?v=20261218g"></script>
 </head>
 <body>
 <div class="bg-stage" aria-hidden="true">
@@ -1038,7 +1038,7 @@ function render() {
   countPill.textContent = `${list.length} Playable Games`;
   grid.innerHTML = '';
   list.forEach((g, idx) => {
-    const soloUrl = './' + g.file + '?v=20261218f';
+    const soloUrl = './' + g.file + '?v=20261218g';
     const card = document.createElement('article');
     card.className = 'card';
     card.style.animationDelay = `${Math.min(idx * 45, 320)}ms`;
@@ -1174,7 +1174,7 @@ render();
   function renderHeaderBtn(st) {
     if (!accBtn) return;
     if (st && st.signedIn) {
-      accBtn.innerHTML = `${UGAccount.badgeHtml(st.verified, st.vip, st.admin)}<span>${UGAccount.esc(st.disp || st.user)}</span>${UGAccount.onlineDotHtml(true)}`;
+      accBtn.innerHTML = `${UGAccount.badgeHtml(st.verified, st.vip, st.admin)}<span>${UGAccount.esc(st.disp || st.user)}</span>${st.banned ? ' <strong style="color:#f87171;font-size:11px">[BANNED]</strong>' : UGAccount.onlineDotHtml(true)}`;
     } else {
       accBtn.textContent = 'Account / Sign In';
     }
@@ -1185,6 +1185,7 @@ render();
     const esc = UGAccount.esc;
     const devAccs = UGAccount.listDeviceAccounts ? UGAccount.listDeviceAccounts() : [];
     if (!st.signedIn) {
+      const noticeHtml = st.notice ? `<div style="margin-bottom:10px;padding:10px 12px;border-radius:10px;background:rgba(255,176,32,.14);border:1px solid rgba(255,176,32,.45);color:#fde68a;font-size:13px;line-height:1.4">${esc(st.notice)}</div>` : '';
       const savedHtml = devAccs.length ? `
         <div style="margin-bottom:12px">
           <div class="ug-lbl" style="margin-top:0">Accounts on this device (tap to fill)</div>
@@ -1197,6 +1198,7 @@ render();
           <h2>UltimateGames Account</h2>
           <button class="ug-x" id="ug-close" type="button" aria-label="Close">&times;</button>
         </div>
+        ${noticeHtml}
         <p class="ug-note">Each account has one unique username &amp; code, holds its own stats, and can be signed into on multiple devices without creating duplicates.</p>
         ${savedHtml}
         <label class="ug-lbl" for="ug-u">Username (unique)</label>
@@ -1227,6 +1229,7 @@ render();
     }
 
     const initLetter = (st.disp || st.user || 'U')[0].toUpperCase();
+    const banHtml = st.banned ? `<div style="margin-bottom:12px;padding:10px 12px;border-radius:10px;background:rgba(239,68,68,.16);border:1px solid rgba(239,68,68,.5);color:#fca5a5;font-size:13px;font-weight:700">This account has been banned by an Admin. Online play and level uploads are disabled.</div>` : '';
     const statsHtml = st.stats ? `
       <div class="ug-stats">
         <div class="ug-stat"><b>${st.stats.wins || 0}</b><span>Orb Wars Wins</span></div>
@@ -1239,11 +1242,12 @@ render();
         <h2>My UltimateGames Account</h2>
         <button class="ug-x" id="ug-close" type="button" aria-label="Close">&times;</button>
       </div>
+      ${banHtml}
       <div class="ug-prof-card">
         <div class="ug-av-big">${esc(initLetter)}</div>
         <div style="min-width:0;flex:1">
-          <div class="ug-prof-name">${UGAccount.badgeHtml(st.verified, st.vip, st.admin)}${esc(st.disp || st.user)}${UGAccount.onlineDotHtml(true)}</div>
-          <div class="ug-prof-handle">@${esc(st.user)}${st.admin ? ' · <strong style="color:#f87171">Admin</strong>' : ''}${st.vip ? ' · <strong style="color:#facc15">VIP</strong>' : ''}${st.verified ? ' · <strong style="color:#60a5fa">Verified</strong>' : ''}</div>
+          <div class="ug-prof-name">${UGAccount.badgeHtml(st.verified, st.vip, st.admin)}${esc(st.disp || st.user)}${st.banned ? '' : UGAccount.onlineDotHtml(true)}</div>
+          <div class="ug-prof-handle">@${esc(st.user)}${st.banned ? ' · <strong style="color:#f87171">BANNED</strong>' : ''}${st.admin ? ' · <strong style="color:#f87171">Admin</strong>' : ''}${st.vip ? ' · <strong style="color:#facc15">VIP</strong>' : ''}${st.verified ? ' · <strong style="color:#60a5fa">Verified</strong>' : ''}</div>
           ${st.tagline ? `<div class="ug-prof-tag">${esc(st.tagline)}</div>` : ''}
         </div>
       </div>

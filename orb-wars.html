@@ -76,7 +76,7 @@ body{text-shadow:0 0 8px rgba(120,220,255,.5),0 0 18px rgba(120,220,255,.22)}
 }
  .on-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;box-shadow:0 0 7px rgba(34,197,94,.85);margin-left:6px;vertical-align:middle}
 </style><script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261218f"></script>
+<script src="./orb-wars-net.js?v=20261218g"></script>
 </head><body>
 <div id="app">
 <div id="hud"><span><b id="you" style="color:#0ff">● YOU</b></span><span><span data-ic="clock"></span> <b id="gt">0:00</b></span><span>Territory <b id="h1">1</b>/100</span><span><span id="l2">Rivals</span> <b id="h2">9</b></span><span>Orbs <b id="h3">0</b></span><span id="stg" style="font-weight:700"></span>
@@ -298,7 +298,7 @@ let online=false,netHost=false,netRoom=null,netMe=0,netNT=2,netMid=null,netUid=n
 let netHostIdx=0,netGen=0,netCode='',netLeft=new Set(),netLastSnapAt=0,netLastPbs=null,netLastTs=null,netWatchT=null,netToastT=null,netTickC=0,wGen=0;
 let netSaved='',netUchg=0,netDisp='',wProf=null,netCodeHash='';const CKEY='orbwars_ch',DKEY='orbwars_disp',UKEY='orbwars_uchg',UCD=18000000;const NKEY='orbwars_user',isH=o=>online?netHumans.has(o):(o===0&&!spectate);
 const ADMIN_NAMES=new Set(['ultimategamesyt','ultimategamesyt2']);
-let netGH='',netBio='',netVerified=false,netVip=false,netIsAdmin=false,netChatOn=true,homeChecked=false,adminTab='vault',adminQ='',adminProfiles=null,fbList=null,dmUid='',dmName='',dmVer=false,dmVip=false,dmAdm=false,dmUn2=null,dmList=[],lastAccountP=null,lastAccountBack='home',statsBackKey='home';
+let netGH='',netBio='',netVerified=false,netVip=false,netIsAdmin=false,netBanned=false,netChatOn=true,homeChecked=false,adminTab='vault',adminQ='',adminProfiles=null,banList=null,fbList=null,dmUid='',dmName='',dmVer=false,dmVip=false,dmAdm=false,dmUn2=null,dmList=[],lastAccountP=null,lastAccountBack='home',statsBackKey='home',owDelNotice='';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nk=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
 const cleanName=s=>(s||'').replace(/[^A-Za-z0-9 _-]/g,'').trim().slice(0,16);
@@ -397,11 +397,14 @@ async function claimName(name,code){
    if(!/^[0-9]{1,8}$/.test(code||''))return 'That username belongs to an account. Enter its 1–8 digit code to sign in.';
    const ghTry=await hashCodeG(code),chTry=await hashCodeFor(pd.uid,code);
    if(!((pd.gh&&pd.gh===ghTry)||(pd.ch&&pd.ch===chTry)))return 'Wrong code for that account.';
+   let isB=!!pd.banned;
+   try{const bs=await netDB.doc('bans/'+pd.uid).get();if(bs.exists)isB=(bs.data()||{}).active!==false}catch(_){}
+   if(isB)return 'This account has been banned by an Admin.';
    netUid=pd.uid;
    if(window.AGOrbNet){AGOrbNet.setUid(netUid);netSid=netUid+'_'+AGOrbNet.getTabId();}
    netName=pd.user||name;netSaved=netName;netDisp=pd.disp||netName;
    netBio=pd.bio||'';netUchg=+pd.uchg||0;netCodeHash=pd.ch||chTry;netGH=pd.gh||ghTry;
-   netVerified=!!pd.verified;netVip=!!pd.vip;netIsAdmin=!!pd.isAdmin;netRoleT=pd.roleT||0;netChatOn=pd.chatOn!==false;
+   netVerified=!!pd.verified;netVip=!!pd.vip;netIsAdmin=!!pd.isAdmin;netBanned=false;netRoleT=pd.roleT||0;netChatOn=pd.chatOn!==false;
    for(const dup of matches.slice(1)){
     if((dup.roleT||0)>netRoleT){netVerified=!!dup.verified;netVip=!!dup.vip;netIsAdmin=!!dup.isAdmin;netRoleT=dup.roleT}
     if(!netBio&&dup.bio)netBio=dup.bio;
@@ -415,11 +418,13 @@ async function claimName(name,code){
    saveProf();startNameHB();return '';
   }
  }
+ if(netSaved&&netBanned)return 'This account has been banned by an Admin.';
 
  // New account: deterministic canonical UID so two devices never create duplicate accounts!
  if(!netSaved){
   netUid='acc_'+key;
   if(window.AGOrbNet){AGOrbNet.setUid(netUid);netSid=netUid+'_'+AGOrbNet.getTabId();}
+  try{await netDB.doc('deleted/'+netUid).delete()}catch(_){}
  }
 
  let ph='';
@@ -507,6 +512,34 @@ addEventListener('beforeunload',onPageExit);
 function stopLobby(){lobUn.forEach(f=>{try{f()}catch(e){}});lobUn=[];if(wHB){clearInterval(wHB);wHB=null}}
 function cdLeft(){return Math.max(0,netUchg+UCD-Date.now())}
 function cdTxt(){const m=Math.ceil(cdLeft()/60000),h=Math.floor(m/60),r=m%60;return h?h+' h '+r+' min':r+' min'}
+function handleOwAccountDeleted(delUid,delUser){
+ const oldU=delUser||netName||netSaved||'';
+ try{
+  const arr=JSON.parse(localStorage.getItem('ug_device_accounts_v1')||'[]');
+  if(Array.isArray(arr)){
+   const k=oldU?nk(oldU):'';
+   localStorage.setItem('ug_device_accounts_v1',JSON.stringify(arr.filter(a=>a&&a.uid!==delUid&&(!k||nk(a.user)!==k))));
+  }
+ }catch(_){}
+ if(profUn){try{profUn()}catch(_){}profUn=null}
+ if(banUn){try{banUn()}catch(_){}banUn=null}
+ if(delUn){try{delUn()}catch(_){}delUn=null}
+ profWatchUid='';
+ const newUid='u_'+Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
+ netUid=newUid;
+ if(window.AGOrbNet){AGOrbNet.setUid(newUid);netSid=newUid+'_'+AGOrbNet.getTabId();}
+ [NKEY,DKEY,UKEY,CKEY].forEach(k=>{
+  try{localStorage.removeItem(k)}catch(_){}
+  if(window.AGOrbNet)AGOrbNet.setKV(k,'');
+ });
+ netName='';netSaved='';netDisp='';netUchg=0;netCodeHash='';netGH='';netBio='';
+ netVerified=false;netVip=false;netIsAdmin=false;netBanned=false;netRoleT=0;
+ owDelNotice='Your account was deleted by an Admin. You can still play by creating a new account!';
+ if(online&&running){leaveOnline();return}
+ if(ovPage==='lobby'||ovPage==='wait'||ovPage==='account'||ovPage==='disp'||ovPage==='admin'){
+  stopLobby();showName(owDelNotice);owDelNotice='';
+ }else if(ovPage==='home'){showHome()}
+}
 async function loadProf(){
  let u='',d='',c=0,h='';
  try{
@@ -515,7 +548,8 @@ async function loadProf(){
   c=+(window.AGOrbNet&&AGOrbNet.getKV(UKEY))||+localStorage.getItem(UKEY)||0;
   h=(window.AGOrbNet&&AGOrbNet.getKV(CKEY))||localStorage.getItem(CKEY)||'';
  }catch(e){}
- netBio='';netVerified=false;netVip=false;netIsAdmin=false;netChatOn=true;netGH='';
+ netBio='';netVerified=false;netVip=false;netIsAdmin=false;netBanned=false;netChatOn=true;netGH='';
+ let wasDeleted=false;
  try{
   let s=await netDB.doc('profiles/'+netUid).get();
   // Fallback: if profile wasn't under current uid, look up by saved username so account is never lost!
@@ -531,11 +565,25 @@ async function loadProf(){
     }
    }
   }
+  const ds=await netDB.doc('deleted/'+netUid).get();
+  if(ds.exists&&u){
+   const delT=(ds.data()&&ds.data().t)||0;
+   const profT=s.exists?((s.data()&&s.data().t)||0):0;
+   if(!s.exists||delT>=Math.max(c,profT)-1000)wasDeleted=true;
+  }
+  if(wasDeleted){
+   handleOwAccountDeleted(netUid,u);
+   return;
+  }
   if(s.exists){
    const x=s.data();
    if(x.user){u=x.user;d=x.disp||d||u;c=Math.max(c,+x.uchg||0);h=x.ch||h}
-   netBio=x.bio||'';netVerified=!!x.verified;netVip=!!x.vip;netIsAdmin=!!x.isAdmin;netRoleT=x.roleT||0;netChatOn=x.chatOn!==false;netGH=x.gh||'';
+   netBio=x.bio||'';netVerified=!!x.verified;netVip=!!x.vip;netIsAdmin=!!x.isAdmin;netBanned=!!x.banned;netRoleT=x.roleT||0;netChatOn=x.chatOn!==false;netGH=x.gh||'';
    if(x.alltime)mergeAlltimeData(x.alltime);
+  }
+  if(u){
+   const bs=await netDB.doc('bans/'+netUid).get();
+   if(bs.exists)netBanned=(bs.data()||{}).active!==false;
   }
  }catch(e){}
  netSaved=u;netDisp=d||u;netUchg=c;netCodeHash=h;
@@ -546,7 +594,7 @@ async function loadProf(){
    AGOrbNet.setKV(NKEY,u);AGOrbNet.setKV(DKEY,netDisp);
    AGOrbNet.setKV(UKEY,String(netUchg));if(netCodeHash)AGOrbNet.setKV(CKEY,netCodeHash);
   }
-  if(netDB){
+  if(netDB&&!netBanned){
    netDB.doc('names/'+nk(u)).set({uid:netUid,sid:netSid,name:u,t:Date.now()}).catch(()=>{});
    startNameHB();
   }
@@ -554,20 +602,28 @@ async function loadProf(){
  }
  watchMyProf();
 }
-let profUn=null,profWatchUid='',netRoleT=0;
+let profUn=null,banUn=null,delUn=null,profWatchUid='',netRoleT=0;
 function watchMyProf(){
  if(!netDB||!netUid)return;
  if(profUn&&profWatchUid===netUid)return;
  if(profUn){try{profUn()}catch(_){}profUn=null}
- profWatchUid=netUid;
- profUn=netDB.doc('profiles/'+netUid).onSnapshot(s=>{
-  if(!s.exists)return;
+ if(banUn){try{banUn()}catch(_){}banUn=null}
+ if(delUn){try{delUn()}catch(_){}delUn=null}
+ const wUid=netUid;
+ profWatchUid=wUid;
+ profUn=netDB.doc('profiles/'+wUid).onSnapshot(s=>{
+  if(!s.exists||wUid!==netUid)return;
   const x=s.data();if(!x)return;
-  const nv=!!x.verified,nvip=!!x.vip,nadm=!!x.isAdmin,rt=x.roleT||0;
-  const changed=(nv!==netVerified)||(nvip!==netVip)||(nadm!==netIsAdmin);
+  const nv=!!x.verified,nvip=!!x.vip,nadm=!!x.isAdmin,nban=!!x.banned,rt=x.roleT||0;
+  const changed=(nv!==netVerified)||(nvip!==netVip)||(nadm!==netIsAdmin)||(nban!==netBanned);
   if(rt>=netRoleT||changed){
-   netVerified=nv;netVip=nvip;netIsAdmin=nadm;
+   netVerified=nv;netVip=nvip;netIsAdmin=nadm;netBanned=nban;
    if(rt>netRoleT)netRoleT=rt;
+  }
+  if(nban&&(ovPage==='lobby'||ovPage==='wait'||online)){
+   if(online&&running)leaveOnline();
+   else{stopLobby();showOnline()}
+   return;
   }
   if(changed){
    if(online&&Number.isInteger(netMe)){
@@ -583,6 +639,22 @@ function watchMyProf(){
     lastAccountP={...lastAccountP,verified:netVerified,vip:netVip,isAdmin:isMeAdmin()};
     showAccount(lastAccountP,lastAccountBack==='lobby'?()=>showOnline():(lastAccountBack==='vault'?()=>showVault(false):menu),lastAccountBack);
    }else if(ovPage==='vault'){loadVault(true).then(()=>renderVault(false))}
+  }
+ },()=>{});
+ banUn=netDB.doc('bans/'+wUid).onSnapshot(s=>{
+  if(wUid!==netUid)return;
+  const was=netBanned;
+  netBanned=!!(s.exists&&(s.data()||{}).active!==false);
+  if(netBanned&&!was&&(ovPage==='lobby'||ovPage==='wait'||online)){
+   if(online&&running)leaveOnline();
+   else{stopLobby();showOnline()}
+  }
+ },()=>{});
+ delUn=netDB.doc('deleted/'+wUid).onSnapshot(s=>{
+  if(wUid!==netUid||!netName)return;
+  if(s.exists){
+   const delT=(s.data()&&s.data().t)||0;
+   if(!netUchg||delT>=netUchg-1000)handleOwAccountDeleted(wUid,netName);
   }
  },()=>{});
 }
@@ -643,6 +715,7 @@ function dedupeOwProfiles(list){
   else{if(!m.disp&&p.disp)m.disp=p.disp;if(!m.bio&&p.bio)m.bio=p.bio}
   if((p.roleT||0)>(prev.roleT||0)){m.verified=!!p.verified;m.vip=!!p.vip;m.isAdmin=!!p.isAdmin;m.roleT=p.roleT}
   else if((p.roleT||0)===(prev.roleT||0)){m.verified=!!(prev.verified||p.verified);m.vip=!!(prev.vip||p.vip);m.isAdmin=!!(prev.isAdmin||p.isAdmin)}
+  if((p.t||0)>=(prev.t||0)&&p.banned!==undefined)m.banned=!!p.banned;
   const nOwn=owNameMap[k]&&owNameMap[k].uid;
   if(p.uid===netUid||(nOwn&&p.uid===nOwn&&prev.uid!==netUid))m.uid=p.uid;
   if((p.stats&&(p.stats.games||0))>(m.stats&&(m.stats.games||0)||0))m.stats=p.stats;
@@ -651,12 +724,38 @@ function dedupeOwProfiles(list){
  }
  return [...byKey.values()];
 }
-async function loadVault(force){if(adminProfiles&&!force)return adminProfiles;watchPresence();try{const s=await netDB.collection('profiles').get();adminProfiles=dedupeOwProfiles(s.docs.map(d=>({uid:d.id,...d.data()})))}catch(e){adminProfiles=[]}return adminProfiles}
+async function loadVault(force){if(adminProfiles&&!force)return adminProfiles;watchPresence();try{const [s,bs,ds]=await Promise.all([netDB.collection('profiles').get(),netDB.collection('bans').get().catch(()=>({docs:[]})),netDB.collection('deleted').get().catch(()=>({docs:[]}))]);const banMap=new Map((bs.docs||[]).map(d=>[d.id,d.data()||{}]));const delMap=new Map((ds.docs||[]).map(d=>[d.id,(d.data()&&d.data().t)||0]));adminProfiles=dedupeOwProfiles(s.docs.map(d=>{const x=d.data()||{};const dt=delMap.get(d.id)||0;if(x.deleted||(dt&&dt>=(x.t||0)))return null;const bd=banMap.get(d.id);const isB=bd?(bd.active!==false):!!x.banned;return {uid:d.id,...x,banned:isB}}).filter(Boolean))}catch(e){adminProfiles=[]}return adminProfiles}
+async function loadBans(){try{const [bs,ps,ds]=await Promise.all([netDB.collection('bans').get(),netDB.collection('profiles').get().catch(()=>({docs:[]})),netDB.collection('deleted').get().catch(()=>({docs:[]}))]);const delMap=new Map((ds.docs||[]).map(d=>[d.id,(d.data()&&d.data().t)||0]));const map=new Map();for(const d of bs.docs){const x=d.data()||{};if(x.active===false)continue;const dt=delMap.get(d.id)||0;if(dt&&dt>=(x.t||0))continue;map.set(d.id,{uid:d.id,...x})}for(const d of (ps.docs||[])){const x=d.data()||{};const bd=bs.docs.find(b=>b.id===d.id);if(bd&&bd.data()&&bd.data().active===false)continue;const dt=delMap.get(d.id)||0;if(x.deleted||(dt&&dt>=(x.t||0)))continue;if(x.banned&&!map.has(d.id))map.set(d.id,{uid:d.id,user:x.user||'',disp:x.disp||x.user||'',gh:x.gh||'',by:x.bannedBy||'Admin',t:x.bannedAt||x.t||0})}banList=[...map.values()].sort((a,b)=>(b.t||0)-(a.t||0))}catch(e){banList=[]}return banList}
 async function loadFeedback(){try{const s=await netDB.collection('feedback').get();fbList=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.t||0)-(a.t||0))}catch(e){fbList=[]}return fbList}
-function adminTabs(){return `<div style="display:flex;gap:6px;justify-content:center;margin-bottom:8px;flex-wrap:wrap">${[['vault','Vault'],['feedback','Feedback'],['announce','Announce']].map(([k,l])=>`<button class="btn chip" data-at="${k}" style="${adminTab===k?'border-color:#5ef;color:#5ef':''}">${l}</button>`).join('')}</div>`}
+async function adminDeleteAccount(p){
+ if(!p||!p.uid||p.uid===netUid)return;
+ const now=Date.now(),key=p.user?nk(p.user):'';
+ try{await netDB.doc('deleted/'+p.uid).set({uid:p.uid,user:p.user||'',by:netName||'Admin',t:now})}catch(_){}
+ try{await netDB.doc('bans/'+p.uid).set({uid:p.uid,user:p.user||'',active:false,t:now})}catch(_){}
+ try{await netDB.doc('profiles/'+p.uid).delete()}catch(_){}
+ try{await netDB.doc('online/'+p.uid).delete()}catch(_){}
+ if(key){
+  try{await netDB.doc('names/'+key).delete()}catch(_){}
+  try{
+   const all=await netDB.collection('profiles').get();
+   for(const d of all.docs){
+    const x=d.data();
+    if(x&&x.user&&nk(x.user)===key){
+     try{await netDB.doc('deleted/'+d.id).set({uid:d.id,user:x.user,by:netName||'Admin',t:now})}catch(_){}
+     try{await netDB.doc('bans/'+d.id).set({uid:d.id,user:x.user,active:false,t:now})}catch(_){}
+     try{await netDB.doc('profiles/'+d.id).delete()}catch(_){}
+     try{await netDB.doc('online/'+d.id).delete()}catch(_){}
+     if(x.gh){try{await netDB.doc('codes/'+x.gh).delete()}catch(_){}}
+    }
+   }
+  }catch(_){}
+ }
+ if(p.gh){try{await netDB.doc('codes/'+p.gh).delete()}catch(_){}}
+}
+function adminTabs(){return `<div style="display:flex;gap:6px;justify-content:center;margin-bottom:8px;flex-wrap:wrap">${[['vault','Vault'],['bans','Ban list'],['feedback','Feedback'],['announce','Announce']].map(([k,l])=>`<button class="btn chip" data-at="${k}" style="${adminTab===k?'border-color:#5ef;color:#5ef':''}">${l}</button>`).join('')}</div>`}
 function adminHead(body){netShow(`<h1 style="font-size:30px">ADMIN</h1>${adminTabs()}${body}<button class="m" style="border-color:#888" id="ab2">Back</button>`,'admin',true);
  ov.querySelectorAll('[data-at]').forEach(b=>b.onclick=()=>{adminTab=b.dataset.at;showAdmin()});document.getElementById('ab2').onclick=menu}
-async function showAdmin(){ovPage='admin';if(adminTab==='vault'){await loadVault();renderVault(true)}else if(adminTab==='feedback'){await loadFeedback();renderAdminFeedback()}else renderAdminAnnounce()}
+async function showAdmin(){ovPage='admin';if(adminTab==='vault'){await loadVault(true);renderVault(true)}else if(adminTab==='bans'){await loadBans();renderAdminBans()}else if(adminTab==='feedback'){await loadFeedback();renderAdminFeedback()}else renderAdminAnnounce()}
 function openAdmin(){if(netIsAdmin){adminTab='vault';showAdmin();return}
  netShow(`<h1 style="font-size:30px">ADMIN</h1><div class="how">Enter this account's code to unlock admin.</div><input type="password" inputmode="numeric" id="ac" maxlength="8" autocomplete="off" placeholder="Code"><div class="how" style="color:#f88" id="ace"></div><button class="m" style="border-color:#6f6" id="au">Unlock</button><button class="m" style="border-color:#888" id="ab">Back</button>`,'admingate');
  const ic=document.getElementById('ac');ic.oninput=()=>{ic.value=ic.value.replace(/[^0-9]/g,'')};document.getElementById('ab').onclick=menu;
@@ -666,7 +765,7 @@ function openAdmin(){if(netIsAdmin){adminTab='vault';showAdmin();return}
 async function showVault(forAdmin){if(!await netInit()){netShow(`<h1 style="font-size:30px">PLAYERS</h1><div class="how">This needs the online connection, which isn\u2019t available here.</div><button class="m" style="border-color:#888" id="pb4">Back</button>`,'vault');document.getElementById('pb4').onclick=menu;return}
  if(!netName)await loadProf();adminQ='';ovPage=forAdmin?'admin':'vault';await loadVault(true);renderVault(forAdmin)}
 function renderVault(forAdmin){const q=adminQ.toLowerCase();const list=(adminProfiles||[]).filter(p=>p.user&&(!q||p.user.toLowerCase().includes(q)||(p.disp||'').toLowerCase().includes(q)));
- const rows=list.slice(0,60).map(p=>{const isAdm=!!(p.isAdmin||ADMIN_NAMES.has(nk(p.user||'')));return `<div class="lr" style="flex-wrap:wrap"><span class="nm" style="cursor:pointer" data-open="${esc(p.uid)}">${badge(p.verified,p.vip,isAdm)}${esc(p.disp||p.user)}${onDot(p.uid,p.user)}${p.uid===netUid?' <b style="color:#5ef">(YOU)</b>':''} <small style="color:#889">@${esc(p.user)}</small></span>${forAdmin?`<span style="display:flex;gap:4px;flex-wrap:wrap"><button class="btn chip" data-v="${esc(p.uid)}">${p.verified?'Unverify':'Verify'}</button><button class="btn chip" data-vip="${esc(p.uid)}">${p.vip?'Remove VIP':'Make VIP'}</button><button class="btn chip" data-g="${esc(p.uid)}">${p.isAdmin?'Remove admin':'Make admin'}</button><button class="btn chip" data-ru="${esc(p.uid)}">Reset username</button><button class="btn chip" data-rc="${esc(p.uid)}">Reset code</button></span>`:''}</div>`}).join('');
+ const rows=list.slice(0,60).map(p=>{const isAdm=!!(p.isAdmin||ADMIN_NAMES.has(nk(p.user||'')));const isSelf=p.uid===netUid;return `<div class="lr" style="flex-wrap:wrap"><span class="nm" style="cursor:pointer" data-open="${esc(p.uid)}">${badge(p.verified,p.vip,isAdm)}${esc(p.disp||p.user)}${p.banned?'':onDot(p.uid,p.user)}${isSelf?' <b style="color:#5ef">(YOU)</b>':''}${p.banned?' <b style="color:#f55;font-size:11px">[BANNED]</b>':''} <small style="color:#889">@${esc(p.user)}</small></span>${forAdmin?`<span style="display:flex;gap:4px;flex-wrap:wrap"><button class="btn chip" data-v="${esc(p.uid)}">${p.verified?'Unverify':'Verify'}</button><button class="btn chip" data-vip="${esc(p.uid)}">${p.vip?'Remove VIP':'Make VIP'}</button><button class="btn chip" data-g="${esc(p.uid)}">${p.isAdmin?'Remove admin':'Make admin'}</button><button class="btn chip" data-ru="${esc(p.uid)}">Reset username</button><button class="btn chip" data-rc="${esc(p.uid)}">Reset code</button>${!isSelf?`<button class="btn chip" data-ban="${esc(p.uid)}" style="border-color:${p.banned?'#6f6':'#f66'};color:${p.banned?'#6f6':'#f88'}">${p.banned?'Unban':'Ban'}</button><button class="btn chip" data-delacc="${esc(p.uid)}" style="border-color:#f44;color:#f88">Delete account</button>`:''}</span>`:''}</div>`}).join('');
  const head=forAdmin?`<h1 style="font-size:30px">ADMIN</h1>${adminTabs()}`:`<h1 style="font-size:30px">PLAYERS</h1>`;
  netShow(`${head}<input type="text" id="aq" placeholder="Search players" value="${esc(adminQ)}" style="margin-bottom:8px"><div class="lb">${rows||'<div class="how">No accounts found.</div>'}</div><button class="m" style="border-color:#888" id="ab2">Back</button>`,forAdmin?'admin':'vault',true);
  const aq=document.getElementById('aq');aq.oninput=()=>{adminQ=aq.value;renderVault(forAdmin)};aq.focus();aq.selectionStart=aq.selectionEnd=aq.value.length;
@@ -679,7 +778,15 @@ function wireVaultBtns(){
  ov.querySelectorAll('[data-vip]').forEach(b=>b.onclick=async()=>{const uid=b.dataset.vip,p=adminProfiles.find(x=>x.uid===uid);if(!p)return;const nv=!p.vip,now=Date.now();if(uid===netUid){netVip=nv;netRoleT=now}await netDB.doc('profiles/'+uid).update({vip:nv,roleT:now,t:now}).catch(()=>{});await loadVault(true);renderVault(true)});
  ov.querySelectorAll('[data-g]').forEach(b=>b.onclick=async()=>{const uid=b.dataset.g,p=adminProfiles.find(x=>x.uid===uid);if(!p)return;const na=!p.isAdmin,now=Date.now();if(uid===netUid){netIsAdmin=na;netRoleT=now}await netDB.doc('profiles/'+uid).update({isAdmin:na,roleT:now,t:now}).catch(()=>{});await loadVault(true);renderVault(true)});
  ov.querySelectorAll('[data-ru]').forEach(b=>b.onclick=async()=>{const uid=b.dataset.ru,p=adminProfiles.find(x=>x.uid===uid);if(!p)return;if(!b.dataset.arm){b.dataset.arm='1';b.textContent='Tap again';return}try{await netDB.doc('names/'+nk(p.user)).delete()}catch(e){}await netDB.doc('profiles/'+uid).update({user:'',t:Date.now()}).catch(()=>{});await loadVault(true);renderVault(true)});
- ov.querySelectorAll('[data-rc]').forEach(b=>b.onclick=async()=>{const uid=b.dataset.rc,p=adminProfiles.find(x=>x.uid===uid);if(!p)return;if(!b.dataset.arm){b.dataset.arm='1';b.textContent='Tap again';return}try{if(p.gh)await netDB.doc('codes/'+p.gh).delete()}catch(e){}await netDB.doc('profiles/'+uid).update({ch:'',gh:'',t:Date.now()}).catch(()=>{});await loadVault(true);renderVault(true)})}
+ ov.querySelectorAll('[data-rc]').forEach(b=>b.onclick=async()=>{const uid=b.dataset.rc,p=adminProfiles.find(x=>x.uid===uid);if(!p)return;if(!b.dataset.arm){b.dataset.arm='1';b.textContent='Tap again';return}try{if(p.gh)await netDB.doc('codes/'+p.gh).delete()}catch(e){}await netDB.doc('profiles/'+uid).update({ch:'',gh:'',t:Date.now()}).catch(()=>{});await loadVault(true);renderVault(true)});
+ ov.querySelectorAll('[data-ban]').forEach(b=>b.onclick=async()=>{const uid=b.dataset.ban,p=adminProfiles.find(x=>x.uid===uid);if(!p||uid===netUid)return;const now=Date.now();if(!p.banned){if(!b.dataset.arm){b.dataset.arm='1';b.textContent='Tap to ban';return}await netDB.doc('bans/'+uid).set({uid,user:p.user||'',disp:p.disp||p.user||'',gh:p.gh||'',active:true,by:netName||'Admin',t:now}).catch(()=>{});await netDB.doc('profiles/'+uid).update({banned:true,bannedBy:netName||'Admin',bannedAt:now,t:now}).catch(()=>{});await netDB.doc('online/'+uid).set({uid,user:p.user||'',t:0}).catch(()=>{})}else{await netDB.doc('bans/'+uid).set({uid,user:p.user||'',disp:p.disp||p.user||'',active:false,unbannedBy:netName||'Admin',t:now}).catch(()=>{});await netDB.doc('profiles/'+uid).update({banned:false,bannedBy:'',bannedAt:0,t:now}).catch(()=>{})}await loadVault(true);renderVault(true)});
+ ov.querySelectorAll('[data-delacc]').forEach(b=>b.onclick=async()=>{const uid=b.dataset.delacc,p=adminProfiles.find(x=>x.uid===uid);if(!p||uid===netUid)return;if(!b.dataset.arm){b.dataset.arm='1';b.textContent='Tap to delete';return}await adminDeleteAccount(p);await loadVault(true);renderVault(true)})}
+function renderAdminBans(){
+ const rows=(banList||[]).map(b=>{const when=b.t?new Date(b.t).toLocaleDateString():'';return `<div class="lr" style="flex-wrap:wrap"><span class="nm"><b style="color:#f88">${esc(b.disp||b.user||b.uid)}</b> <small style="color:#889">@${esc(b.user||'unknown')}${b.by?' · by '+esc(b.by):''}${when?' · '+esc(when):''}</small></span><span style="display:flex;gap:4px;flex-wrap:wrap"><button class="btn chip" data-unban="${esc(b.uid)}" style="border-color:#6f6;color:#6f6">Unban</button><button class="btn chip" data-bdel="${esc(b.uid)}" style="border-color:#f44;color:#f88">Delete account</button></span></div>`}).join('');
+ adminHead(`<div class="how">Banned accounts cannot sign in, play Orb Wars online, or upload Grid Runner levels.</div><div class="lb">${rows||'<div class="how">No banned accounts.</div>'}</div>`);
+ ov.querySelectorAll('[data-unban]').forEach(btn=>btn.onclick=async()=>{const uid=btn.dataset.unban,b=(banList||[]).find(x=>x.uid===uid),now=Date.now();await netDB.doc('bans/'+uid).set({uid,user:(b&&b.user)||'',disp:(b&&b.disp)||'',active:false,unbannedBy:netName||'Admin',t:now}).catch(()=>{});await netDB.doc('profiles/'+uid).update({banned:false,bannedBy:'',bannedAt:0,t:now}).catch(()=>{});await loadBans();renderAdminBans()});
+ ov.querySelectorAll('[data-bdel]').forEach(btn=>btn.onclick=async()=>{const uid=btn.dataset.bdel,b=(banList||[]).find(x=>x.uid===uid);if(!b)return;if(!btn.dataset.arm){btn.dataset.arm='1';btn.textContent='Tap to delete';return}await adminDeleteAccount(b);await loadBans();renderAdminBans()});
+}
 function renderAdminFeedback(){const rows=(fbList||[]).slice(0,80).map(f=>`<div class="lr" style="flex-direction:column;align-items:flex-start"><div class="nm">${badge(f.verified,f.vip,f.isAdmin||ADMIN_NAMES.has(nk(f.user||'')))}${esc(f.name||f.user||'Unknown')} <small style="color:#889">@${esc(f.user||'')}</small></div><div style="color:#ccd;font-size:14px;margin-top:2px">${esc(f.text||'')}</div></div>`).join('');
  adminHead(`<div class="lb">${rows||'<div class="how">No feedback yet.</div>'}</div>`)}
 function renderAdminAnnounce(){adminHead(`<div class="how">Send a short message that pops up at the top of everyone\u2019s screen with a beep.</div><input type="text" id="gmI" maxlength="120" placeholder="Announcement"><div class="how" style="color:#f88" id="gmE"></div><button class="m" style="border-color:#6f6" id="gmS">Send</button>`);
@@ -712,7 +819,8 @@ function showProf(){const p=wProf,c=PCs(p.color|0),isAdm=!!(p.isAdmin||ADMIN_NAM
 let cPrivate=false,cCode='',joinCodeDraft='';
 async function showOnline(msg){running=false;stopLobby();ovPage='lobby';
  if(!await netInit()){netShow(`<h1 style="font-size:34px">ONLINE</h1><div class="how">Online connection unavailable right now.</div><button class="m" style="border-color:#888" id="ob">Back</button>`,'lobby');document.getElementById('ob').onclick=menu;return}
- if(!netName){await loadProf();let s=netSaved;if(!s){showName('');return}const r=await claimName(s,netCodeHash?'__kept__':'');if(r&&!netCodeHash){showName(r);return}if(r&&r.includes('another device')){showName(r);return}if(!netName){netName=s;if(!netDisp)netDisp=s}}
+ if(!netName){await loadProf();if(owDelNotice){const dn=owDelNotice;owDelNotice='';showName(dn);return}let s=netSaved;if(!s){showName('');return}const r=await claimName(s,netCodeHash?'__kept__':'');if(r&&(r.includes('banned')||!netCodeHash||r.includes('another device'))){showName(r);return}if(!netName){netName=s;if(!netDisp)netDisp=s}}
+ if(netBanned){netShow(`<h1 style="font-size:34px;color:#f55">ACCOUNT BANNED</h1><div class="how" style="color:#f88">This account has been banned by an Admin and cannot play online.</div><button class="m" style="border-color:#888" id="ob">Back</button>`,'lobby');document.getElementById('ob').onclick=menu;return}
  renderLobby(msg);
  lobUn.push(netDB.collection('lobbies').where('status','==','waiting').onSnapshot(s=>{lobList=s.docs.map(d=>({id:d.id,...d.data()})).filter(m=>!m.isPrivate&&Date.now()-(m.t||0)<90000).sort((a,b)=>(b.t||0)-(a.t||0));if(ovPage==='lobby')renderLobby(msg)},()=>{}));
  // Auto-join if ?room=CODE was passed in URL

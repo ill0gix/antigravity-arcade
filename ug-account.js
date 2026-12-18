@@ -63,6 +63,8 @@
   let sid = '';
   let initPromise = null;
   let unsub = null;
+  let unsubBan = null;
+  let unsubDel = null;
   let hbTimer = null;
   const onlineMap = Object.create(null);
   const nameMap = Object.create(null);
@@ -81,6 +83,10 @@
     verified: false,
     vip: false,
     isAdmin: false,
+    banned: false,
+    bannedBy: '',
+    bannedAt: 0,
+    notice: '',
     roleT: 0,
     chatOn: true,
     stats: null,
@@ -158,8 +164,8 @@
   function getState() {
     return Object.assign({}, state, {
       signedIn: !!state.user,
-      admin: !!state.user && isAdminAccount(state),
-      online: !!state.user
+      admin: !!state.user && !state.banned && isAdminAccount(state),
+      online: !!state.user && !state.banned
     });
   }
 
@@ -192,13 +198,48 @@
       state.isAdmin = !!x.isAdmin;
       state.roleT = rt;
     }
+    if (x.banned !== undefined) {
+      state.banned = !!x.banned;
+      state.bannedBy = x.banned ? (x.bannedBy || state.bannedBy || '') : '';
+      state.bannedAt = x.banned ? (x.bannedAt || state.bannedAt || 0) : 0;
+    }
     if (x.chatOn !== undefined) state.chatOn = x.chatOn !== false;
     if (x.stats) state.stats = x.stats;
     if (x.alltime) state.alltime = x.alltime;
   }
 
+  async function isUidBanned(checkUid, pd) {
+    if (db && checkUid) {
+      try {
+        const bs = await db.doc('bans/' + checkUid).get();
+        if (bs && bs.exists) {
+          const bd = bs.data() || {};
+          return bd.active !== false;
+        }
+      } catch (_) {}
+    }
+    return !!(pd && pd.banned);
+  }
+
+  function forgetDeviceAccount(targetUid, targetUser) {
+    try {
+      const k = targetUser ? nk(targetUser) : '';
+      const list = listDeviceAccounts().filter(a => a && a.uid !== targetUid && (!k || nk(a.user) !== k));
+      localStorage.setItem(DEV_KEY, JSON.stringify(list));
+    } catch (_) {}
+  }
+
+  async function handleAccountDeleted(delUid, delUser) {
+    forgetDeviceAccount(delUid || uid, delUser || state.user);
+    await signOut({
+      skipRemember: true,
+      skipPresenceClear: true,
+      notice: 'Your account was deleted by an Admin. Create a new account to keep playing!'
+    });
+  }
+
   function beatPresence() {
-    if (!db || !uid || !state.user) return;
+    if (!db || !uid || !state.user || state.banned) return;
     const now = Date.now();
     const k = nk(state.user);
     onlineMap[uid] = { uid, user: state.user, t: now };
@@ -211,17 +252,46 @@
     beatPresence();
     if (hbTimer) return;
     hbTimer = setInterval(() => {
-      if (!document.hidden && state.user) beatPresence();
+      if (!document.hidden && state.user && !state.banned) beatPresence();
     }, 20000);
   }
 
   function watchProfile() {
     if (!db || !uid) return;
     if (unsub) { try { unsub(); } catch (_) {} unsub = null; }
-    unsub = db.doc('profiles/' + uid).onSnapshot(s => {
+    if (unsubBan) { try { unsubBan(); } catch (_) {} unsubBan = null; }
+    if (unsubDel) { try { unsubDel(); } catch (_) {} unsubDel = null; }
+    const watchedUid = uid;
+    unsub = db.doc('profiles/' + watchedUid).onSnapshot(s => {
       if (!s.exists) return;
       applyProfileData(s.data());
       notify();
+    }, () => {});
+    unsubBan = db.doc('bans/' + watchedUid).onSnapshot(s => {
+      if (watchedUid !== uid) return;
+      const d = s.exists ? (s.data() || {}) : null;
+      const isB = !!(d && d.active !== false);
+      if (isB) {
+        state.banned = true;
+        state.bannedBy = d.by || state.bannedBy || '';
+        state.bannedAt = d.t || state.bannedAt || 0;
+        notify();
+      } else if (state.banned) {
+        state.banned = false;
+        state.bannedBy = '';
+        state.bannedAt = 0;
+        notify();
+      }
+    }, () => {});
+    unsubDel = db.doc('deleted/' + watchedUid).onSnapshot(s => {
+      if (watchedUid !== uid || !state.user) return;
+      if (s.exists) {
+        const d = s.data() || {};
+        const delT = d.t || 0;
+        if (!state.uchg || delT >= state.uchg - 1000) {
+          handleAccountDeleted(watchedUid, state.user);
+        }
+      }
     }, () => {});
   }
 
@@ -251,6 +321,7 @@
       let d = readKV(DKEY);
       let c = +readKV(UKEY) || 0;
       let h = readKV(CKEY);
+      let wasDeleted = false;
 
       try {
         let s = await db.doc('profiles/' + uid).get();
@@ -268,12 +339,49 @@
             }
           }
         }
-        if (s.exists) {
+        // Check if this account was deleted by an Admin
+        const ds = await db.doc('deleted/' + uid).get();
+        if (ds.exists && u) {
+          const delT = (ds.data() && ds.data().t) || 0;
+          const profT = s.exists ? ((s.data() && s.data().t) || 0) : 0;
+          if (!s.exists || delT >= Math.max(c, profT) - 1000) {
+            wasDeleted = true;
+          }
+        }
+        if (wasDeleted) {
+          forgetDeviceAccount(uid, u);
+          const newUid = 'u_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+          uid = newUid;
+          state.uid = newUid;
+          global.AGOrbNet.setUid(newUid);
+          sid = newUid + '_' + global.AGOrbNet.getTabId();
+          [NKEY, DKEY, UKEY, CKEY].forEach(k => {
+            try { localStorage.removeItem(k); } catch (_) {}
+            try { if (global.AGOrbNet) global.AGOrbNet.setKV(k, ''); } catch (_) {}
+          });
+          u = ''; d = ''; c = 0; h = '';
+          state.notice = 'Your account was deleted by an Admin. Create a new account to keep playing!';
+        } else if (s.exists) {
           applyProfileData(s.data());
           u = state.user || u;
           d = state.disp || d || u;
           c = Math.max(c, state.uchg || 0);
           h = state.ch || h;
+        }
+        if (!wasDeleted && u) {
+          const bs = await db.doc('bans/' + uid).get();
+          if (bs.exists) {
+            const bd = bs.data() || {};
+            if (bd.active !== false) {
+              state.banned = true;
+              state.bannedBy = bd.by || state.bannedBy || '';
+              state.bannedAt = bd.t || state.bannedAt || 0;
+            } else {
+              state.banned = false;
+              state.bannedBy = '';
+              state.bannedAt = 0;
+            }
+          }
         }
       } catch (_) {}
 
@@ -287,7 +395,7 @@
         writeKV(UKEY, String(state.uchg));
         if (state.ch) writeKV(CKEY, state.ch);
         rememberDeviceAccount();
-        startPresenceHB();
+        if (!state.banned) startPresenceHB();
       }
       watchProfile();
       state.ready = true;
@@ -374,6 +482,7 @@
 
   async function signInOrCreate(rawName, rawCode) {
     await init();
+    state.notice = '';
     const sn = safeName(rawName, 20);
     if (sn.err) return sn.err;
     const name = sn.name;
@@ -381,6 +490,7 @@
     if (key.length < 2) return 'Pick a username with at least 2 letters or numbers.';
     const code = String(rawCode || '').trim();
     const chg = !!state.user && nk(state.user) !== key;
+    if (state.user && state.banned) return 'This account has been banned by an Admin.';
 
     // 1. Check if an account with this username already exists (from names/ OR profiles/)
     const found = await findExistingByKey(key);
@@ -391,6 +501,7 @@
       const chTry = await hashCode(pd.uid, code);
       const codeOk = (pd.gh && pd.gh === ghTry) || (pd.ch && pd.ch === chTry);
       if (!codeOk) return 'Wrong secret code for that account.';
+      if (await isUidBanned(pd.uid, pd)) return 'This account has been banned by an Admin.';
 
       // Multi-device sign-in: adopt the EXACT SAME canonical uid (no duplicate account!)
       uid = pd.uid;
@@ -407,6 +518,9 @@
       state.verified = !!pd.verified;
       state.vip = !!pd.vip;
       state.isAdmin = !!pd.isAdmin;
+      state.banned = false;
+      state.bannedBy = '';
+      state.bannedAt = 0;
       state.roleT = pd.roleT || 0;
       state.chatOn = pd.chatOn !== false;
       state.stats = pd.stats || null;
@@ -440,6 +554,7 @@
       state.uid = uid;
       global.AGOrbNet.setUid(uid);
       sid = uid + '_' + global.AGOrbNet.getTabId();
+      try { await db.doc('deleted/' + uid).delete(); } catch (_) {}
     }
 
     let ph = '';
@@ -475,6 +590,9 @@
     if (!oldUser || chg) state.uchg = Date.now();
     if (ph && !state.ch) state.ch = ph;
     state.user = name;
+    state.banned = false;
+    state.bannedBy = '';
+    state.bannedAt = 0;
     if (!state.disp || state.disp === oldUser) state.disp = name;
 
     await db.doc('names/' + key).set({ uid, sid, name, t: Date.now() });
@@ -537,6 +655,7 @@
   async function updateProfileFields({ disp, bio, tagline, chatOn }) {
     await init();
     if (!state.user) return 'Sign in first.';
+    if (state.banned) return 'This account has been banned by an Admin.';
     if (disp !== undefined) {
       const sn = safeName(disp, 20);
       if (sn.err) return sn.err;
@@ -559,11 +678,14 @@
     return '';
   }
 
-  async function signOut() {
+  async function signOut(opts) {
+    opts = opts || {};
     await init();
     if (unsub) { try { unsub(); } catch (_) {} unsub = null; }
-    if (state.user) rememberDeviceAccount();
-    if (db && state.user) {
+    if (unsubBan) { try { unsubBan(); } catch (_) {} unsubBan = null; }
+    if (unsubDel) { try { unsubDel(); } catch (_) {} unsubDel = null; }
+    if (state.user && !opts.skipRemember) rememberDeviceAccount();
+    if (db && state.user && !opts.skipPresenceClear) {
       try { await db.doc('online/' + uid).set({ uid, user: state.user, t: 0 }); } catch (_) {}
       try { await db.doc('names/' + nk(state.user)).set({ uid, sid: '', name: state.user, t: 0 }); } catch (_) {}
       delete onlineMap[uid];
@@ -582,10 +704,18 @@
     try { sessionStorage.removeItem('ow_resume_v1'); } catch (_) {}
     Object.assign(state, {
       uid: newUid, user: '', disp: '', bio: '', tagline: '',
-      uchg: 0, ch: '', gh: '', verified: false, vip: false, isAdmin: false, roleT: 0,
-      chatOn: true, stats: null, alltime: null
+      uchg: 0, ch: '', gh: '', verified: false, vip: false, isAdmin: false,
+      banned: false, bannedBy: '', bannedAt: 0, notice: opts.notice || '',
+      roleT: 0, chatOn: true, stats: null, alltime: null
     });
     notify();
+  }
+
+  function clearNotice() {
+    if (state.notice) {
+      state.notice = '';
+      notify();
+    }
   }
 
   function onChange(fn) {
@@ -597,6 +727,8 @@
     init,
     getState,
     isAdminAccount,
+    isBanned: () => !!state.banned,
+    clearNotice,
     isOnline,
     onlineDotHtml,
     dedupeProfiles,
