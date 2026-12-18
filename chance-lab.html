@@ -1867,9 +1867,9 @@ addEventListener('beforeunload',clSaveAllNow);
    if(now-lastSpawn>spInt&&objs.length<BASE_SHAPES+maxExtra){lastSpawn=now;objs.push(makeShape(true))}
   }
 
-  const pMul=1+fade*(tier===6?6:tier===5?4:2.5);
-  const pathMul=1+fade*(tier===6?24:tier===5?16:10);
-  const rotMul=1+fade*(tier===6?5:tier===5?3.5:2.2);
+  const pMul=1;
+  const pathMul=1;
+  const rotMul=1;
   const pulseFreq=1.8+fade*(tier===6?2.2:tier===5?1.6:1.1);
   const pulseAmp=.08+fade*(tier===6?.35:tier===5?.26:.18);
   pulsePhase+=dt*pulseFreq;
