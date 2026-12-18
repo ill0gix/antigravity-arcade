@@ -116,20 +116,25 @@ function setup(name){setAll(false);crownCell=-1;document.getElementById('stg').t
  resize()}
 function ctr(i){return[pad+(i%N+.5)*cs,pad+(Math.floor(i/N)+.5)*cs]}
 function dist(a,b){return Math.max(Math.abs(a%N-b%N),Math.abs(Math.floor(a/N)-Math.floor(b/N)))}
-function send(i,t,amt){const c=cells[i];if(isH(c.o)){if(i===t||c.n<2)return;c.q=[{t,n:1e9,o:c.o}];return}let qd=0;c.q.forEach(it=>qd+=it.n);amt=Math.min(amt,c.n-1-qd);if(amt<1||i===t)return;c.q.push({t,n:amt,o:c.o})}
+const GRACE_MS=5000;
+function inGrace(){return running&&!tutorial&&clock<GRACE_MS}
+function graceBlocked(o,t){return inGrace()&&cells[t]&&cells[t].o>=0&&cells[t].o!==o}
+function send(i,t,amt){const c=cells[i];if(graceBlocked(c.o,t)){if(c.o===0&&!spectate){const[x,y]=ctr(t);fx.push({x,y,t:0,X:1,red:1})}return}if(isH(c.o)){if(i===t||c.n<2)return;c.q=[{t,n:1e9,o:c.o}];return}let qd=0;c.q.forEach(it=>qd+=it.n);amt=Math.min(amt,c.n-1-qd);if(amt<1||i===t)return;c.q.push({t,n:amt,o:c.o})}
 function hit(i,o){const c=cells[i];
  if(c.o===o){c.n++;c.hg=1;TS[o].gain++;return}
+ if(graceBlocked(o,i))return;
  const po=c.o;TS[o].dmg++;if(po>=0)TS[po].taken++;c.n--;c.hf=1;if(!LQ&&fx.length<500){const[hx,hy]=ctr(i);fx.push({x:hx,y:hy,t:0,P:1,o,a:Math.random()*6.28})}
  if(c.n<=0){if(po>=0){TS[o].kills++;TS[po].lost++}else TS[o].claims++;c.o=o;c.n=1;c.q=[];const[x,y]=ctr(i);fx.push({x,y,t:0,o,big:1})}}
 function waves(){
  cells.forEach((c,i)=>{if(!c.q.length){c.wt=0;return}c.wt=(c.wt||0)-wdt;if(c.wt>0)return;c.wt+=400;
   const it=c.q[0];if(c.o!==it.o){c.q=[];return}
+  if(graceBlocked(c.o,it.t)){c.q.shift();return}
   const k=Math.min(5,it.n,c.n-1);if(k<=0){if(it.n>1e8)c.q.shift();return}const fin=it.n>1e8&&c.n-k<=2&&!balls.some(b=>b.b===i&&b.o===c.o&&b.a!==i);c.n-=k;TS[c.o].sent+=k;it.n-=k;if(it.n<=0||fin)c.q.shift();
   const[x,y]=ctr(i),[tx,ty]=ctr(it.t),d=dist(i,it.t);
   if(fx.length<500){if(!LQ)fx.push({x,y,t:0,o:c.o});fx.push({x,y,t:0,M:1,o:c.o,a:Math.atan2(ty-y,tx-x)})}c.fl=1;shootFlag(c.o);
   for(let j=0;j<k;j++)balls.push({id:++nid,a:i,b:it.t,o:c.o,t:-j*0.03,dur:380+d*75,arc:(j-(k-1)/2)*cs*.28,sx:x,sy:y,tx,ty})})}
 const ST=['rush','tower','swarm','hunt','expand','snipe'];
-function pickT(k,s,r){let bt=-1,bs=-1e9;const fk=fa[k];for(let i=0;i<100;i++){const c=cells[i];if(c.o===k)continue;const d=dist(s,i);if(d>r)continue;const v=-c.n*PK-d*1.2-(c.n>cells[s].n*1.5?25:0)+Math.random()*7+(PM[i]>=c.n+2?-40:0)+(c.o===fk.grudge?(fk.hungry?26:12):0)+(c.o>=0?4:0)+(c.o===0?diff.bias:0)+(c.o===fk.grudge?14:0)+(c.o<0?(fk.style==='expand'?9:2):0)+Math.random()*diff.noise;if(v>bs){bs=v;bt=i}}return bt}
+function pickT(k,s,r){let bt=-1,bs=-1e9;const fk=fa[k];for(let i=0;i<100;i++){const c=cells[i];if(c.o===k||graceBlocked(k,i))continue;const d=dist(s,i);if(d>r)continue;const v=-c.n*PK-d*1.2-(c.n>cells[s].n*1.5?25:0)+Math.random()*7+(PM[i]>=c.n+2?-40:0)+(c.o===fk.grudge?(fk.hungry?26:12):0)+(c.o>=0?4:0)+(c.o===0?diff.bias:0)+(c.o===fk.grudge?14:0)+(c.o<0?(fk.style==='expand'?9:2):0)+Math.random()*diff.noise;if(v>bs){bs=v;bt=i}}return bt}
 function owned(k){const m=[];cells.forEach((c,i)=>{if(c.o===k)m.push(i)});return m.sort((a,b)=>cells[b].n-cells[a].n)}
 function aiTower(k){const mine=owned(k);if(!mine.length)return;const m=mine[0];let fed=0;
  for(const s of mine.slice(1)){if(cells[s].n>=3&&!cells[s].q.length&&fed<3){send(s,m,cells[s].n-1);fed++}}
@@ -137,7 +142,7 @@ function aiTower(k){const mine=owned(k);if(!mine.length)return;const m=mine[0];l
  if(cells[m].n>=diff.min*2&&!cells[m].q.length){const t=pickT(k,m,diff.range+2);if(t>=0&&(cells[m].n-1>cells[t].n+diff.margin||Math.random()<.35))send(m,t,cells[t].n+diff.margin+4)}else ai0(k)}
 function aiSwarm(k){const mine=owned(k).filter(s=>cells[s].n>=4&&!cells[s].q.length).sort(()=>Math.random()-.5).slice(0,3);
  for(const s of mine){const t=pickT(k,s,diff.range);if(t>=0&&(cells[t].n+2<cells[s].n||Math.random()<.3))send(s,t,cells[t].n+2)}}
-function pickS(k,s,r){let bt=-1,bs=-1e9;const fk=fa[k];for(let i=0;i<100;i++){const c=cells[i];if(c.o===k)continue;const d=dist(s,i);if(d>r)continue;
+function pickS(k,s,r){let bt=-1,bs=-1e9;const fk=fa[k];for(let i=0;i<100;i++){const c=cells[i];if(c.o===k||graceBlocked(k,i))continue;const d=dist(s,i);if(d>r)continue;
  const v=-c.n*PK-d*1.2-(c.n>cells[s].n*2.5?20:0)+Math.random()*7+(PM[i]>=c.n+2?-40:0)+(c.o===fk.grudge?(fk.hungry?26:12):0)+(c.o>=0?5:0)+(c.o>=0&&c.q.length?4:0)+(c.o===fk.grudge?6:0)+(c.o===0?diff.bias:0)+Math.random()*diff.noise;if(v>bs){bs=v;bt=i}}return bt}
 function aiSmart(k){
  const mine=owned(k);if(!mine.length)return;const m=mine[0],threat={},free=s=>!cells[s].q.length;
@@ -917,14 +922,14 @@ async function startOnline(host,info,resumeData){stopLobby();const n=info.order.
  else netShow('<h1 style="font-size:34px">STARTING</h1><div class="how">Waiting for the host…</div>','wait');
  saveResumeState()}
 function netCmd(o){if(netRoom&&online)netRoom.emit('cmd',{...o,sid:netSid}).catch(()=>{})}
-function doSend(s,i){if(online&&!netHost)netCmd({c:'send',s,i});else send(s,i,cells[s].n)}
+function doSend(s,i){if(graceBlocked(0,i)){const[x,y]=ctr(i);fx.push({x,y,t:0,X:1,red:1});return}if(online&&!netHost)netCmd({c:'send',s,i});else send(s,i,cells[s].n)}
 function onCmd(m){const d=m.data||{},g=netOrder.indexOf(d.sid);if(g<0||!d.c||netUids[g]!==m.by)return;if(netLeft.has(g))netLeft.delete(g);const t=toL(g),ok=i=>Number.isInteger(i)&&i>=0&&i<100;
- if(d.c==='send'&&ok(d.s)&&ok(d.i)&&cells[d.s].o===t&&d.s!==d.i)send(d.s,d.i,0);
+ if(d.c==='send'&&ok(d.s)&&ok(d.i)&&cells[d.s].o===t&&d.s!==d.i&&!graceBlocked(t,d.i))send(d.s,d.i,0);
  else if(d.c==='stop'&&ok(d.s)&&cells[d.s].o===t)cells[d.s].q=[];
- else if(d.c==='all'&&ok(d.i)){for(let s=0;s<100;s++)if(cells[s].o===t&&s!==d.i)send(s,d.i,0)}
+ else if(d.c==='all'&&ok(d.i)&&!graceBlocked(t,d.i)){for(let s=0;s<100;s++)if(cells[s].o===t&&s!==d.i)send(s,d.i,0)}
  else if(d.c==='stopall'){cells.forEach(c=>{if(c.o===t)c.q=[]})}
  else if(d.c==='fill'&&ok(d.s)&&Number.isInteger(d.b)&&cells[d.s].o===t&&netPB[t]&&netPB[t][d.b]){const a=Math.min(Math.max(1,d.a|0),cells[d.s].n-1);if(a>0){cells[d.s].n-=a;netPB[t][d.b].orbs+=a}}
- else if(d.c==='launch'&&ok(d.i)&&Number.isInteger(d.b)&&netPB[t]&&netPB[t][d.b]&&netPB[t][d.b].orbs>0&&cells[d.i].o!==t){const bm=netPB[t].splice(d.b,1)[0];fireBomb(t,d.i,bm.orbs)}}
+ else if(d.c==='launch'&&ok(d.i)&&Number.isInteger(d.b)&&netPB[t]&&netPB[t][d.b]&&netPB[t][d.b].orbs>0&&cells[d.i].o!==t&&!graceBlocked(t,d.i)){const bm=netPB[t].splice(d.b,1)[0];fireBomb(t,d.i,bm.orbs)}}
 function hostTick(dt){netAcc+=dt;if(netAcc<120)return;netAcc=0;netTickC++;
  const o=cells.map(c=>c.o<0?'x':toG(c.o)).join(''),n=cells.map(c=>c.n),s=[];cells.forEach((c,i)=>{if(c.q.length)s.push(i)});
  const bl=balls.slice(0,220).map(x=>[x.a,x.b,toG(x.o),+Math.max(0,x.t).toFixed(2),Math.round(x.dur),x.id,+(x.arc/cs).toFixed(2)]);
@@ -1080,9 +1085,9 @@ function pickVictim(k,f){const t=Array(NT).fill(0),n=Array(NT).fill(0);cells.for
 function grantBombs(){if(online){for(let t=0;t<NT;t++)if(cells.some(c=>c.o===t))netPB[t].push({orbs:0});return}if(!spectate)pb.push({orbs:0});for(let k=spectate?0:1;k<NT;k++){const f=fa[k];if(f&&cells.some(c=>c.o===k)){f.bombs=(f.bombs||0)+1;f.bwait=clock+3000+Math.random()*12000}}}
 function bombFrom(k){let b=-1,m=-1;cells.forEach((c,i)=>{if(c.o===k&&c.n>m){m=c.n;b=i}});return b}
 function fireBomb(k,t,dmg){const s=bombFrom(k),[tx,ty]=ctr(t),[sx,sy]=s>=0?ctr(s):[S/2,S+20];TS[k].bombs++;bombsFly.push({id:++nid,si:s,sx,sy,tx,ty,t:0,dur:900,i:t,dmg,o:k,arc:cs*.9})}
-function updBombs(dt){for(let j=bombsFly.length-1;j>=0;j--){const b=bombsFly[j];b.t+=dt/b.dur;if(b.t>=1){bombsFly.splice(j,1);const c=cells[b.i];if(c.o===b.o){const P=online?netPB[b.o]:(b.o===0?pb:null);if(P)P.push({orbs:b.dmg});continue}{const dm=Math.min(b.dmg,c.n);TS[b.o].bdmg+=dm;TS[b.o].dmg+=dm;if(c.o>=0)TS[c.o].taken+=dm}if(b.dmg>=c.n){if(c.o>=0){TS[b.o].kills++;TS[c.o].lost++}c.o=-1;c.n=2;c.q=[]}else c.n-=b.dmg;fx.push({x:b.tx,y:b.ty,t:0,B:1,dmg:b.dmg});sBoom()}}}
+function updBombs(dt){for(let j=bombsFly.length-1;j>=0;j--){const b=bombsFly[j];b.t+=dt/b.dur;if(b.t>=1){bombsFly.splice(j,1);const c=cells[b.i];if(c.o===b.o){const P=online?netPB[b.o]:(b.o===0?pb:null);if(P)P.push({orbs:b.dmg});continue}if(graceBlocked(b.o,b.i))continue;{const dm=Math.min(b.dmg,c.n);TS[b.o].bdmg+=dm;TS[b.o].dmg+=dm;if(c.o>=0)TS[c.o].taken+=dm}if(b.dmg>=c.n){if(c.o>=0){TS[b.o].kills++;TS[c.o].lost++}c.o=-1;c.n=2;c.q=[]}else c.n-=b.dmg;fx.push({x:b.tx,y:b.ty,t:0,B:1,dmg:b.dmg});sBoom()}}}
 function tickUI(){if(clock>=lastUI&&clock-lastUI<200)return;lastUI=clock;const s=Math.ceil((60000-bombT)/1000);document.getElementById('tt').textContent='Next bomb '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0');document.getElementById('tf').style.width=(bombT/600)+'%';document.getElementById('bc').textContent=pb.length;document.getElementById('gt').textContent=fmt(clock)}
-function bombAI(k){const f=fa[k];if(!f.bombs||clock<f.bwait||Math.random()>diff.bp)return;
+function bombAI(k){if(inGrace())return;const f=fa[k];if(!f.bombs||clock<f.bwait||Math.random()>diff.bp)return;
  const mode=f.bm;if(mode==='save'&&f.bombs<2)return;if(mode==='random'&&Math.random()<.6)return;
  const mine=owned(k);if(!mine.length)return;const targets=[];cells.forEach((c,i)=>{if(c.o>=0&&c.o!==k)targets.push(i)});if(!targets.length)return;
  const sc=i=>cells[i].n+(cells[i].o===f.grudge?(f.hungry?25:12):0)+(!spectate&&cells[i].o===0?diff.bias:0);
@@ -1106,7 +1111,7 @@ function askAmt(i){banner(false);ovPage='amt';const max=cells[i].n-1,bi=fillMode
  document.getElementById('a2').onclick=()=>{r.value=max;r.oninput()};
  document.getElementById('ac').onclick=()=>{const n=Math.min(+r.value,cells[i].n-1);if(n>0){cells[i].n-=n;pb[bi].orbs+=n}showBombs()};
  document.getElementById('ax').onclick=showBombs}
-function aiCampaign(k){const v=fa[k].grudge;if(v<0)return false;const tg=owned(v);if(!tg.length)return false;
+function aiCampaign(k){if(inGrace())return false;const v=fa[k].grudge;if(v<0)return false;const tg=owned(v);if(!tg.length)return false;
  const mine=owned(k).filter(s=>!cells[s].q.length&&cells[s].n>=Math.max(4,diff.min-2));if(!mine.length)return false;
  const targ=tg.slice().sort((a,b)=>cells[a].n-cells[b].n),left=mine.slice();let acted=false;
  for(const t of targ){if(!left.length)break;if(PM[t]>=cells[t].n+3)continue;const need=cells[t].n+diff.margin;
@@ -1116,14 +1121,14 @@ function aiCampaign(k){const v=fa[k].grudge;if(v<0)return false;const tg=owned(v
   for(const s of cand){grp.push(s);tot+=cells[s].n-1;if(tot>=need)break}
   if(tot>=need&&grp.length>1){let r=need;grp.forEach(s=>{const a=Math.min(cells[s].n-1,r);if(a>0){send(s,t,a);r-=a}left.splice(left.indexOf(s),1)});acted=true}}
  return acted}
-function aiGang(k){const mine=owned(k).filter(s=>!cells[s].q.length&&cells[s].n>=4);if(mine.length<2)return false;
+function aiGang(k){if(inGrace())return false;const mine=owned(k).filter(s=>!cells[s].q.length&&cells[s].n>=4);if(mine.length<2)return false;
  const tg=[];cells.forEach((c,i)=>{if(c.o>=0&&c.o!==k&&mine.some(s=>dist(s,i)<=diff.range+3))tg.push(i)});if(!tg.length)return false;
  tg.sort((a,b)=>cells[b].n-cells[a].n);const t=tg[Math.floor(Math.random()*Math.min(3,tg.length))];
  if(PM[t]>=cells[t].n+3)return false;const need=cells[t].n+diff.margin+2;
  const cand=mine.filter(s=>dist(s,t)<=diff.range+3).sort((a,b)=>dist(a,t)-dist(b,t)||cells[b].n-cells[a].n);let tot=0;const grp=[];
  for(const s of cand){grp.push(s);tot+=cells[s].n-1;if(tot>=need)break}
  if(tot<need||grp.length<2)return false;let r=need;grp.forEach(s=>{const a=Math.min(cells[s].n-1,r);if(a>0){send(s,t,a);r-=a}});return true}
-function aiSnipe(k){const mine=owned(k);if(!mine.length)return;const f=fa[k];let t=-1,bn=-1;
+function aiSnipe(k){if(inGrace())return ai0(k);const mine=owned(k);if(!mine.length)return;const f=fa[k];let t=-1,bn=-1;
  cells.forEach((c,i)=>{if(c.o!==k&&c.o>=0&&(f.grudge<0||c.o===f.grudge)&&c.n>bn){bn=c.n;t=i}});
  if(t<0||PM[t]>=cells[t].n+3)return ai0(k);
  const need=cells[t].n+diff.margin+3,srcs=mine.filter(s=>cells[s].n>=4&&dist(s,t)<=diff.range+4);let avail=0,tot=0;srcs.forEach(s=>avail+=cells[s].n-1);
@@ -1134,7 +1139,7 @@ function ai0(k){let cap0=-1,rec=Math.random()<.5;
  let mine=[];cells.forEach((c,i)=>{if(c.o===k)mine.push(i)});if(!mine.length)return;
  mine.sort((a,b)=>cells[b].n-cells[a].n);const best=mine[0];if(cells[best].n<diff.min)return;
  let bt=-1,bs=-1e9;
- for(let i=0;i<100;i++){const c=cells[i];if(c.o===k)continue;const d=dist(best,i);if(d>diff.range)continue;if(cap0<0)cap0=(diff.multi?mine:[best]).reduce((s,x)=>s+cells[x].n-1,0);if(c.n+diff.margin>cap0+1&&!rec)continue;
+ for(let i=0;i<100;i++){const c=cells[i];if(c.o===k||graceBlocked(k,i))continue;const d=dist(best,i);if(d>diff.range)continue;if(cap0<0)cap0=(diff.multi?mine:[best]).reduce((s,x)=>s+cells[x].n-1,0);if(c.n+diff.margin>cap0+1&&!rec)continue;
   const fk=fa[k],s=-c.n*PK-d*1.2+Math.random()*7+(PM[i]>=c.n+2?-40:0)+(c.o===fk.grudge?(fk.hungry?26:12):0)+(c.o>=0?4:0)+(c.o===0?diff.bias:0)+(c.o===fk.grudge?14:0)+(c.o<0?(fk.style==='expand'?9:2):0)+Math.random()*diff.noise;if(s>bs){bs=s;bt=i}}
  if(bt<0)return;
  const need=cells[bt].n+diff.margin,srcs=(diff.multi?mine:[best]).filter(s=>dist(s,bt)<=diff.range+1&&cells[s].n>2);
@@ -1210,7 +1215,7 @@ document.getElementById('all').onclick=()=>{if(running)setAll(!allMode)};
 function aim(e){const r=cv.getBoundingClientRect();ax=e.clientX-r.left;ay=e.clientY-r.top}
 function stopSend(i){if(online&&!netHost){netCmd({c:'stop',s:i});return}const c=cells[i];c.q=[];const[x,y]=ctr(i);fx.push({x,y,t:0,o:c.o,big:1})}
 cv.addEventListener('pointerdown',e=>{tap(e);if(selMode&&running){const i=cellAt(e);if(i<0)return;if(selMode==='fill'){if(cells[i].o===0&&cells[i].n>1){fillSrc=i;selMode=null;banner(false);sbShow()}}else if(selMode==='launch'){if(cells[i].o===0){banner('You can’t bomb your own cell. Pick another one.');return}doLaunch(selBomb,i);selMode=null;banner(false);sbShow()}return}if(!running||paused)return;const i=cellAt(e);if(i<0)return;if(spectate){if(cells[i].o>=0){focus=cells[i].o;spUI()}return}
- if(allMode){if(online&&!netHost)netCmd({c:'all',i});else for(let s=0;s<100;s++)if(cells[s].o===0&&s!==i)send(s,i,0);setAll(false);return}
+ if(allMode){if(graceBlocked(0,i)){const[x,y]=ctr(i);fx.push({x,y,t:0,X:1,red:1});setAll(false);return}if(online&&!netHost)netCmd({c:'all',i});else for(let s=0;s<100;s++)if(cells[s].o===0&&s!==i)send(s,i,0);setAll(false);return}
  if(cells[i].o!==0)return;src=i;sel=[i];aim(e)});
 cv.addEventListener('pointermove',e=>{if(src>=0)aim(e)});
 addEventListener('pointerup',e=>{if(src<0)return;const i=cellAt(e),s=src;src=-1;sel=[];
@@ -1263,6 +1268,29 @@ function render(){const NTR=LQ?0:heavy?1:balls.length>160?2:balls.length>70?3:6;
   
   if(LQ){ctx.fillStyle=col(b.o,1,75);ctx.beginPath();ctx.arc(x,y,cs*.09,0,7);ctx.fill()}else{const r=cs*.3;ctx.drawImage(spr(b.o),x-r,y-r,r*2,r*2)}});
  bombsFly.forEach(b=>{const t=b.t,x=b.sx+(b.tx-b.sx)*t,y=b.sy+(b.ty-b.sy)*t-Math.sin(Math.PI*t)*b.arc*2,r=cs*(.16+.1*Math.sin(Math.PI*t));ctx.shadowColor='#ff7a00';ctx.shadowBlur=18;ctx.fillStyle='#111';ctx.strokeStyle=col(b.o,1);ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.stroke();ctx.fillStyle='#ffb300';ctx.beginPath();ctx.arc(x+r*.6,y-r*.9,r*.28,0,7);ctx.fill()});
+ if(running&&!tutorial&&clock<GRACE_MS+1300){
+  ctx.save();
+  const rem=Math.max(0,GRACE_MS-clock),inG=rem>0;
+  const bw=Math.min(S*.86,340),bh=inG?40:32,bx=(S-bw)/2,by=pad+8;
+  const alpha=inG?1:Math.max(0,1-(clock-GRACE_MS)/1300);
+  ctx.globalAlpha=alpha;
+  rr(bx,by,bw,bh,12);
+  ctx.fillStyle=inG?'rgba(8,18,32,.86)':'rgba(40,10,10,.88)';ctx.fill();
+  ctx.strokeStyle=inG?'#5ef':'#ff5e5e';ctx.lineWidth=2;ctx.shadowColor=inG?'#5ef':'#ff5e5e';ctx.shadowBlur=12;ctx.stroke();ctx.shadowBlur=0;
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  if(inG){
+   const sec=Math.ceil(rem/1000);
+   ctx.font=`800 ${Math.max(12,Math.min(15,S*.032))}px system-ui,sans-serif`;ctx.fillStyle='#fff';
+   ctx.fillText(`GRACE PERIOD: ${sec}s — Claim empty space!`,S/2,by+15);
+   const pw=bw-24,px=bx+12,py=by+29;
+   rr(px,py,pw,5,3);ctx.fillStyle='rgba(255,255,255,.16)';ctx.fill();
+   rr(px,py,pw*(rem/GRACE_MS),5,3);ctx.fillStyle='#5ef';ctx.fill();
+  }else{
+   ctx.font=`900 ${Math.max(13,Math.min(16,S*.034))}px system-ui,sans-serif`;ctx.fillStyle='#ff8a8a';
+   ctx.fillText('FIGHT! Grace period ended',S/2,by+bh/2+1);
+  }
+  ctx.restore();
+ }
  ctx.shadowBlur=0}
 HELP.name=HELP.lobby;HELP.disp=HELP.lobby;
 let last=performance.now();
