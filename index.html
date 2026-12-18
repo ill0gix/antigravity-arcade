@@ -1,0 +1,1326 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="neon">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UltimateGames — Arcade</title>
+<meta name="description" content="UltimateGames — Play all 8 arcade games including Orb Wars (Online & Solo), Hotel 50, Portal Defenders TD, Shape Siege, Grid Runner, Cubeworld, Chance Lab & Blockforge.">
+<style>
+  :root {
+    --bg: #05070e;
+    --surface: rgba(11, 15, 28, 0.88);
+    --surface-solid: #0b0f1c;
+    --surface-2: rgba(24, 32, 54, 0.85);
+    --ink: #f4f7ff;
+    --muted: #9aa7c2;
+    --radius: 18px;
+    --rgb-linear: linear-gradient(90deg, #ff0055, #ff7b00, #ffee00, #00ff88, #00e5ff, #3b82f6, #a855f7, #ff00cc, #ff0055);
+    --rgb-linear-v: linear-gradient(180deg, #ff0055, #ff7b00, #ffee00, #00ff88, #00e5ff, #3b82f6, #a855f7, #ff00cc, #ff0055);
+  }
+
+  :root[data-theme="chill"] {
+    --surface: rgba(13, 17, 28, 0.94);
+    --surface-solid: #0d111c;
+  }
+
+  @keyframes rgbFlowRight {
+    0% { background-position: 0% 50%; }
+    100% { background-position: 300% 50%; }
+  }
+  @keyframes rgbFlowLeft {
+    0% { background-position: 300% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+  @keyframes rgbFlowDown {
+    0% { background-position: 50% 0%; }
+    100% { background-position: 50% 300%; }
+  }
+  @keyframes rgbFlowUp {
+    0% { background-position: 50% 300%; }
+    100% { background-position: 50% 0%; }
+  }
+  @keyframes hueShift {
+    0% { filter: hue-rotate(0deg); }
+    100% { filter: hue-rotate(360deg); }
+  }
+  @keyframes bgPulseA {
+    0%, 100% { opacity: 0.22; transform: translate(0, 0) scale(1); }
+    50% { opacity: 0.62; transform: translate(4%, -3%) scale(1.18); }
+  }
+  @keyframes bgPulseB {
+    0%, 100% { opacity: 0.56; transform: translate(0, 0) scale(1.12); }
+    50% { opacity: 0.16; transform: translate(-4%, 4%) scale(0.92); }
+  }
+  @keyframes bgPulseC {
+    0%, 100% { opacity: 0.28; transform: scale(0.95); }
+    50% { opacity: 0.54; transform: scale(1.15); }
+  }
+  @keyframes titleGlow {
+    0%, 100% { filter: drop-shadow(0 0 14px rgba(0, 229, 255, 0.6)) drop-shadow(0 0 30px rgba(217, 70, 239, 0.4)); }
+    50% { filter: drop-shadow(0 0 22px rgba(255, 0, 128, 0.7)) drop-shadow(0 0 40px rgba(0, 255, 136, 0.45)); }
+  }
+  @keyframes cardIn {
+    from { opacity: 0; transform: translateY(16px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes sheen {
+    0% { transform: translateX(-140%) skewX(-22deg); }
+    100% { transform: translateX(260%) skewX(-22deg); }
+  }
+  @keyframes dotPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.75); transform: scale(1); }
+    50% { box-shadow: 0 0 0 6px rgba(74, 222, 128, 0); transform: scale(1.15); }
+  }
+  @keyframes gridBreath {
+    0%, 100% { opacity: 0.14; }
+    50% { opacity: 0.36; }
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  /* ---- Full-Screen Pulsing & Fading Background ---- */
+  .bg-stage {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 0%, #0d152e 0%, #05070e 68%, #020308 100%);
+  }
+  .bg-orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(95px);
+    mix-blend-mode: screen;
+    will-change: transform, opacity;
+  }
+  .bg-orb.a {
+    width: 62vmax; height: 62vmax;
+    top: -18vmax; left: -12vmax;
+    background: radial-gradient(circle, rgba(0, 229, 255, 0.58), rgba(99, 102, 241, 0.25) 55%, transparent 72%);
+    animation: bgPulseA 9s ease-in-out infinite;
+  }
+  .bg-orb.b {
+    width: 58vmax; height: 58vmax;
+    bottom: -16vmax; right: -12vmax;
+    background: radial-gradient(circle, rgba(255, 0, 128, 0.52), rgba(168, 85, 247, 0.28) 55%, transparent 72%);
+    animation: bgPulseB 11s ease-in-out infinite;
+  }
+  .bg-orb.c {
+    width: 46vmax; height: 46vmax;
+    top: 32%; left: 32%;
+    background: radial-gradient(circle, rgba(0, 255, 136, 0.34), rgba(0, 180, 255, 0.16) 55%, transparent 72%);
+    animation: bgPulseC 13s ease-in-out infinite;
+  }
+  .bg-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0, 229, 255, 0.15) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(217, 70, 239, 0.15) 1px, transparent 1px);
+    background-size: 46px 46px;
+    mask-image: radial-gradient(ellipse 85% 75% at 50% 40%, #000 30%, transparent 100%);
+    -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 40%, #000 30%, transparent 100%);
+    animation: gridBreath 6s ease-in-out infinite;
+  }
+  #bg-fx {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0.78;
+  }
+  :root[data-theme="chill"] .bg-orb { animation-duration: 22s; opacity: 0.18 !important; }
+  :root[data-theme="chill"] #bg-fx { opacity: 0.25; }
+
+  /* ---- Fast Flowing RGB Lines Around Entire Screen ---- */
+  .screen-rgb-frame {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    pointer-events: none;
+  }
+  .screen-rgb-edge {
+    position: absolute;
+    pointer-events: none;
+  }
+  .screen-rgb-edge.top {
+    top: 0; left: 0; right: 0; height: 5px;
+    background: var(--rgb-linear);
+    background-size: 300% 100%;
+    animation: rgbFlowLeft 5.5s linear infinite;
+    box-shadow: 0 0 18px rgba(0, 229, 255, 0.8), 0 0 30px rgba(255, 0, 128, 0.45);
+  }
+  .screen-rgb-edge.bottom {
+    bottom: 0; left: 0; right: 0; height: 5px;
+    background: var(--rgb-linear);
+    background-size: 300% 100%;
+    animation: rgbFlowRight 5.5s linear infinite;
+    box-shadow: 0 0 18px rgba(255, 0, 128, 0.8), 0 0 30px rgba(0, 255, 136, 0.45);
+  }
+  .screen-rgb-edge.right {
+    top: 0; right: 0; bottom: 0; width: 5px;
+    background: var(--rgb-linear-v);
+    background-size: 100% 300%;
+    animation: rgbFlowUp 5.5s linear infinite;
+    box-shadow: 0 0 18px rgba(168, 85, 247, 0.8), 0 0 30px rgba(0, 229, 255, 0.45);
+  }
+  .screen-rgb-edge.left {
+    top: 0; left: 0; bottom: 0; width: 5px;
+    background: var(--rgb-linear-v);
+    background-size: 100% 300%;
+    animation: rgbFlowDown 5.5s linear infinite;
+    box-shadow: 0 0 18px rgba(0, 255, 136, 0.8), 0 0 30px rgba(255, 123, 0, 0.45);
+  }
+  .screen-rgb-glow {
+    position: fixed;
+    inset: 0;
+    z-index: 9998;
+    pointer-events: none;
+    box-shadow:
+      inset 0 0 26px rgba(0, 229, 255, 0.25),
+      inset 0 0 54px rgba(217, 70, 239, 0.16);
+    animation: hueShift 12s linear infinite;
+  }
+
+  /* ---- Main Container ---- */
+  #hub-view {
+    position: relative;
+    z-index: 2;
+    min-height: 100%;
+    padding: 34px 22px 64px;
+  }
+  .container {
+    max-width: 1180px;
+    margin: 0 auto;
+  }
+
+  /* ---- Fast Flowing RGB Laser Divider Lines ---- */
+  .rgb-line {
+    height: 3px;
+    width: 100%;
+    border-radius: 999px;
+    background: var(--rgb-linear);
+    background-size: 300% 100%;
+    animation: rgbFlowLeft 5.5s linear infinite;
+    box-shadow: 0 0 14px rgba(0, 229, 255, 0.65), 0 0 26px rgba(217, 70, 239, 0.4);
+    margin: 22px 0 24px;
+  }
+
+  /* ---- Top Header / Hero ---- */
+  header.topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .brand-mark {
+    position: relative;
+    width: 58px;
+    height: 58px;
+    border-radius: 16px;
+    padding: 3px;
+    background: var(--rgb-linear);
+    background-size: 300% 100%;
+    animation: rgbFlowLeft 5.5s linear infinite;
+    box-shadow: 0 0 24px rgba(0, 229, 255, 0.45), 0 0 38px rgba(255, 0, 128, 0.28);
+    flex-shrink: 0;
+  }
+  .brand-mark-inner {
+    width: 100%;
+    height: 100%;
+    border-radius: 13px;
+    background: #080c18;
+    display: grid;
+    place-items: center;
+  }
+  h1.hero-title {
+    margin: 0;
+    font-size: clamp(34px, 5vw, 50px);
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    background: var(--rgb-linear);
+    background-size: 300% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: rgbFlowLeft 7s linear infinite, titleGlow 4s ease-in-out infinite;
+  }
+  .subtitle {
+    margin: 6px 0 0;
+    color: var(--muted);
+    font-size: 14.5px;
+    max-width: 600px;
+  }
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  /* ---- Fast Flowing RGB Bordered Buttons ---- */
+  .rgb-btn-shell {
+    position: relative;
+    display: inline-flex;
+    padding: 2.5px;
+    border-radius: 999px;
+    background: var(--rgb-linear);
+    background-size: 300% 100%;
+    animation: rgbFlowLeft 5.5s linear infinite;
+    box-shadow: 0 0 18px rgba(0, 229, 255, 0.35);
+    transition: transform 0.18s cubic-bezier(.22,1,.36,1), box-shadow 0.2s ease;
+  }
+  .rgb-btn-shell:hover {
+    transform: translateY(-2px) scale(1.04);
+    box-shadow: 0 0 26px rgba(0, 229, 255, 0.68), 0 0 38px rgba(217, 70, 239, 0.42);
+  }
+  .rgb-btn-shell:active { transform: scale(0.96); }
+
+  .pill-stat {
+    font-size: 13px;
+    font-weight: 700;
+    color: #e2e8f0;
+    background: rgba(11, 16, 30, 0.92);
+    border: 1px solid rgba(0, 229, 255, 0.45);
+    box-shadow: 0 0 14px rgba(0, 229, 255, 0.2);
+    padding: 8px 14px;
+    border-radius: 999px;
+    letter-spacing: 0.01em;
+  }
+  .icon-btn {
+    height: 36px;
+    padding: 0 16px;
+    border-radius: 999px;
+    border: none;
+    background: #0a0f1e;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    letter-spacing: 0.02em;
+  }
+
+  /* ---- Toolbar: Fast Flowing RGB Filter Chips & Search ---- */
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+  }
+  .chip {
+    position: relative;
+    border: none;
+    padding: 2px;
+    border-radius: 999px;
+    background: var(--rgb-linear);
+    background-size: 300% 100%;
+    animation: rgbFlowLeft 6s linear infinite;
+    cursor: pointer;
+    transition: transform 0.18s cubic-bezier(.22,1,.36,1), box-shadow 0.2s ease, opacity 0.2s ease;
+    box-shadow: 0 0 12px rgba(0, 229, 255, 0.18);
+  }
+  .chip > span {
+    display: block;
+    padding: 7px 15px;
+    border-radius: 999px;
+    background: rgba(10, 14, 26, 0.94);
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 700;
+    transition: color 0.18s ease, background 0.18s ease;
+  }
+  .chip:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 22px rgba(0, 229, 255, 0.55);
+  }
+  .chip:hover > span { color: #ffffff; }
+  .chip.active {
+    animation-duration: 1.2s;
+    box-shadow: 0 0 24px rgba(0, 229, 255, 0.65), 0 0 34px rgba(217, 70, 239, 0.38);
+  }
+  .chip.active > span {
+    background: linear-gradient(135deg, rgba(16, 24, 48, 0.86), rgba(30, 16, 52, 0.86));
+    color: #ffffff;
+    text-shadow: 0 0 10px rgba(0, 229, 255, 0.78);
+  }
+  .chip:active { transform: scale(0.95); }
+
+  .search-wrap {
+    position: relative;
+    padding: 2px;
+    border-radius: 12px;
+    background: var(--rgb-linear);
+    background-size: 300% 100%;
+    animation: rgbFlowLeft 6s linear infinite;
+    transition: box-shadow 0.2s ease;
+    width: 260px;
+    max-width: 100%;
+    box-shadow: 0 0 14px rgba(0, 229, 255, 0.22);
+  }
+  .search-wrap:focus-within {
+    animation-duration: 1.1s;
+    box-shadow: 0 0 26px rgba(0, 229, 255, 0.65);
+  }
+  .search-input {
+    width: 100%;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 10px;
+    border: none;
+    background: #090d1a;
+    color: var(--ink);
+    font-size: 14px;
+    outline: none;
+    display: block;
+  }
+  .search-input::placeholder { color: #64748b; }
+
+  /* ---- Game Cards Grid with Fast Flowing RGB Border Line ---- */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 22px;
+  }
+  .card {
+    position: relative;
+    border-radius: var(--radius);
+    padding: 2.5px;
+    background: var(--rgb-linear);
+    background-size: 300% 100%;
+    animation: cardIn 0.42s cubic-bezier(.22,1,.36,1) both, rgbFlowLeft 7.5s linear infinite;
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.6);
+    transition: transform 0.26s cubic-bezier(.22,1,.36,1), box-shadow 0.26s ease;
+  }
+  .card:hover {
+    transform: translateY(-6px) scale(1.014);
+    animation: cardIn 0.42s cubic-bezier(.22,1,.36,1) both, rgbFlowLeft 4s linear infinite;
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.75), 0 0 32px rgba(0, 229, 255, 0.42), 0 0 48px rgba(217, 70, 239, 0.25);
+  }
+
+  .card-inner {
+    height: 100%;
+    border-radius: calc(var(--radius) - 2.5px);
+    background: var(--surface);
+    backdrop-filter: blur(12px);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .cover {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+    background: #070a14;
+    border-bottom: 1px solid rgba(120, 150, 220, 0.2);
+    display: block;
+    text-decoration: none;
+  }
+  .cover::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(120deg, transparent 25%, rgba(255, 255, 255, 0.18) 50%, transparent 75%);
+    transform: translateX(-140%) skewX(-22deg);
+    pointer-events: none;
+  }
+  .card:hover .cover::after {
+    animation: sheen 0.85s ease forwards;
+  }
+  .cover svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    transition: transform 0.35s cubic-bezier(.22,1,.36,1), filter 0.3s ease;
+  }
+  .card:hover .cover svg {
+    transform: scale(1.05);
+    filter: saturate(1.18) brightness(1.06);
+  }
+  .genre-tag {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(6, 10, 22, 0.84);
+    border: 1px solid rgba(0, 229, 255, 0.45);
+    color: #e0f7ff;
+    box-shadow: 0 0 12px rgba(0, 229, 255, 0.35);
+    backdrop-filter: blur(6px);
+  }
+  .card-body {
+    padding: 18px 18px 16px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    gap: 10px;
+  }
+  .card-title-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .card h2 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -0.015em;
+    color: #ffffff;
+    text-shadow: 0 0 16px rgba(0, 229, 255, 0.25);
+  }
+  .card-desc {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.52;
+    color: var(--muted);
+    flex: 1;
+  }
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .tag {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #cbd5e1;
+    background: rgba(30, 41, 70, 0.74);
+    border: 1px solid rgba(100, 140, 220, 0.22);
+    padding: 3px 9px;
+    border-radius: 999px;
+  }
+  .card-footer {
+    margin-top: 6px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(120, 150, 220, 0.16);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .controls-hint {
+    font-size: 12px;
+    color: #7c8aa6;
+  }
+  .btn-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  /* ---- Play Button with Fast Flowing Side-to-Side RGB Line Around It ---- */
+  .play-btn {
+    position: relative;
+    flex: 1;
+    padding: 3px;
+    border-radius: 12px;
+    text-decoration: none;
+    background: var(--rgb-linear);
+    background-size: 300% 100%;
+    animation: rgbFlowLeft 5s linear infinite;
+    box-shadow: 0 0 18px rgba(0, 229, 255, 0.32), 0 0 26px rgba(217, 70, 239, 0.22);
+    transition: transform 0.2s cubic-bezier(.22,1,.36,1), box-shadow 0.22s ease;
+    display: flex;
+  }
+  .play-btn-inner {
+    position: relative;
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, #0b1224 0%, #111936 100%);
+    color: #ffffff;
+    font-size: 13.5px;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    overflow: hidden;
+    transition: background 0.2s ease, text-shadow 0.2s ease;
+  }
+  .play-btn-inner::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(120deg, transparent 20%, rgba(255, 255, 255, 0.24) 50%, transparent 80%);
+    transform: translateX(-140%) skewX(-22deg);
+    pointer-events: none;
+  }
+  .play-btn:hover {
+    transform: translateY(-2px) scale(1.028);
+    animation-duration: 0.9s;
+    box-shadow: 0 0 26px rgba(0, 229, 255, 0.72), 0 0 42px rgba(255, 0, 128, 0.48);
+  }
+  .play-btn:hover .play-btn-inner {
+    background: linear-gradient(135deg, #101b38 0%, #1b1640 100%);
+    text-shadow: 0 0 12px rgba(0, 229, 255, 0.9);
+  }
+  .play-btn:hover .play-btn-inner::after {
+    animation: sheen 0.7s ease forwards;
+  }
+  .play-btn:active {
+    transform: scale(0.96);
+  }
+  .play-arrow {
+    display: inline-block;
+    transition: transform 0.2s cubic-bezier(.22,1,.36,1);
+  }
+  .play-btn:hover .play-arrow {
+    transform: translateX(5px);
+  }
+  .mp-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #4ade80;
+    flex-shrink: 0;
+    animation: dotPulse 1.8s ease-in-out infinite;
+  }
+
+  /* ---- Footnote with Fast Flowing RGB Border ---- */
+  .footnote {
+    position: relative;
+    margin-top: 32px;
+    padding: 2.5px;
+    border-radius: 14px;
+    background: var(--rgb-linear);
+    background-size: 300% 100%;
+    animation: rgbFlowLeft 6s linear infinite;
+    box-shadow: 0 0 24px rgba(0, 229, 255, 0.22);
+  }
+  .footnote-inner {
+    padding: 16px 20px;
+    border-radius: 11.5px;
+    background: rgba(9, 13, 24, 0.94);
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--muted);
+  }
+  .footnote strong { color: #ffffff; }
+
+  @media (max-width: 640px) {
+    #hub-view { padding: 20px 14px 44px; }
+    .grid { grid-template-columns: 1fr; }
+    .search-wrap { width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  }
+  /* ---- UltimateGames Account Hub ---- */
+  .ug-b-wrap { display: inline-flex; align-items: center; gap: 3px; vertical-align: middle; margin-right: 5px; }
+  .ug-b-ic { display: inline-flex; width: 16px; height: 16px; flex-shrink: 0; }
+  .ug-b-ic svg { width: 100%; height: 100%; display: block; }
+  .ug-acc-btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 8px 14px; border: 0; border-radius: 10px;
+    background: #0b1122; color: #f8fafc; font-weight: 700; font-size: 13px;
+    cursor: pointer; white-space: nowrap; transition: transform .15s, background .15s;
+  }
+  .ug-acc-btn:hover { background: #121c38; transform: translateY(-1px); }
+  .ug-on-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 8px rgba(34, 197, 94, .85); margin-left: 6px; vertical-align: middle; flex-shrink: 0; }
+  #ug-modal {
+    position: fixed; inset: 0; z-index: 10020; display: none;
+    align-items: center; justify-content: center; padding: 18px;
+    background: rgba(3, 6, 16, 0.78); backdrop-filter: blur(8px);
+  }
+  #ug-modal.open { display: flex; }
+  .ug-sheet {
+    position: relative; width: min(460px, 95vw); max-height: 90vh; overflow-y: auto;
+    border-radius: 20px; padding: 2px;
+    background: var(--rgb-linear); background-size: 300% 100%;
+    animation: rgbFlowLeft 7.5s linear infinite;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, .65), 0 0 36px rgba(0, 229, 255, .22);
+  }
+  .ug-sheet-in {
+    background: linear-gradient(180deg, #0d1428 0%, #070b17 100%);
+    border-radius: 18px; padding: 22px 22px 20px; color: #eef2ff;
+  }
+  .ug-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+  .ug-head h2 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -.01em; }
+  .ug-x {
+    background: rgba(255,255,255,.08); color: #e2e8f0; border: 1px solid rgba(255,255,255,.14);
+    border-radius: 10px; width: 34px; height: 34px; font-size: 18px; cursor: pointer;
+  }
+  .ug-x:hover { background: rgba(255,255,255,.16); }
+  .ug-note { font-size: 13px; color: #94a3b8; line-height: 1.5; margin: 0 0 14px; }
+  .ug-lbl { display: block; font-size: 12px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: .05em; margin: 10px 0 5px; }
+  .ug-in, .ug-ta {
+    width: 100%; background: rgba(15, 23, 42, .9); color: #f8fafc;
+    border: 1px solid rgba(148, 163, 184, .28); border-radius: 11px;
+    padding: 10px 12px; font: inherit; font-size: 14px; outline: none;
+  }
+  .ug-in:focus, .ug-ta:focus { border-color: #00e5ff; box-shadow: 0 0 0 3px rgba(0, 229, 255, .15); }
+  .ug-ta { resize: vertical; min-height: 76px; }
+  .ug-err { color: #fb7185; font-size: 13px; min-height: 18px; margin-top: 8px; font-weight: 600; }
+  .ug-ok { color: #34d399; font-size: 13px; min-height: 18px; margin-top: 6px; font-weight: 600; }
+  .ug-btn {
+    width: 100%; padding: 11px 14px; border: 0; border-radius: 11px;
+    font: inherit; font-weight: 800; font-size: 14px; cursor: pointer; margin-top: 10px;
+    background: linear-gradient(90deg, #00e5ff, #a855f7); color: #050814;
+    transition: transform .12s, filter .12s;
+  }
+  .ug-btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+  .ug-btn.sec { background: rgba(255,255,255,.08); color: #e2e8f0; border: 1px solid rgba(255,255,255,.15); }
+  .ug-btn.danger { background: rgba(239, 68, 68, .16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, .35); }
+  .ug-prof-card {
+    display: flex; align-items: center; gap: 14px; padding: 14px;
+    border-radius: 14px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1);
+    margin-bottom: 14px;
+  }
+  .ug-av-big {
+    width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center;
+    font-size: 22px; font-weight: 900; color: #f8fafc; flex-shrink: 0;
+    background: linear-gradient(135deg, #1e293b, #334155); border: 1px solid rgba(255,255,255,.18);
+  }
+  .ug-prof-name { font-size: 18px; font-weight: 800; display: flex; align-items: center; flex-wrap: wrap; gap: 2px; }
+  .ug-prof-handle { font-size: 13px; color: #94a3b8; }
+  .ug-prof-tag { font-size: 12px; color: #67e8f9; margin-top: 3px; }
+  .ug-row { display: flex; gap: 8px; margin-top: 10px; }
+  .ug-row > * { flex: 1; margin-top: 0; }
+  .ug-chk { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #cbd5e1; margin-top: 10px; cursor: pointer; }
+  .ug-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .ug-stat { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); border-radius: 10px; padding: 8px; text-align: center; }
+  .ug-stat b { display: block; font-size: 16px; color: #f8fafc; }
+  .ug-stat span { font-size: 11px; color: #94a3b8; }
+</style>
+<script src="./vendor/peerjs.min.js"></script>
+<script src="./orb-wars-net.js?v=20261218h"></script>
+<script src="./ug-account.js?v=20261218h"></script>
+</head>
+<body>
+<div class="bg-stage" aria-hidden="true">
+  <div class="bg-orb a"></div>
+  <div class="bg-orb b"></div>
+  <div class="bg-orb c"></div>
+  <div class="bg-grid"></div>
+  <canvas id="bg-fx"></canvas>
+</div>
+<div class="screen-rgb-glow" aria-hidden="true"></div>
+<div class="screen-rgb-frame" aria-hidden="true">
+  <div class="screen-rgb-edge top"></div>
+  <div class="screen-rgb-edge right"></div>
+  <div class="screen-rgb-edge bottom"></div>
+  <div class="screen-rgb-edge left"></div>
+</div>
+
+<div id="hub-view">
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <div class="brand-mark-inner">
+            <svg width="30" height="30" viewBox="0 0 28 28" fill="none">
+              <defs>
+                <linearGradient id="ugGrad" x1="0" y1="0" x2="28" y2="28" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#00e5ff"/>
+                  <stop offset="50%" stop-color="#a855f7"/>
+                  <stop offset="100%" stop-color="#ff0080"/>
+                </linearGradient>
+              </defs>
+              <path d="M7 5V15.5C7 19.4 10.1 22.5 14 22.5C17.9 22.5 21 19.4 21 15.5V5" stroke="url(#ugGrad)" stroke-width="3.4" stroke-linecap="round"/>
+              <circle cx="14" cy="12" r="2.6" fill="#00ff88"/>
+            </svg>
+          </div>
+        </div>
+        <div>
+          <h1 class="hero-title">UltimateGames</h1>
+          <p class="subtitle">8 neon arcade games — Orb Wars (Online &amp; Solo) plus 7 single-player games, built for instant play.</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span class="pill-stat" id="count-pill">8 Playable Games</span>
+        <span class="rgb-btn-shell">
+          <button class="ug-acc-btn" id="ug-acc-btn" type="button">Account / Sign In</button>
+        </span>
+        <span class="rgb-btn-shell">
+          <button class="icon-btn" id="theme-btn" type="button" aria-label="Toggle glow intensity">RGB: MAX</button>
+        </span>
+      </div>
+    </header>
+
+    <div class="rgb-line" aria-hidden="true"></div>
+
+    <div class="toolbar">
+      <div class="filters" id="filters" role="tablist" aria-label="Filter games by genre">
+        <button class="chip active" data-cat="all" type="button"><span>All Games</span></button>
+        <button class="chip" data-cat="Strategy" type="button"><span>Strategy</span></button>
+        <button class="chip" data-cat="Action" type="button"><span>Action</span></button>
+        <button class="chip" data-cat="Horror" type="button"><span>Horror</span></button>
+        <button class="chip" data-cat="Adventure" type="button"><span>Adventure</span></button>
+        <button class="chip" data-cat="Sandbox" type="button"><span>Sandbox</span></button>
+        <button class="chip" data-cat="RNG" type="button"><span>RNG</span></button>
+      </div>
+      <div class="search-wrap">
+        <input class="search-input" id="search" type="search" placeholder="Search games..." aria-label="Search games">
+      </div>
+    </div>
+
+    <main class="grid" id="grid"></main>
+
+    <aside class="footnote">
+      <div class="footnote-inner">
+        <strong>UltimateGames Arcade:</strong> <strong>Orb Wars</strong> includes live Online multiplayer (Public &amp; Private rooms, 5s Grace Period, Accounts, Badges &amp; Admin) alongside Offline AI play, while all other 7 games are pure single-player. Every file uses relative paths for instant play on <strong>GitHub Pages</strong> or <strong>itch.io</strong>.
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+const GAMES = [
+  {
+    id: 'orb-wars',
+    title: 'Orb Wars',
+    file: 'orb-wars.html',
+    unified: true,
+    genre: 'Strategy',
+    desc: 'Unified Online (Public & Private matches with room codes, 5s grace period, Accounts, VIP/Verified/Admin badges, Vault, DMs & Feedback) + Offline (1–99 AI rivals, Bombs, Tutorial & Stats).',
+    tags: ['Online & Solo', '5s Grace Period', 'Badges & Admin', '1–99 AI'],
+    controls: 'Online + Offline built in · Drag cell to attack · Send ALL · Bombs',
+    cover: `<svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">
+      <rect width="320" height="180" fill="#05070c"/>
+      <g stroke-width="2">
+        <rect x="34" y="24" width="42" height="36" rx="4" fill="#06b6d4" fill-opacity="0.28" stroke="#22d3ee"/>
+        <text x="55" y="47" text-anchor="middle" fill="#fff" font-size="14" font-weight="800" font-family="sans-serif">28</text>
+        <rect x="84" y="24" width="42" height="36" rx="4" fill="#06b6d4" fill-opacity="0.28" stroke="#ffd400" stroke-width="2.6"/>
+        <text x="105" y="47" text-anchor="middle" fill="#fff" font-size="14" font-weight="800" font-family="sans-serif">19</text>
+        <rect x="134" y="24" width="42" height="36" rx="4" fill="#1e2430" stroke="#3b4456"/>
+        <text x="155" y="47" text-anchor="middle" fill="#94a3b8" font-size="14" font-weight="800" font-family="sans-serif">5</text>
+        <rect x="184" y="24" width="42" height="36" rx="4" fill="#ec4899" fill-opacity="0.28" stroke="#f472b6"/>
+        <text x="205" y="47" text-anchor="middle" fill="#fff" font-size="14" font-weight="800" font-family="sans-serif">22</text>
+        <rect x="234" y="24" width="42" height="36" rx="4" fill="#ec4899" fill-opacity="0.28" stroke="#f472b6"/>
+        <text x="255" y="47" text-anchor="middle" fill="#fff" font-size="14" font-weight="800" font-family="sans-serif">34</text>
+
+        <rect x="34" y="72" width="42" height="36" rx="4" fill="#1e2430" stroke="#3b4456"/>
+        <text x="55" y="95" text-anchor="middle" fill="#94a3b8" font-size="14" font-weight="800" font-family="sans-serif">5</text>
+        <rect x="84" y="72" width="42" height="36" rx="4" fill="#22c55e" fill-opacity="0.28" stroke="#4ade80"/>
+        <text x="105" y="95" text-anchor="middle" fill="#fff" font-size="14" font-weight="800" font-family="sans-serif">16</text>
+        <rect x="134" y="72" width="42" height="36" rx="4" fill="#1e2430" stroke="#ffd400" stroke-dasharray="4 3"/>
+        <text x="155" y="95" text-anchor="middle" fill="#fde047" font-size="14" font-weight="800" font-family="sans-serif">5</text>
+        <rect x="184" y="72" width="42" height="36" rx="4" fill="#a855f7" fill-opacity="0.28" stroke="#c084fc"/>
+        <text x="205" y="95" text-anchor="middle" fill="#fff" font-size="14" font-weight="800" font-family="sans-serif">14</text>
+        <rect x="234" y="72" width="42" height="36" rx="4" fill="#1e2430" stroke="#3b4456"/>
+        <text x="255" y="95" text-anchor="middle" fill="#94a3b8" font-size="14" font-weight="800" font-family="sans-serif">5</text>
+
+        <rect x="34" y="120" width="42" height="36" rx="4" fill="#22c55e" fill-opacity="0.28" stroke="#4ade80"/>
+        <text x="55" y="143" text-anchor="middle" fill="#fff" font-size="14" font-weight="800" font-family="sans-serif">21</text>
+        <rect x="84" y="120" width="42" height="36" rx="4" fill="#1e2430" stroke="#3b4456"/>
+        <rect x="134" y="120" width="42" height="36" rx="4" fill="#f97316" fill-opacity="0.28" stroke="#fb923c"/>
+        <text x="155" y="143" text-anchor="middle" fill="#fff" font-size="14" font-weight="800" font-family="sans-serif">18</text>
+        <rect x="184" y="120" width="42" height="36" rx="4" fill="#a855f7" fill-opacity="0.28" stroke="#c084fc"/>
+        <text x="205" y="143" text-anchor="middle" fill="#fff" font-size="14" font-weight="800" font-family="sans-serif">12</text>
+        <rect x="234" y="120" width="42" height="36" rx="4" fill="#f97316" fill-opacity="0.28" stroke="#fb923c"/>
+        <text x="255" y="143" text-anchor="middle" fill="#fff" font-size="14" font-weight="800" font-family="sans-serif">25</text>
+      </g>
+      <circle cx="123" cy="60" r="5" fill="#22d3ee"/><circle cx="137" cy="72" r="6" fill="#22d3ee"/><circle cx="148" cy="83" r="4.5" fill="#22d3ee"/>
+    </svg>`
+  },
+  {
+    id: 'hotel-50',
+    title: 'Hotel 50',
+    file: 'hotel-50.html',
+    genre: 'Horror',
+    desc: 'Top-down Doors-inspired hotel escape as a green cube. Survive 100 rooms, Rush, Ambush, Seek chases, the Library & Figure, Halt, Hide, Eyes, subrooms, and the shop.',
+    tags: ['100 Doors', 'Seek & Figure', 'Shop & Keys', 'Mobile Mode'],
+    controls: 'WASD / Arrows / Touch Joystick · E Interact',
+    cover: `<svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">
+      <rect width="320" height="180" fill="#141118"/>
+      <rect x="24" y="18" width="272" height="144" rx="6" fill="#231c24" stroke="#473a4a" stroke-width="4"/>
+      <rect x="136" y="14" width="48" height="12" fill="#7c4f2b"/>
+      <rect x="148" y="16" width="24" height="8" rx="2" fill="#e8c36a"/>
+      <text x="160" y="22.5" text-anchor="middle" font-size="6.5" font-weight="700" fill="#23180c" font-family="sans-serif">0050</text>
+      <polygon points="104,116 176,36 226,56" fill="#fde68a" opacity="0.18"/>
+      <rect x="92" y="106" width="24" height="24" rx="4" fill="#34d399" stroke="#065f46" stroke-width="2.5"/>
+      <rect x="97" y="112" width="4" height="4" fill="#064e3b"/><rect x="107" y="112" width="4" height="4" fill="#064e3b"/>
+      <rect x="34" y="42" width="32" height="44" rx="3" fill="#4a3122" stroke="#2c1b12" stroke-width="2"/>
+      <rect x="254" y="42" width="32" height="44" rx="3" fill="#4a3122" stroke="#2c1b12" stroke-width="2"/>
+      <circle cx="212" cy="68" r="14" fill="#09070b" opacity="0.85"/>
+      <circle cx="207" cy="66" r="3" fill="#f87171"/><circle cx="217" cy="66" r="3" fill="#f87171"/>
+    </svg>`
+  },
+  {
+    id: 'portal-defenders-td',
+    title: 'Portal Defenders TD',
+    file: 'portal-defenders-td.html',
+    genre: 'Strategy',
+    desc: 'BTD6-style tower defense across 5 themed maps (Forest, Desert, Volcano, Arctic, Meadow) with 100 unique towers, 5 upgrade tiers each, 50 portal enemies, rebalanced cash & endless mode.',
+    tags: ['5 Maps', '100 Towers', '50 Enemies', 'Rebalanced Cash'],
+    controls: 'Click / Tap to place & upgrade · 1x / 2x / 3x Speed',
+    cover: `<svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">
+      <rect width="320" height="180" fill="#5da644"/>
+      <path d="M0 95 Q80 95 100 55 T200 120 T320 85" fill="none" stroke="#c89d66" stroke-width="34" stroke-linecap="round"/>
+      <path d="M0 95 Q80 95 100 55 T200 120 T320 85" fill="none" stroke="#b58952" stroke-width="24" stroke-linecap="round"/>
+      <ellipse cx="26" cy="95" rx="14" ry="26" fill="#2563eb" stroke="#93c5fd" stroke-width="3"/>
+      <ellipse cx="26" cy="95" rx="7" ry="15" fill="#1e1b4b"/>
+      <circle cx="64" cy="36" r="18" fill="#2e7d32"/><circle cx="272" cy="36" r="20" fill="#2e7d32"/><circle cx="284" cy="144" r="18" fill="#2e7d32"/>
+      <g transform="translate(132,102)">
+        <circle r="15" fill="#e2e8f0" stroke="#334155" stroke-width="2.5"/>
+        <rect x="-4" y="-18" width="8" height="14" rx="2" fill="#475569"/>
+        <circle r="6" fill="#ef4444"/>
+      </g>
+      <g transform="translate(216,58)">
+        <circle r="14" fill="#fef08a" stroke="#854d0e" stroke-width="2.5"/>
+        <polygon points="0,-16 8,6 -8,6" fill="#f97316"/>
+      </g>
+      <circle cx="88" cy="70" r="9" fill="#ef4444" stroke="#7f1d1d" stroke-width="2"/>
+      <circle cx="152" cy="82" r="11" fill="#3b82f6" stroke="#1e3a8a" stroke-width="2"/>
+    </svg>`
+  },
+  {
+    id: 'shape-siege',
+    title: 'Shape Siege',
+    file: 'shape-siege.html',
+    genre: 'Strategy',
+    desc: 'Central fortress defense against 39 enemy shape classes, bosses, and infinite waves. Features 10 tower weapons, 2nd & 3rd mega towers, gold bank, nuke, achievements & lifetime stats.',
+    tags: ['39 Enemies', '10 Weapons', 'Gold Bank', 'Nuke + Multi-Towers'],
+    controls: 'Auto-aim + Mid-run Upgrades [U] · Pause / Resume',
+    cover: `<svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">
+      <rect width="320" height="180" fill="#0d1328"/>
+      <circle cx="160" cy="90" r="64" fill="none" stroke="#1e2d56" stroke-width="1.5" stroke-dasharray="5 5"/>
+      <line x1="160" y1="90" x2="255" y2="54" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round"/>
+      <line x1="160" y1="90" x2="66" y2="128" stroke="#f472b6" stroke-width="2.5" stroke-linecap="round"/>
+      <polygon points="160,66 181,78 181,102 160,114 139,102 139,78" fill="#1e40af" stroke="#60a5fa" stroke-width="3"/>
+      <circle cx="160" cy="90" r="9" fill="#38bdf8"/>
+      <polygon points="255,40 269,64 241,64" fill="#f59e0b" stroke="#fef3c7" stroke-width="2"/>
+      <rect x="54" y="116" width="22" height="22" rx="3" fill="#ef4444" stroke="#fecaca" stroke-width="2"/>
+      <polygon points="74,40 86,52 74,64 62,52" fill="#22c55e" stroke="#bbf7d0" stroke-width="2"/>
+      <polygon points="246,120 264,126 260,144 242,144 238,126" fill="#fb7185" stroke="#ffe4e6" stroke-width="2"/>
+    </svg>`
+  },
+  {
+    id: 'grid-runner',
+    title: 'Grid Runner',
+    file: 'grid-runner.html',
+    genre: 'Action',
+    desc: 'High-speed vertical grid survival dodging red blocks, movers, and 10x portals. Includes 7 levels featuring Verity & the human-limit Final Challenge, custom Level Builder & AI Bot.',
+    tags: ['7 Levels + Final Challenge', 'Level Builder', 'AI Bot', '10x Portals'],
+    controls: 'A/D or Left/Right or Touch · Build Custom Levels',
+    cover: `<svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">
+      <rect width="320" height="180" fill="#07080b"/>
+      <g stroke="#ffffff" stroke-opacity="0.22" stroke-width="1">
+        <line x1="60" y1="0" x2="60" y2="180"/><line x1="100" y1="0" x2="100" y2="180"/>
+        <line x1="140" y1="0" x2="140" y2="180"/><line x1="180" y1="0" x2="180" y2="180"/>
+        <line x1="220" y1="0" x2="220" y2="180"/><line x1="260" y1="0" x2="260" y2="180"/>
+        <line x1="0" y1="36" x2="320" y2="36"/><line x1="0" y1="72" x2="320" y2="72"/>
+        <line x1="0" y1="108" x2="320" y2="108"/><line x1="0" y1="144" x2="320" y2="144"/>
+      </g>
+      <rect x="102" y="38" width="36" height="32" fill="#ef4444"/>
+      <rect x="182" y="38" width="36" height="32" fill="#ef4444"/>
+      <rect x="62" y="74" width="36" height="32" fill="#ef4444"/>
+      <rect x="142" y="110" width="36" height="32" fill="#ef4444"/>
+      <rect x="222" y="74" width="36" height="32" fill="#38bdf8" opacity="0.85"/>
+      <circle cx="160" cy="90" r="13" fill="#22c55e" stroke="#bbf7d0" stroke-width="2.5"/>
+    </svg>`
+  },
+  {
+    id: 'cubeworld',
+    title: 'Cubeworld: Crown of Ten Thousand',
+    file: 'cubeworld.html',
+    genre: 'Adventure',
+    desc: 'Open-world cube adventure across a randomly generated 10,000x10,000 glowing blue terrain grid with 5 save slots, chests, crafting, 100 weapons, 20 enemies, villages, castles & story paths.',
+    tags: ['10,000x10,000 Map', '5 Save Slots', '100 Weapons', 'Hero / Villain'],
+    controls: 'WASD / Arrows / Touch · Click / Tap to attack & open UI',
+    cover: `<svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">
+      <rect width="320" height="180" fill="#091526"/>
+      <g stroke="#38bdf8" stroke-opacity="0.35" stroke-width="1.2">
+        <path d="M0 130 Q160 88 320 130" fill="none"/><path d="M0 154 Q160 118 320 154" fill="none"/>
+        <path d="M0 106 Q160 58 320 106" fill="none"/><path d="M0 82 Q160 36 320 82" fill="none"/>
+        <line x1="60" y1="40" x2="20" y2="180"/><line x1="110" y1="40" x2="90" y2="180"/>
+        <line x1="160" y1="40" x2="160" y2="180"/><line x1="210" y1="40" x2="230" y2="180"/>
+        <line x1="260" y1="40" x2="300" y2="180"/>
+      </g>
+      <rect x="224" y="54" width="38" height="32" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+      <rect x="224" y="46" width="10" height="10" fill="#475569"/><rect x="252" y="46" width="10" height="10" fill="#475569"/>
+      <rect x="82" y="102" width="24" height="18" rx="3" fill="#d97706" stroke="#fde68a" stroke-width="2"/>
+      <rect x="144" y="88" width="32" height="32" rx="5" fill="#38bdf8" stroke="#e0f2fe" stroke-width="2.5"/>
+      <rect x="152" y="98" width="5" height="5" fill="#0c4a6e"/><rect x="163" y="98" width="5" height="5" fill="#0c4a6e"/>
+    </svg>`
+  },
+  {
+    id: 'chance-lab',
+    title: 'Chance Lab',
+    file: 'chance-lab.html',
+    soloOnly: true,
+    genre: 'RNG',
+    desc: 'Coin flipper, % tally pie chart, weighted wheel spinner, custom dice, and high-speed RNG roll hunter (up to 200 rolls/sec) with Legendary/Mythic/Godly rarities, persistent saves, credits & story.',
+    tags: ['Coin & % Pie', 'Weighted Wheel', '200/s RNG Rolls', 'Auto-Saved History'],
+    controls: 'Click / Tap across all 5 lab modes + Auto-Roll',
+    cover: `<svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">
+      <rect width="320" height="180" fill="#181226"/>
+      <circle cx="96" cy="90" r="46" fill="#f59e0b" stroke="#fde68a" stroke-width="4"/>
+      <circle cx="96" cy="90" r="35" fill="#fbbf24" stroke="#fef3c7" stroke-width="2"/>
+      <text x="96" y="100" text-anchor="middle" font-size="30" font-weight="800" fill="#78350f" font-family="sans-serif">$</text>
+      <g transform="translate(222,90)">
+        <path d="M0,0 L0,-46 A46,46 0 0,1 44,14 Z" fill="#ef4444"/>
+        <path d="M0,0 L44,14 A46,46 0 0,1 -28,36 Z" fill="#3b82f6"/>
+        <path d="M0,0 L-28,36 A46,46 0 0,1 -38,-26 Z" fill="#10b981"/>
+        <path d="M0,0 L-38,-26 A46,46 0 0,1 0,-46 Z" fill="#f59e0b"/>
+        <circle r="10" fill="#ffffff" stroke="#1e293b" stroke-width="2.5"/>
+      </g>
+    </svg>`
+  },
+  {
+    id: 'blockforge',
+    title: 'Blockforge',
+    file: 'blockforge.html',
+    genre: 'Sandbox',
+    desc: 'No-code 2D & 3D game creation studio with pixel sprite drawing, hitboxes, physics rules, world painting, local saves, Showcase publishing, and a built-in zero-CDN 3D voxel engine.',
+    tags: ['No-Code Studio', '2D & 3D Play', 'Sprite Editor', 'Local Showcase'],
+    controls: 'Draw Sprites & Paint Worlds · WASD + Mouse in Play Mode',
+    cover: `<svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">
+      <rect width="320" height="180" fill="#162133"/>
+      <rect x="0" y="114" width="320" height="66" fill="#4f8341"/>
+      <g transform="translate(88,58)">
+        <polygon points="36,0 72,18 36,36 0,18" fill="#60a5fa"/>
+        <polygon points="0,18 36,36 36,76 0,58" fill="#2563eb"/>
+        <polygon points="72,18 36,36 36,76 72,58" fill="#1d4ed8"/>
+      </g>
+      <g transform="translate(158,42)">
+        <polygon points="36,0 72,18 36,36 0,18" fill="#fbbf24"/>
+        <polygon points="0,18 36,36 36,76 0,58" fill="#d97706"/>
+        <polygon points="72,18 36,36 36,76 72,58" fill="#b45309"/>
+      </g>
+      <g transform="translate(124,78)">
+        <polygon points="36,0 72,18 36,36 0,18" fill="#4ade80"/>
+        <polygon points="0,18 36,36 36,76 0,58" fill="#16a34a"/>
+        <polygon points="72,18 36,36 36,76 72,58" fill="#15803d"/>
+      </g>
+    </svg>`
+  }
+];
+
+let activeCat = 'all';
+let query = '';
+
+const grid = document.getElementById('grid');
+const countPill = document.getElementById('count-pill');
+
+function render() {
+  const q = query.trim().toLowerCase();
+  const list = GAMES.filter(g => {
+    const catOk = activeCat === 'all' || g.genre === activeCat;
+    const qOk = !q || (g.title + ' ' + g.desc + ' ' + g.tags.join(' ') + ' ' + g.genre).toLowerCase().includes(q);
+    return catOk && qOk;
+  });
+  countPill.textContent = `${list.length} Playable Games`;
+  grid.innerHTML = '';
+  list.forEach((g, idx) => {
+    const soloUrl = './' + g.file + '?v=20261218h';
+    const card = document.createElement('article');
+    card.className = 'card';
+    card.style.animationDelay = `${Math.min(idx * 45, 320)}ms`;
+    const actionsHtml = g.unified
+      ? `<a class="play-btn" href="${soloUrl}"><span class="play-btn-inner"><span class="mp-dot"></span>Play ${g.title} (Online &amp; Solo) <span class="play-arrow">&rarr;</span></span></a>`
+      : `<a class="play-btn" href="${soloUrl}"><span class="play-btn-inner">Play ${g.title} <span class="play-arrow">&rarr;</span></span></a>`;
+    card.innerHTML = `
+      <div class="card-inner">
+        <a class="cover" href="${soloUrl}" aria-label="Play ${g.title}">
+          ${g.cover}
+          <span class="genre-tag">${g.genre}</span>
+        </a>
+        <div class="card-body">
+          <div class="card-title-row"><h2>${g.title}</h2></div>
+          <p class="card-desc">${g.desc}</p>
+          <div class="tags">${g.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
+          <div class="card-footer">
+            <span class="controls-hint">${g.controls}</span>
+            <div class="btn-row">${actionsHtml}</div>
+          </div>
+        </div>
+      </div>`;
+    grid.appendChild(card);
+  });
+}
+
+document.getElementById('filters').addEventListener('click', e => {
+  const btn = e.target.closest('.chip');
+  if (!btn) return;
+  activeCat = btn.dataset.cat;
+  document.querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c === btn));
+  render();
+});
+document.getElementById('search').addEventListener('input', e => {
+  query = e.target.value;
+  render();
+});
+
+const themeBtn = document.getElementById('theme-btn');
+function syncGlowLabel() {
+  const isChill = document.documentElement.getAttribute('data-theme') === 'chill';
+  themeBtn.textContent = isChill ? 'RGB: CHILL' : 'RGB: MAX';
+}
+themeBtn.addEventListener('click', () => {
+  const cur = document.documentElement.getAttribute('data-theme');
+  const next = cur === 'chill' ? 'neon' : 'chill';
+  document.documentElement.setAttribute('data-theme', next);
+  syncGlowLabel();
+  try { localStorage.setItem('ag_arcade_theme_v2', next); } catch (_) {}
+});
+try {
+  const saved = localStorage.getItem('ag_arcade_theme_v2');
+  if (saved === 'chill' || saved === 'neon') document.documentElement.setAttribute('data-theme', saved);
+} catch (_) {}
+syncGlowLabel();
+
+render();
+
+/* ---- Lightweight Pulsing RGB Particle & Energy Line Canvas ---- */
+(function initBgCanvas() {
+  const cv = document.getElementById('bg-fx');
+  if (!cv || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  const ctx = cv.getContext('2d');
+  let W = 0, H = 0;
+  const pts = [];
+  function resize() {
+    const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = Math.floor(W * dpr); cv.height = Math.floor(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+  const count = 42;
+  for (let i = 0; i < count; i++) {
+    pts.push({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      vx: (Math.random() - 0.5) * 0.42,
+      vy: (Math.random() - 0.5) * 0.42,
+      r: 1.5 + Math.random() * 2.2,
+      h: Math.random() * 360,
+      p: Math.random() * Math.PI * 2
+    });
+  }
+  function frame(now) {
+    const t = now * 0.001;
+    ctx.clearRect(0, 0, W, H);
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i];
+      a.x += a.vx; a.y += a.vy;
+      if (a.x < -20) a.x = W + 20; else if (a.x > W + 20) a.x = -20;
+      if (a.y < -20) a.y = H + 20; else if (a.y > H + 20) a.y = -20;
+      const hue = (a.h + t * 28) % 360;
+      const alpha = 0.25 + 0.35 * (0.5 + 0.5 * Math.sin(t * 1.8 + a.p));
+      for (let j = i + 1; j < pts.length; j++) {
+        const b = pts[j];
+        const dx = a.x - b.x, dy = a.y - b.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < 17500) {
+          const la = (1 - Math.sqrt(d2) / 132) * 0.22;
+          ctx.strokeStyle = `hsla(${hue}, 100%, 62%, ${la})`;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+        }
+      }
+      ctx.fillStyle = `hsla(${hue}, 100%, 68%, ${alpha})`;
+      ctx.beginPath();
+      ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+<div id="ug-modal" role="dialog" aria-modal="true" aria-label="UltimateGames Account">
+  <div class="ug-sheet">
+    <div class="ug-sheet-in" id="ug-modal-body"></div>
+  </div>
+</div>
+<script>
+(function initUGAccountUI() {
+  if (!window.UGAccount) return;
+  const accBtn = document.getElementById('ug-acc-btn');
+  const modal = document.getElementById('ug-modal');
+  const body = document.getElementById('ug-modal-body');
+  let showRename = false;
+
+  function renderHeaderBtn(st) {
+    if (!accBtn) return;
+    if (st && st.signedIn) {
+      accBtn.innerHTML = `${UGAccount.badgeHtml(st.verified, st.vip, st.admin)}<span>${UGAccount.esc(st.disp || st.user)}</span>${st.banned ? ' <strong style="color:#f87171;font-size:11px">[BANNED]</strong>' : UGAccount.onlineDotHtml(true)}`;
+    } else {
+      accBtn.textContent = 'Account / Sign In';
+    }
+  }
+
+  function renderModal(errMsg, okMsg, prefillUser) {
+    const st = UGAccount.getState();
+    const esc = UGAccount.esc;
+    const devAccs = (UGAccount.listDeviceAccounts ? UGAccount.listDeviceAccounts() : []).slice().sort((a, b) => (UGAccount.isOnline(b.uid, b.user) ? 1 : 0) - (UGAccount.isOnline(a.uid, a.user) ? 1 : 0));
+    if (!st.signedIn) {
+      const noticeHtml = st.notice ? `<div style="margin-bottom:10px;padding:10px 12px;border-radius:10px;background:rgba(255,176,32,.14);border:1px solid rgba(255,176,32,.45);color:#fde68a;font-size:13px;line-height:1.4">${esc(st.notice)}</div>` : '';
+      const savedHtml = devAccs.length ? `
+        <div style="margin-bottom:12px">
+          <div class="ug-lbl" style="margin-top:0">Accounts on this device (tap to fill)</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            ${devAccs.map(a => `<button type="button" class="ug-btn sec" data-pick="${esc(a.user)}" style="width:auto;margin:0;padding:6px 10px;font-size:12px;display:inline-flex;align-items:center;gap:4px">${UGAccount.badgeHtml(a.verified, a.vip, a.admin)}${esc(a.disp || a.user)}${UGAccount.onlineDotHtml(UGAccount.isOnline(a.uid, a.user))} <span style="opacity:.6">@${esc(a.user)}</span></button>`).join('')}
+          </div>
+        </div>` : '';
+      body.innerHTML = `
+        <div class="ug-head">
+          <h2>UltimateGames Account</h2>
+          <button class="ug-x" id="ug-close" type="button" aria-label="Close">&times;</button>
+        </div>
+        ${noticeHtml}
+        <p class="ug-note">Each account has one unique username &amp; code, holds its own stats, and can be signed into on multiple devices without creating duplicates.</p>
+        ${savedHtml}
+        <label class="ug-lbl" for="ug-u">Username (unique)</label>
+        <input class="ug-in" id="ug-u" maxlength="20" value="${esc(prefillUser || '')}" placeholder="Enter username" autocomplete="username">
+        <label class="ug-lbl" for="ug-c">Secret Account Code (1–8 digits)</label>
+        <input class="ug-in" id="ug-c" type="password" inputmode="numeric" maxlength="8" placeholder="1–8 digits" autocomplete="current-password">
+        <div class="ug-err" id="ug-err">${esc(errMsg || '')}</div>
+        <button class="ug-btn" id="ug-go" type="button">Sign In / Create Account</button>
+      `;
+      document.getElementById('ug-close').onclick = closeModal;
+      body.querySelectorAll('[data-pick]').forEach(b => {
+        b.onclick = () => {
+          document.getElementById('ug-u').value = b.dataset.pick;
+          document.getElementById('ug-c').focus();
+        };
+      });
+      const submit = async () => {
+        const btn = document.getElementById('ug-go');
+        btn.disabled = true; btn.textContent = 'Signing in…';
+        const uVal = document.getElementById('ug-u').value;
+        const err = await UGAccount.signInOrCreate(uVal, document.getElementById('ug-c').value);
+        if (err) { renderModal(err, '', uVal); return; }
+        renderModal('', 'Signed in!');
+      };
+      document.getElementById('ug-go').onclick = submit;
+      document.getElementById('ug-c').onkeydown = e => { if (e.key === 'Enter') submit(); };
+      return;
+    }
+
+    const initLetter = (st.disp || st.user || 'U')[0].toUpperCase();
+    const banHtml = st.banned ? `<div style="margin-bottom:12px;padding:10px 12px;border-radius:10px;background:rgba(239,68,68,.16);border:1px solid rgba(239,68,68,.5);color:#fca5a5;font-size:13px;font-weight:700">This account has been banned by an Admin. Online play and level uploads are disabled.</div>` : '';
+    const statsHtml = st.stats ? `
+      <div class="ug-stats">
+        <div class="ug-stat"><b>${st.stats.wins || 0}</b><span>Orb Wars Wins</span></div>
+        <div class="ug-stat"><b>${st.stats.games || 0}</b><span>Games Played</span></div>
+        <div class="ug-stat"><b>${(st.stats.claims || 0).toLocaleString()}</b><span>Cells Claimed</span></div>
+      </div>` : '';
+
+    body.innerHTML = `
+      <div class="ug-head">
+        <h2>My UltimateGames Account</h2>
+        <button class="ug-x" id="ug-close" type="button" aria-label="Close">&times;</button>
+      </div>
+      ${banHtml}
+      <div class="ug-prof-card">
+        <div class="ug-av-big">${esc(initLetter)}</div>
+        <div style="min-width:0;flex:1">
+          <div class="ug-prof-name">${UGAccount.badgeHtml(st.verified, st.vip, st.admin)}${esc(st.disp || st.user)}${st.banned ? '' : UGAccount.onlineDotHtml(true)}</div>
+          <div class="ug-prof-handle">@${esc(st.user)}${st.banned ? ' · <strong style="color:#f87171">BANNED</strong>' : ''}${st.admin ? ' · <strong style="color:#f87171">Admin</strong>' : ''}${st.vip ? ' · <strong style="color:#facc15">VIP</strong>' : ''}${st.verified ? ' · <strong style="color:#60a5fa">Verified</strong>' : ''}</div>
+          ${st.tagline ? `<div class="ug-prof-tag">${esc(st.tagline)}</div>` : ''}
+        </div>
+      </div>
+      ${statsHtml}
+      <label class="ug-lbl" for="ug-disp">Display Name</label>
+      <input class="ug-in" id="ug-disp" maxlength="20" value="${esc(st.disp || st.user)}" placeholder="Display name">
+      <label class="ug-lbl" for="ug-tag">Status / Tagline (optional)</label>
+      <input class="ug-in" id="ug-tag" maxlength="60" value="${esc(st.tagline || '')}" placeholder="e.g. Grinding Grid Runner 10×">
+      <label class="ug-lbl" for="ug-bio">Bio <span id="ug-bioc" style="font-weight:400;text-transform:none"></span></label>
+      <textarea class="ug-ta" id="ug-bio" maxlength="400" placeholder="Tell players about yourself...">${esc(st.bio || '')}</textarea>
+      <label class="ug-chk"><input type="checkbox" id="ug-chat" ${st.chatOn !== false ? 'checked' : ''}> Allow direct messages in Orb Wars</label>
+      <div class="ug-err" id="ug-err">${esc(errMsg || '')}</div>
+      <div class="ug-ok" id="ug-ok">${esc(okMsg || '')}</div>
+      <button class="ug-btn" id="ug-save" type="button">Save Profile</button>
+      <div class="ug-row">
+        <button class="ug-btn sec" id="ug-ren-tog" type="button">${showRename ? 'Hide Rename' : 'Change Username'}</button>
+        <button class="ug-btn sec" id="ug-switch" type="button">+ Switch / New Account</button>
+      </div>
+      <button class="ug-btn danger" id="ug-out" type="button">Sign Out</button>
+      ${showRename ? `
+        <div style="margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.1)">
+          <label class="ug-lbl" for="ug-newu">New Username</label>
+          <input class="ug-in" id="ug-newu" maxlength="20" value="${esc(st.user)}" placeholder="New unique username">
+          <label class="ug-lbl" for="ug-newc">Confirm Secret Code (1–8 digits)</label>
+          <input class="ug-in" id="ug-newc" type="password" inputmode="numeric" maxlength="8" placeholder="Your secret code">
+          <button class="ug-btn sec" id="ug-ren-go" type="button">Update Username</button>
+        </div>` : ''}
+    `;
+
+    document.getElementById('ug-close').onclick = closeModal;
+    const bioEl = document.getElementById('ug-bio');
+    const bioC = document.getElementById('ug-bioc');
+    const updBioC = () => { bioC.textContent = `(${bioEl.value.length}/400)`; };
+    updBioC(); bioEl.oninput = updBioC;
+
+    document.getElementById('ug-save').onclick = async () => {
+      const err = await UGAccount.updateProfileFields({
+        disp: document.getElementById('ug-disp').value,
+        tagline: document.getElementById('ug-tag').value,
+        bio: bioEl.value,
+        chatOn: document.getElementById('ug-chat').checked
+      });
+      if (err) renderModal(err);
+      else renderModal('', 'Profile saved across UltimateGames!');
+    };
+    document.getElementById('ug-ren-tog').onclick = () => { showRename = !showRename; renderModal(); };
+    const renGo = document.getElementById('ug-ren-go');
+    if (renGo) renGo.onclick = async () => {
+      const err = await UGAccount.signInOrCreate(document.getElementById('ug-newu').value, document.getElementById('ug-newc').value);
+      if (err) renderModal(err);
+      else { showRename = false; renderModal('', 'Username updated!'); }
+    };
+    const doSignOut = async () => {
+      showRename = false;
+      await UGAccount.signOut();
+      renderModal('', '');
+    };
+    document.getElementById('ug-switch').onclick = doSignOut;
+    document.getElementById('ug-out').onclick = doSignOut;
+  }
+
+  function openModal() { modal.classList.add('open'); renderModal(); }
+  function closeModal() { modal.classList.remove('open'); }
+  accBtn.onclick = openModal;
+  modal.onclick = e => { if (e.target === modal) closeModal(); };
+  addEventListener('keydown', e => { if (e.key === 'Escape' && modal.classList.contains('open')) closeModal(); });
+
+  UGAccount.onChange(st => {
+    renderHeaderBtn(st);
+    if (modal.classList.contains('open') && !document.activeElement?.closest('#ug-modal')) renderModal();
+  });
+  UGAccount.init().then(renderHeaderBtn);
+})();
+</script>
+</body>
+</html>
