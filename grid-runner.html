@@ -50,7 +50,23 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
 #menu{overflow-y:auto;justify-content:safe center}
 #tb #ni{flex:1 1 38%}#tb #ti{flex:1 1 56%}#pb{position:absolute;left:6px;top:34px;width:auto;padding:.3em .6em;font-size:.75em;border:1px solid rgba(0,229,255,.5);background:rgba(6,10,20,.78);color:#fff;font-family:inherit;cursor:pointer}
 #mb{position:absolute;left:6px;top:6px;width:auto;padding:.3em .6em;font-size:.75em;border:1px solid rgba(0,229,255,.5);background:rgba(6,10,20,.78);color:#fff;font-family:inherit;cursor:pointer}
-</style></head><body>
+.ug-b-wrap{display:inline-flex;align-items:center;gap:2px;vertical-align:middle;margin-right:4px}
+.ug-b-ic{display:inline-flex;width:13px;height:13px;flex-shrink:0}
+.ug-b-ic svg{width:100%;height:100%;display:block}
+.gr-tabs{display:flex;gap:.35em;width:84%;margin:.2em 0 .45em}
+.gr-tabs button{flex:1;width:auto;margin:0;padding:.45em .4em;font-size:.78em;justify-content:center;border-color:rgba(255,255,255,.22);background:rgba(12,18,34,.8)}
+.gr-tabs button.on{border-color:#00e5ff;color:#00e5ff;background:rgba(0,229,255,.14);box-shadow:0 0 12px rgba(0,229,255,.25)}
+.gr-acc{font-size:.72em;color:#b8c7e0;margin:.1em 0 .35em;padding:.35em .7em;border-radius:999px;background:rgba(12,18,34,.75);border:1px solid rgba(255,255,255,.14);max-width:86%;text-align:center}
+.gr-ol-row{display:flex;flex-direction:column;gap:.3em;width:82%;padding:.5em .65em;margin:.28em 0;border-radius:10px;background:rgba(10,16,32,.84);border:1px solid rgba(0,229,255,.28)}
+.gr-ol-top{display:flex;justify-content:space-between;align-items:center;gap:.4em;font-size:.86em;font-weight:700;color:#fff}
+.gr-ol-meta{font-size:.68em;color:#9bb0cf;text-align:left}
+.gr-ol-acts{display:flex;gap:.3em;flex-wrap:wrap}
+.gr-ol-acts button{width:auto;flex:1;margin:0;padding:.38em .5em;font-size:.74em;justify-content:center}
+</style>
+<script src="./vendor/peerjs.min.js"></script>
+<script src="./orb-wars-net.js?v=20261218b"></script>
+<script src="./ug-account.js?v=20261218b"></script>
+</head><body>
 <div class="bg-stage" aria-hidden="true">
   <div class="bg-orb a"></div>
   <div class="bg-orb b"></div>
@@ -67,7 +83,7 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
 </div>
 <div id="stage"><canvas id="c" width="500" height="750"></canvas>
 <button id="mb" data-a="menu">MENU</button><button id="pb" data-a="pause">PAUSE</button>
-<div id="tb" class="hide"><button data-t="b">SPIKE</button><button data-t="s">SOLID</button><button data-t="e">ERASE</button><button data-t="1">1×</button><button data-t="1.25">1.25×</button><button data-t="1.5">1.5×</button><button data-t="2">2×</button><button data-t="3">3×</button><button data-t="4">4×</button><button data-t="5">5×</button><button data-t="6">6×</button><button data-t="7">7×</button><button data-t="8">8×</button><button data-t="9">9×</button><button data-t="10">10×</button><button data-t="m">MOVE</button><button data-t="t">TEXT</button><input id="ni" maxlength="24" placeholder="level name"><input id="ti" maxlength="60" placeholder="words to show on screen (then pick TEXT and tap a row)"><button data-a="up">▲</button><button data-a="down">▼</button><button data-a="base" style="display:none">BASE 4</button><button data-a="music">♪ MUSIC</button><button data-a="ear">👂</button><input id="fi" type="file" accept="audio/*" style="display:none"><button data-a="play">▶ PLAY</button><button data-a="tips">TIPS</button><button data-a="clear">CLEAR</button></div>
+<div id="tb" class="hide"><button data-t="b">SPIKE</button><button data-t="s">SOLID</button><button data-t="e">ERASE</button><button data-t="1">1×</button><button data-t="1.25">1.25×</button><button data-t="1.5">1.5×</button><button data-t="2">2×</button><button data-t="3">3×</button><button data-t="4">4×</button><button data-t="5">5×</button><button data-t="6">6×</button><button data-t="7">7×</button><button data-t="8">8×</button><button data-t="9">9×</button><button data-t="10">10×</button><button data-t="m">MOVE</button><button data-t="t">TEXT</button><input id="ni" maxlength="24" placeholder="level name"><input id="ti" maxlength="60" placeholder="words to show on screen (then pick TEXT and tap a row)"><button data-a="up">▲</button><button data-a="down">▼</button><button data-a="base" style="display:none">BASE 4</button><button data-a="music">♪ MUSIC</button><button data-a="ear">👂</button><input id="fi" type="file" accept="audio/*" style="display:none"><button data-a="play">▶ PLAY</button><button data-a="upload" style="border-color:#00e5ff;color:#00e5ff">↑ UPLOAD</button><button data-a="admsave" style="display:none;border-color:#ffd400;color:#ffd400">💾 SAVE ONLINE</button><button data-a="admapprove" style="display:none;border-color:#2ee66b;color:#2ee66b">✓ ACCEPT</button><button data-a="tips">TIPS</button><button data-a="clear">CLEAR</button></div>
 <div id="menu" class="ov"></div><div id="over" class="ov hide"></div></div>
 <script>
 const W=500,H=750,C=50,COLS=10,NP=92,GX=.1,DT=.1/4.2,RV=.42,RP=.33;
@@ -137,18 +153,26 @@ const hasCL=()=>CL.rows.some(a=>a.some(v=>v));
 function lay(){const por=[{y:0,m:1},...CL.por.map(p=>({y:p.row+.5,m:p.m})).sort((a,b)=>a.y-b.y)];let L=-1;for(let r=NR-1;r>=0;r--)if(CL.rows[r].some(v=>v)){L=r;break}for(const m of CL.mv)L=Math.max(L,m.tr);const ye=Math.max(L+3,10);let y=.5,t=0,nx=10;const mk=[];while(y<ye){y+=CL.v*mAt(por,y)*.02;t+=.02;if(t>=nx-1e-6){mk.push(y);nx+=10}}return{por,ye,mk,T:t}}
 function buildCustom(){const l=lay(),rw=CL.rows.map(a=>a.slice()),mv=CL.mv.filter(m=>rw[m.r][m.c]).map(m=>({r:m.r,c:m.c,tr:m.tr,tc:m.tc,q:rw[m.r][m.c]}));mv.forEach(m=>rw[m.r][m.c]=0);return{mv,rows:rw,v:CL.v,ph:[{row:0,label:'CUSTOM',m:1}],lv:{n:((LS.find(q=>q.id==cs)||{}).n||'CUSTOM'),col:'#4da3ff'},por:l.por,ye:l.ye,T:l.T,txt:CL.txt.slice().sort((a,b)=>a.row-b.row),buf:CL.buf}}
 function hl(){tb.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t==tool))}
-function openEd(){ni.value=(LS.find(q=>q.id==cs)||{}).n||'';if(badY!=null)ec=Math.max(-3,badY-8);st='edit';menu.classList.add('hide');over.classList.add('hide');tb.classList.remove('hide');tb.querySelector('[data-a=base]').textContent='BASE '+CL.v;tb.querySelector('[data-a=music]').textContent=CL.buf?'♪ '+CL.fn.slice(0,10):'♪ MUSIC';hl()}
+function openEd(){ni.value=adminEditDoc?(adminEditDoc.name||''):((LS.find(q=>q.id==cs)||{}).n||'');if(badY!=null)ec=Math.max(-3,badY-8);st='edit';menu.classList.add('hide');over.classList.add('hide');tb.classList.remove('hide');tb.querySelector('[data-a=base]').textContent='BASE '+CL.v;tb.querySelector('[data-a=music]').textContent=CL.buf?'♪ '+CL.fn.slice(0,10):'♪ MUSIC';tb.querySelector('[data-a=upload]').style.display=adminEditDoc?'none':'';tb.querySelector('[data-a=admsave]').style.display=adminEditDoc?'':'none';tb.querySelector('[data-a=admapprove]').style.display=(adminEditDoc&&adminEditDoc.status!=='approved')?'':'none';hl()}
 function edAct(e){const b=cv.getBoundingClientRect(),c=Math.floor((e.clientX-b.left)/b.width*10),r=Math.floor(ec+(H-(e.clientY-b.top)/b.height*H)/C);if(c<0||c>9||r<0||r>=NR)return;
  if('bsem'.includes(tool))badY=null;if(tool=='m')md=CL.rows[r][c]?{r,c}:null;if(tool=='e')CL.mv=CL.mv.filter(q=>!(q.r==r&&q.c==c));if(tool=='b')CL.rows[r][c]=1;else if(tool=='s')CL.rows[r][c]=2;else if(tool=='e')CL.rows[r][c]=0;
  else if(+tool>0){const m=+tool,i=CL.por.findIndex(p=>p.row==r);if(i>=0){if(CL.por[i].m==m)CL.por.splice(i,1);else CL.por[i].m=m}else CL.por.push({row:r,m})}
  else if(tool=='t'){const s=ti.value.trim().slice(0,60),i=CL.txt.findIndex(p=>p.row==r);if(i>=0)CL.txt.splice(i,1);if(s)CL.txt.push({row:r,s})}}
 function edBtn(b){const a=b.dataset.a;
- if(a=='pause'){if(st=='play'&&!lg)pause()}else if(a=='bot')botBtn();else if(a=='nc'){nc=!nc;b.textContent=ncl()}else if(a=='resume')resume();else if(a=='ear')ear(b);else if(a=='music')fi.click();else if(a=='del'){if(b.dataset.s)delLv(b.dataset.k);else{b.dataset.s=1;b.textContent='SURE?';setTimeout(()=>{delete b.dataset.s;b.textContent='\u{1f5d1}'},2500)}}else if(a=='vsong'){vl=1;fi.click()}else if(a=='new')newLv2();else if(a=='edit'||a=='mine'){if(b.dataset.k!=null)selLv2(b.dataset.k);if(a=='edit')openEd();else start(99)}
+ if(a=='pause'){if(st=='play'&&!lg)pause()}else if(a=='bot')botBtn();else if(a=='nc'){nc=!nc;b.textContent=ncl()}else if(a=='resume')resume();else if(a=='ear')ear(b);else if(a=='music')fi.click();else if(a=='del'){if(b.dataset.s)delLv(b.dataset.k);else{b.dataset.s=1;b.textContent='SURE?';setTimeout(()=>{delete b.dataset.s;b.textContent='\u{1f5d1}'},2500)}}else if(a=='vsong'){vl=1;fi.click()}else if(a=='new'){adminEditDoc=null;newLv2()}else if(a=='edit'||a=='mine'){if(a=='edit'&&b.dataset.k==null&&adminEditDoc){openEd();return}adminEditDoc=null;if(b.dataset.k!=null)selLv2(b.dataset.k);if(a=='edit')openEd();else start(99)}
+ else if(a=='tab'){menuTab=b.dataset.tab||'levels';renderMenu()}
+ else if(a=='upload'){uploadCurrentLevel()}
+ else if(a=='admsave'){adminSaveOnlineLevel(false)}
+ else if(a=='admapprove'){adminSaveOnlineLevel(true)}
+ else if(a=='olplay'){playOnlineById(b.dataset.id)}
+ else if(a=='oledit'){adminEditOnlineById(b.dataset.id)}
+ else if(a=='olacc'){adminApproveOnlineById(b.dataset.id)}
+ else if(a=='olrej'){if(b.dataset.s)adminDeleteOnlineById(b.dataset.id);else{b.dataset.s=1;b.textContent='SURE?';setTimeout(()=>{delete b.dataset.s;b.textContent='✕'},2500)}}
  else if(a=='up')ec=Math.min(NR-12,ec+6);else if(a=='down')ec=Math.max(-3,ec-6);
  else if(a=='base'){CL.v=CL.v==3?4:CL.v==4?5:3;b.textContent='BASE '+CL.v}
- else if(a=='play'){saveCL();start(99)}
+ else if(a=='play'){if(!adminEditDoc)saveCL();start(99)}
  else if(a=='tips')showOver(TIPS);else if(a=='close')over.classList.add('hide');
- else if(a=='clear'){if(b.dataset.s){newCL();idb(null);delete b.dataset.s;b.textContent='CLEAR';tb.querySelector('[data-a=base]').textContent='BASE 4';tb.querySelector('[data-a=music]').textContent='♪ MUSIC'}else{b.dataset.s=1;b.textContent='SURE?';setTimeout(()=>{delete b.dataset.s;b.textContent='CLEAR'},2500)}}}
+ else if(a=='clear'){if(b.dataset.s){newCL();if(!adminEditDoc)idb(null);delete b.dataset.s;b.textContent='CLEAR';tb.querySelector('[data-a=base]').textContent='BASE 4';tb.querySelector('[data-a=music]').textContent='♪ MUSIC'}else{b.dataset.s=1;b.textContent='SURE?';setTimeout(()=>{delete b.dataset.s;b.textContent='CLEAR'},2500)}}}
 function drawEdit(){const l=lay(),sy=y=>H-(y-ec)*C,vis=H/C;
  x.strokeStyle='rgba(255,255,255,.55)';x.lineWidth=1;x.beginPath();for(let i=0;i<=10;i++){x.moveTo(i*C+.5,0);x.lineTo(i*C+.5,H)}for(let k=Math.ceil(ec);k<ec+vis+1;k++){const y=Math.round(sy(k))+.5;x.moveTo(0,y);x.lineTo(W,y)}x.stroke();
  x.fillStyle='#ff2d2d';for(let r=Math.max(0,Math.floor(ec));r<ec+vis+1&&r<NR;r++)for(let c=0;c<10;c++)if(CL.rows[r][c]){x.fillStyle=CL.rows[r][c]==2?'#8d9bd6':'#ff2d2d';x.fillRect(c*C+2,sy(r+1)+2,C-4,C-4)}
@@ -459,14 +483,174 @@ function buildKinetic(){const V=4.2,rows=[],mv=[],por=[{y:0,m:1.25}],ph=[],txt=[
   T+=(len+8)/(V*m);
  }
  const ye=rows.length;add(18);return{rows,mv,v:V,ph,por,ye,T,txt,lv:LV[7]}}
-function renderMenu(){menu.innerHTML='<h1>GRID RUNNER</h1><p>Hold ← → or A D (touch: hold left / right side). Red kills. Every level lasts 1 minute. Colored portals change your forward and sideways speed (up to 10×). SPACE pauses.</p>'+
- LV.map((l,i)=>`<button style="--c:${l.col}" data-i="${i}"><span>${i+1} · ${l.n} <small style="opacity:.6">${l.song}</small></span><span>${best[i]!=null?(best[i]>=100?'CLEARED':'best '+best[i]+'%'):'—'}</span></button>`).join('')+myL2()+'<button data-a="new" style="--c:#4da3ff"><span>＋ NEW LEVEL</span><span>build</span></button>'+'<button data-a="vsong" style="--c:#b84dff"><span>♪ VERITY SONG FILE</span><span>load</span></button>';
- menu.classList.remove('hide');over.classList.add('hide')}
-function start(i){pvStop();musicStop();Li=i;tb.classList.add('hide');tn=0;cS='';cT=9;G=i>50?buildCustom():(GC[i]||(GC[i]=(LV[i].hand==3?buildKinetic():LV[i].hand==2?buildFinalChallenge():LV[i].hand?buildVerity():build2(i))));if(i>50){const sg=csg();if(CPL.sg==sg&&CPL.plan)G.plan=CPL.plan}bs.n=-1;cheated=0;if(!G.plan)botOn=false;t=0;px=5;py=.5;rt=3;dT=0;shown=0;cp=0;pt=0;st='ready';menu.classList.add('hide');over.classList.add('hide')}
-function toMenu(){pvStop();musicStop();nc=false;botOn=false;if(st=='edit')saveCL();st='menu';tb.classList.add('hide');renderMenu()}
-function die(){musicStop();st='dead';dT=0;shown=0;pct=Math.min(99,Math.floor((py-.5)/(G.ye-.5)*100));if(!cheated){best[Li]=Math.max(best[Li]||0,pct);save()}}
-function win(){musicStop();st='win';t=60;if(!cheated){best[Li]=100;save()}showOver(`<h2 style="color:${G.lv.col}">LEVEL COMPLETE</h2><p>${G.lv.n} cleared${cheated?' (cheated run, not saved)':''}</p>`+(Li<LV.length-1?'<button data-a="next" style="--c:#2ee66b">NEXT LEVEL</button>':'')+'<button data-a="retry">REPLAY</button><button data-a="menu">MENU</button>')}
-function showOver(h){lh=h;const g=st=='dead'||st=='win'||st=='pause',lb='<p>CURRENT '+(st=='win'?100:pcur())+'% · BEST '+(best[Li]||0)+'%</p>';over.innerHTML=(g?h.replace('</h2>','</h2>'+lb):h)+(g?'<button data-a="bot" style="--c:#7cf">PATHFINDER: '+(botOn?'ON':'OFF')+'</button><button data-a="nc" style="--c:#ffd400">'+ncl()+'</button>':'')+(g&&Li>50?'<button data-a="edit" style="--c:#4da3ff">BACK TO EDITOR</button>':'');over.classList.remove('hide')}
+let menuTab='levels',onlineLevels=[],curOnlineDoc=null,adminEditDoc=null,grNetReady=false;
+const grEsc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function packCL(){
+ let lastR=-1;
+ for(let r=NR-1;r>=0;r--)if(CL.rows[r].some(v=>v)){lastR=r;break}
+ for(const m of CL.mv)lastR=Math.max(lastR,m.r,m.tr);
+ const rows=[];for(let r=0;r<=Math.max(lastR,0);r++)rows.push(Array.from(CL.rows[r]).join(''));
+ return{v:CL.v||3,por:(CL.por||[]).slice(),txt:(CL.txt||[]).slice(),mv:(CL.mv||[]).slice(),rows:rows.join('|')};
+}
+function loadDataIntoCL(d){
+ newCL();if(!d)return;
+ CL.v=d.v||3;CL.por=(d.por||[]).map(p=>({...p}));CL.txt=(d.txt||[]).map(p=>({...p}));CL.mv=(d.mv||[]).map(m=>({...m}));
+ if(typeof d.rows==='string'&&d.rows.length){
+  d.rows.split('|').forEach((s,i)=>{if(i<NR)for(let c=0;c<10;c++)CL.rows[i][c]=+s[c]||0});
+ }
+}
+function buildFromOnlineDoc(doc){
+ const d=doc.data||{},rw=Array.from({length:NR},E);
+ if(typeof d.rows==='string'&&d.rows.length){
+  d.rows.split('|').forEach((s,i)=>{if(i<NR)for(let c=0;c<10;c++)rw[i][c]=+s[c]||0});
+ }
+ const rawMv=(d.mv||[]).filter(m=>rw[m.r]&&rw[m.r][m.c]).map(m=>({r:m.r,c:m.c,tr:m.tr,tc:m.tc,q:rw[m.r][m.c]}));
+ rawMv.forEach(m=>{rw[m.r][m.c]=0});
+ const por=[{y:0,m:1},...(d.por||[]).map(p=>({y:p.row+.5,m:p.m})).sort((a,b)=>a.y-b.y)];
+ let L=-1;for(let r=NR-1;r>=0;r--)if(rw[r].some(v=>v)){L=r;break}
+ for(const m of rawMv)L=Math.max(L,m.r,m.tr);
+ const ye=Math.max(L+3,10),v=d.v||3;
+ let y=.5,T=0;while(y<ye){y+=v*mAt(por,y)*.02;T+=.02}
+ return{mv:rawMv,rows:rw,v,ph:[{row:0,label:(doc.name||'ONLINE').toUpperCase().slice(0,18),m:1}],lv:{n:doc.name||'ONLINE LEVEL',col:'#00e5ff'},por,ye,T,txt:(d.txt||[]).slice().sort((a,b)=>a.row-b.row),buf:null};
+}
+function initOnlineLevels(){
+ if(!window.UGAccount)return;
+ UGAccount.init().then(()=>{
+  grNetReady=true;
+  const db=UGAccount.getDb();
+  if(db){
+   db.collection('gr_levels').onSnapshot(snap=>{
+    onlineLevels=snap.docs.map(d=>d.data()).filter(Boolean).sort((a,b)=>(b.t||0)-(a.t||0));
+    if(st=='menu')renderMenu();
+   },()=>{});
+  }
+  if(st=='menu')renderMenu();
+ });
+ UGAccount.onChange(()=>{if(st=='menu')renderMenu()});
+}
+async function uploadCurrentLevel(){
+ if(!window.UGAccount){showOver('<h2>UNAVAILABLE</h2><p>Online sync is not loaded.</p><button data-a="close">CLOSE</button>');return}
+ await UGAccount.init();
+ const stA=UGAccount.getState(),db=UGAccount.getDb();
+ if(!stA.signedIn){
+  showOver('<h2 style="color:#00e5ff">SIGN IN REQUIRED</h2><p>Sign in or create an UltimateGames account on the main Arcade page to upload levels!</p><button data-a="close" style="--c:#00e5ff">OK</button>');
+  return;
+ }
+ if(!hasCL()){
+  showOver('<h2 style="color:#ffb020">EMPTY LEVEL</h2><p>Place at least one block before uploading.</p><button data-a="close" style="--c:#ffb020">OK</button>');
+  return;
+ }
+ saveCL();
+ const rawName=(ni.value||(LS.find(q=>q.id==cs)||{}).n||'Untitled Level').trim().slice(0,24)||'Untitled Level';
+ const id='gr_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,6);
+ const doc={
+  id,name:rawName,
+  authorUid:stA.uid,authorUser:stA.user,authorDisp:stA.disp||stA.user,
+  authorVer:!!stA.verified,authorVip:!!stA.vip,authorAdm:!!stA.admin,
+  status:'pending',data:packCL(),plays:0,t:Date.now(),createdAt:Date.now(),reviewedBy:''
+ };
+ try{
+  await db.doc('gr_levels/'+id).set(doc);
+  showOver('<h2 style="color:#2ee66b">SUBMITTED FOR REVIEW</h2><p>"'+grEsc(rawName)+'" was uploaded! An UltimateGames Admin will review and accept it before it goes live in Online Levels.</p><button data-a="close" style="--c:#2ee66b">AWESOME</button>');
+ }catch(e){
+  showOver('<h2 style="color:#ff4455">UPLOAD FAILED</h2><p>Could not upload right now. Try again.</p><button data-a="close">CLOSE</button>');
+ }
+}
+function playOnlineById(id){
+ const doc=onlineLevels.find(x=>x.id===id);if(!doc)return;
+ curOnlineDoc=doc;
+ if(doc.status==='approved'&&window.UGAccount&&UGAccount.getDb()){
+  UGAccount.getDb().doc('gr_levels/'+id).update({plays:(doc.plays||0)+1,t:Date.now()}).catch(()=>{});
+ }
+ start(200);
+}
+function adminEditOnlineById(id){
+ const stA=window.UGAccount?UGAccount.getState():{admin:false};
+ if(!stA.admin)return;
+ const doc=onlineLevels.find(x=>x.id===id);if(!doc)return;
+ adminEditDoc=doc;
+ loadDataIntoCL(doc.data);
+ openEd();
+}
+async function adminSaveOnlineLevel(alsoApprove){
+ const stA=window.UGAccount?UGAccount.getState():{admin:false},db=window.UGAccount&&UGAccount.getDb();
+ if(!stA.admin||!adminEditDoc||!db)return;
+ const nm=(ni.value||adminEditDoc.name||'Untitled Level').trim().slice(0,24)||'Untitled Level';
+ const nextStatus=alsoApprove?'approved':(adminEditDoc.status||'pending');
+ const updDoc={...adminEditDoc,name:nm,data:packCL(),status:nextStatus,reviewedBy:alsoApprove?stA.user:(adminEditDoc.reviewedBy||''),t:Date.now()};
+ await db.doc('gr_levels/'+adminEditDoc.id).set(updDoc).catch(()=>{});
+ adminEditDoc=updDoc;
+ if(alsoApprove){
+  adminEditDoc=null;loadCL();menuTab='online';toMenu();
+  showOver('<h2 style="color:#2ee66b">LEVEL ACCEPTED!</h2><p>"'+grEsc(nm)+'" is now live in Online Levels.</p><button data-a="close" style="--c:#2ee66b">OK</button>');
+ }else{
+  showOver('<h2 style="color:#ffd400">SAVED ONLINE</h2><p>Changes to "'+grEsc(nm)+'" were saved.</p><button data-a="close" style="--c:#ffd400">OK</button>');
+ }
+}
+async function adminApproveOnlineById(id){
+ const stA=window.UGAccount?UGAccount.getState():{admin:false},db=window.UGAccount&&UGAccount.getDb();
+ if(!stA.admin||!db)return;
+ const doc=onlineLevels.find(x=>x.id===id);if(!doc)return;
+ await db.doc('gr_levels/'+id).set({...doc,status:'approved',reviewedBy:stA.user,t:Date.now()}).catch(()=>{});
+ renderMenu();
+}
+async function adminDeleteOnlineById(id){
+ const stA=window.UGAccount?UGAccount.getState():{admin:false},db=window.UGAccount&&UGAccount.getDb();
+ if(!stA.admin||!db)return;
+ await db.doc('gr_levels/'+id).delete().catch(()=>{});
+ renderMenu();
+}
+function renderMenu(){
+ const stA=window.UGAccount?UGAccount.getState():{signedIn:false,admin:false};
+ const isAdm=!!stA.admin;
+ if(menuTab==='review'&&!isAdm)menuTab='levels';
+ const approved=onlineLevels.filter(l=>l.status==='approved');
+ const pending=onlineLevels.filter(l=>l.status==='pending');
+ const accBar=stA.signedIn
+  ? `<div class="gr-acc">${UGAccount.badgeHtml(stA.verified,stA.vip,stA.admin)}<b>${grEsc(stA.disp||stA.user)}</b> <span style="opacity:.65">@${grEsc(stA.user)}</span>${isAdm?' · <b style="color:#f87171">ADMIN</b>':''}</div>`
+  : `<div class="gr-acc">Guest · <a href="./index.html" style="color:#00e5ff;text-decoration:underline">Sign in on UltimateGames</a> to upload levels</div>`;
+ const tabs=`<div class="gr-tabs">
+  <button data-a="tab" data-tab="levels" class="${menuTab==='levels'?'on':''}">LEVELS</button>
+  <button data-a="tab" data-tab="online" class="${menuTab==='online'?'on':''}">🌐 ONLINE (${approved.length})</button>
+  ${isAdm?`<button data-a="tab" data-tab="review" class="${menuTab==='review'?'on':''}" style="border-color:${pending.length?'#ff4455':'rgba(255,255,255,.22)'}">🛡 REVIEW (${pending.length})</button>`:''}
+ </div>`;
+ let bodyHtml='';
+ if(menuTab==='levels'){
+  bodyHtml=LV.map((l,i)=>`<button style="--c:${l.col}" data-i="${i}"><span>${i+1} · ${l.n} <small style="opacity:.6">${l.song}</small></span><span>${best[i]!=null?(best[i]>=100?'CLEARED':'best '+best[i]+'%'):'—'}</span></button>`).join('')+myL2()+'<button data-a="new" style="--c:#4da3ff"><span>＋ NEW LEVEL</span><span>build</span></button>'+'<button data-a="vsong" style="--c:#b84dff"><span>♪ VERITY SONG FILE</span><span>load</span></button>';
+ }else if(menuTab==='online'){
+  bodyHtml=approved.length
+   ? approved.map(l=>`<div class="gr-ol-row">
+      <div class="gr-ol-top"><span>${grEsc(l.name)}</span><span style="font-size:.75em;color:#00e5ff">▶ ${l.plays||0}</span></div>
+      <div class="gr-ol-meta">by ${window.UGAccount?UGAccount.badgeHtml(l.authorVer,l.authorVip,l.authorAdm):''}${grEsc(l.authorDisp||l.authorUser||'Player')} <span style="opacity:.65">@${grEsc(l.authorUser||'')}</span></div>
+      <div class="gr-ol-acts">
+       <button data-a="olplay" data-id="${grEsc(l.id)}" style="--c:#2ee66b">▶ PLAY</button>
+       ${isAdm?`<button data-a="oledit" data-id="${grEsc(l.id)}" style="--c:#4da3ff">✎ EDIT</button><button data-a="olrej" data-id="${grEsc(l.id)}" style="--c:#ff4455">✕</button>`:''}
+      </div></div>`).join('')
+   : '<p style="margin:1.2em 0;opacity:.75">No approved online levels yet! Build a level and click <b>↑ UPLOAD</b> in the editor to submit one for Admin review.</p>';
+ }else if(menuTab==='review'){
+  bodyHtml=pending.length
+   ? pending.map(l=>`<div class="gr-ol-row" style="border-color:rgba(255,68,85,.45)">
+      <div class="gr-ol-top"><span>${grEsc(l.name)}</span><span style="font-size:.72em;color:#ffd400">PENDING</span></div>
+      <div class="gr-ol-meta">by ${window.UGAccount?UGAccount.badgeHtml(l.authorVer,l.authorVip,l.authorAdm):''}${grEsc(l.authorDisp||l.authorUser||'Player')} <span style="opacity:.65">@${grEsc(l.authorUser||'')}</span></div>
+      <div class="gr-ol-acts">
+       <button data-a="olplay" data-id="${grEsc(l.id)}" style="--c:#00e5ff">▶ TEST</button>
+       <button data-a="oledit" data-id="${grEsc(l.id)}" style="--c:#4da3ff">✎ EDIT</button>
+       <button data-a="olacc" data-id="${grEsc(l.id)}" style="--c:#2ee66b">✓ ACCEPT</button>
+       <button data-a="olrej" data-id="${grEsc(l.id)}" style="--c:#ff4455">✕</button>
+      </div></div>`).join('')
+   : '<p style="margin:1.2em 0;opacity:.75">No pending level submissions to review right now.</p>';
+ }
+ menu.innerHTML='<h1>GRID RUNNER</h1>'+accBar+tabs+bodyHtml;
+ menu.classList.remove('hide');over.classList.add('hide');
+}
+function start(i){pvStop();musicStop();Li=i;tb.classList.add('hide');tn=0;cS='';cT=9;
+ if(i===200&&curOnlineDoc){G=buildFromOnlineDoc(curOnlineDoc)}
+ else{curOnlineDoc=null;G=i>50?buildCustom():(GC[i]||(GC[i]=(LV[i].hand==3?buildKinetic():LV[i].hand==2?buildFinalChallenge():LV[i].hand?buildVerity():build2(i))))}
+ if(i>50&&i!==200){const sg=csg();if(CPL.sg==sg&&CPL.plan)G.plan=CPL.plan}bs.n=-1;cheated=0;if(!G.plan)botOn=false;t=0;px=5;py=.5;rt=3;dT=0;shown=0;cp=0;pt=0;st='ready';menu.classList.add('hide');over.classList.add('hide')}
+function toMenu(){pvStop();musicStop();nc=false;botOn=false;if(st=='edit'){if(adminEditDoc){adminEditDoc=null;loadCL()}else saveCL()}st='menu';tb.classList.add('hide');renderMenu()}
+function die(){musicStop();st='dead';dT=0;shown=0;pct=Math.min(99,Math.floor((py-.5)/(G.ye-.5)*100));if(!cheated&&Li<200){best[Li]=Math.max(best[Li]||0,pct);save()}}
+function win(){musicStop();st='win';t=60;if(!cheated&&Li<200){best[Li]=100;save()}showOver(`<h2 style="color:${G.lv.col}">LEVEL COMPLETE</h2><p>${grEsc(G.lv.n)} cleared${cheated?' (cheated run, not saved)':''}</p>`+(Li<LV.length-1?'<button data-a="next" style="--c:#2ee66b">NEXT LEVEL</button>':'')+'<button data-a="retry">REPLAY</button><button data-a="menu">MENU</button>')}
+function showOver(h){lh=h;const g=st=='dead'||st=='win'||st=='pause',lb=g&&G?(Li===200?('<p>CURRENT '+(st=='win'?100:pcur())+'%</p>'):('<p>CURRENT '+(st=='win'?100:pcur())+'% · BEST '+(best[Li]||0)+'%</p>')):'';const isAdm=!!(window.UGAccount&&UGAccount.getState().admin);over.innerHTML=(g?h.replace('</h2>','</h2>'+lb):h)+(g?'<button data-a="bot" style="--c:#7cf">PATHFINDER: '+(botOn?'ON':'OFF')+'</button><button data-a="nc" style="--c:#ffd400">'+ncl()+'</button>':'')+(g&&Li>50&&Li!==200?'<button data-a="edit" style="--c:#4da3ff">BACK TO EDITOR</button>':'')+(g&&Li===200&&isAdm&&curOnlineDoc?'<button data-a="oledit" data-id="'+grEsc(curOnlineDoc.id)+'" style="--c:#4da3ff">✎ EDIT THIS LEVEL</button>':'');over.classList.remove('hide')}
 function upd(dt){if(pv)pvUpd(dt);
  if(st=='ready'){rt-=dt;if(rt<=0){st='play';musicStart()}return}
  if(st=='play'){if(nc||botOn)cheated=1;const k=Math.ceil(dt*Math.max(240,G.v*mAt(G.por,py)*28)),s=dt/k;
@@ -505,7 +689,7 @@ cv.addEventListener('pointermove',e=>{if(st=='edit'){if(e.buttons&&/^[bes]$/.tes
 stage.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.i!=null)start(+b.dataset.i);else if(b.dataset.a=='retry')start(Li);else if(b.dataset.a=='next')start(Li+1);else if(b.dataset.a=='menu')toMenu();else if(b.dataset.t){tool=b.dataset.t;hl()}else if(b.dataset.a)edBtn(b)});
 function fit(){const bw=document.body.clientWidth,bh=document.body.clientHeight,w=Math.min(bw,bh*2/3);stage.style.width=w+'px';stage.style.height=w*1.5+'px';stage.style.fontSize=Math.max(10,w/28)+'px'}
-addEventListener('resize',fit);fit();renderMenu();requestAnimationFrame(loop);
+addEventListener('resize',fit);fit();initOnlineLevels();renderMenu();requestAnimationFrame(loop);
 
 // ---- Full-screen 3D Neon Objects + Pulsing RGB Particles behind Grid & Surroundings ----
 (function init3DBg(){

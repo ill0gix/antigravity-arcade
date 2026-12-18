@@ -584,13 +584,15 @@ function saveProf(){
   AGOrbNet.setKV(UKEY,String(netUchg));if(netCodeHash)AGOrbNet.setKV(CKEY,netCodeHash);
  }
  netDB.doc('profiles/'+netUid).get().then(cur=>{
+  let prevD={};
   if(cur.exists){
-   const d=cur.data();
-   if(d&&(d.roleT||0)>netRoleT){
+   const d=cur.data()||{};prevD=d;
+   if((d.roleT||0)>netRoleT){
     netVerified=!!d.verified;netVip=!!d.vip;netIsAdmin=!!d.isAdmin;netRoleT=d.roleT||0;
    }
   }
   return netDB.doc('profiles/'+netUid).set({
+   ...prevD,
    uid:netUid,user:netName,disp:netDisp||netName,uchg:netUchg,
    ch:netCodeHash||'',gh:netGH||'',bio:netBio||'',
    verified:!!netVerified,vip:!!netVip,isAdmin:!!netIsAdmin,roleT:netRoleT,chatOn:netChatOn!==false,
