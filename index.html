@@ -651,7 +651,7 @@
     cursor: pointer; white-space: nowrap; transition: transform .15s, background .15s;
   }
   .ug-acc-btn:hover { background: #121c38; transform: translateY(-1px); }
-  .ug-av-dot { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; box-shadow: 0 0 8px currentColor; }
+  .ug-on-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 8px rgba(34, 197, 94, .85); margin-left: 6px; vertical-align: middle; flex-shrink: 0; }
   #ug-modal {
     position: fixed; inset: 0; z-index: 10020; display: none;
     align-items: center; justify-content: center; padding: 18px;
@@ -703,16 +703,12 @@
   }
   .ug-av-big {
     width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center;
-    font-size: 22px; font-weight: 900; color: #040712; flex-shrink: 0;
+    font-size: 22px; font-weight: 900; color: #f8fafc; flex-shrink: 0;
+    background: linear-gradient(135deg, #1e293b, #334155); border: 1px solid rgba(255,255,255,.18);
   }
   .ug-prof-name { font-size: 18px; font-weight: 800; display: flex; align-items: center; flex-wrap: wrap; gap: 2px; }
   .ug-prof-handle { font-size: 13px; color: #94a3b8; }
   .ug-prof-tag { font-size: 12px; color: #67e8f9; margin-top: 3px; }
-  .ug-swatches { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
-  .ug-sw {
-    width: 26px; height: 26px; border-radius: 8px; border: 2px solid transparent; cursor: pointer;
-  }
-  .ug-sw.on { border-color: #fff; transform: scale(1.12); box-shadow: 0 0 10px rgba(255,255,255,.5); }
   .ug-row { display: flex; gap: 8px; margin-top: 10px; }
   .ug-row > * { flex: 1; margin-top: 0; }
   .ug-chk { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #cbd5e1; margin-top: 10px; cursor: pointer; }
@@ -722,8 +718,8 @@
   .ug-stat span { font-size: 11px; color: #94a3b8; }
 </style>
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261218d"></script>
-<script src="./ug-account.js?v=20261218d"></script>
+<script src="./orb-wars-net.js?v=20261218f"></script>
+<script src="./ug-account.js?v=20261218f"></script>
 </head>
 <body>
 <div class="bg-stage" aria-hidden="true">
@@ -1042,7 +1038,7 @@ function render() {
   countPill.textContent = `${list.length} Playable Games`;
   grid.innerHTML = '';
   list.forEach((g, idx) => {
-    const soloUrl = './' + g.file + '?v=20261218e';
+    const soloUrl = './' + g.file + '?v=20261218f';
     const card = document.createElement('article');
     card.className = 'card';
     card.style.animationDelay = `${Math.min(idx * 45, 320)}ms`;
@@ -1173,13 +1169,12 @@ render();
   const accBtn = document.getElementById('ug-acc-btn');
   const modal = document.getElementById('ug-modal');
   const body = document.getElementById('ug-modal-body');
-  const COLORS = ['#00e5ff', '#a855f7', '#00ff88', '#f5b800', '#ff0080', '#3b82f6', '#ff6a2a', '#ef4444'];
   let showRename = false;
 
   function renderHeaderBtn(st) {
     if (!accBtn) return;
     if (st && st.signedIn) {
-      accBtn.innerHTML = `<span class="ug-av-dot" style="background:${UGAccount.esc(st.avatarColor || '#00e5ff')};color:${UGAccount.esc(st.avatarColor || '#00e5ff')}"></span>${UGAccount.badgeHtml(st.verified, st.vip, st.admin)}<span>${UGAccount.esc(st.disp || st.user)}</span>`;
+      accBtn.innerHTML = `${UGAccount.badgeHtml(st.verified, st.vip, st.admin)}<span>${UGAccount.esc(st.disp || st.user)}</span>${UGAccount.onlineDotHtml(true)}`;
     } else {
       accBtn.textContent = 'Account / Sign In';
     }
@@ -1194,7 +1189,7 @@ render();
         <div style="margin-bottom:12px">
           <div class="ug-lbl" style="margin-top:0">Accounts on this device (tap to fill)</div>
           <div style="display:flex;flex-wrap:wrap;gap:6px">
-            ${devAccs.map(a => `<button type="button" class="ug-btn sec" data-pick="${esc(a.user)}" style="width:auto;margin:0;padding:6px 10px;font-size:12px;display:inline-flex;align-items:center;gap:5px"><span class="ug-av-dot" style="background:${esc(a.avatarColor || '#00e5ff')};color:${esc(a.avatarColor || '#00e5ff')}"></span>${UGAccount.badgeHtml(a.verified, a.vip, a.admin)}${esc(a.disp || a.user)} <span style="opacity:.6">@${esc(a.user)}</span></button>`).join('')}
+            ${devAccs.map(a => `<button type="button" class="ug-btn sec" data-pick="${esc(a.user)}" style="width:auto;margin:0;padding:6px 10px;font-size:12px;display:inline-flex;align-items:center;gap:4px">${UGAccount.badgeHtml(a.verified, a.vip, a.admin)}${esc(a.disp || a.user)}${UGAccount.onlineDotHtml(UGAccount.isOnline(a.uid, a.user))} <span style="opacity:.6">@${esc(a.user)}</span></button>`).join('')}
           </div>
         </div>` : '';
       body.innerHTML = `
@@ -1202,7 +1197,7 @@ render();
           <h2>UltimateGames Account</h2>
           <button class="ug-x" id="ug-close" type="button" aria-label="Close">&times;</button>
         </div>
-        <p class="ug-note">Each account holds its own separate stats &amp; data. Sign into an existing account or pick a new username + 1–8 digit code to create another account on this device.</p>
+        <p class="ug-note">Each account has one unique username &amp; code, holds its own stats, and can be signed into on multiple devices without creating duplicates.</p>
         ${savedHtml}
         <label class="ug-lbl" for="ug-u">Username (unique)</label>
         <input class="ug-in" id="ug-u" maxlength="20" value="${esc(prefillUser || '')}" placeholder="Enter username" autocomplete="username">
@@ -1231,7 +1226,6 @@ render();
       return;
     }
 
-    const col = st.avatarColor || '#00e5ff';
     const initLetter = (st.disp || st.user || 'U')[0].toUpperCase();
     const statsHtml = st.stats ? `
       <div class="ug-stats">
@@ -1246,9 +1240,9 @@ render();
         <button class="ug-x" id="ug-close" type="button" aria-label="Close">&times;</button>
       </div>
       <div class="ug-prof-card">
-        <div class="ug-av-big" style="background:${esc(col)};box-shadow:0 0 18px ${esc(col)}88">${esc(initLetter)}</div>
+        <div class="ug-av-big">${esc(initLetter)}</div>
         <div style="min-width:0;flex:1">
-          <div class="ug-prof-name">${UGAccount.badgeHtml(st.verified, st.vip, st.admin)}${esc(st.disp || st.user)}</div>
+          <div class="ug-prof-name">${UGAccount.badgeHtml(st.verified, st.vip, st.admin)}${esc(st.disp || st.user)}${UGAccount.onlineDotHtml(true)}</div>
           <div class="ug-prof-handle">@${esc(st.user)}${st.admin ? ' · <strong style="color:#f87171">Admin</strong>' : ''}${st.vip ? ' · <strong style="color:#facc15">VIP</strong>' : ''}${st.verified ? ' · <strong style="color:#60a5fa">Verified</strong>' : ''}</div>
           ${st.tagline ? `<div class="ug-prof-tag">${esc(st.tagline)}</div>` : ''}
         </div>
@@ -1260,10 +1254,6 @@ render();
       <input class="ug-in" id="ug-tag" maxlength="60" value="${esc(st.tagline || '')}" placeholder="e.g. Grinding Grid Runner 10×">
       <label class="ug-lbl" for="ug-bio">Bio <span id="ug-bioc" style="font-weight:400;text-transform:none"></span></label>
       <textarea class="ug-ta" id="ug-bio" maxlength="400" placeholder="Tell players about yourself...">${esc(st.bio || '')}</textarea>
-      <label class="ug-lbl">Avatar Color</label>
-      <div class="ug-swatches" id="ug-swatches">
-        ${COLORS.map(c => `<button type="button" class="ug-sw${c === col ? ' on' : ''}" data-c="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}
-      </div>
       <label class="ug-chk"><input type="checkbox" id="ug-chat" ${st.chatOn !== false ? 'checked' : ''}> Allow direct messages in Orb Wars</label>
       <div class="ug-err" id="ug-err">${esc(errMsg || '')}</div>
       <div class="ug-ok" id="ug-ok">${esc(okMsg || '')}</div>
@@ -1284,24 +1274,16 @@ render();
     `;
 
     document.getElementById('ug-close').onclick = closeModal;
-    let pickedColor = col;
     const bioEl = document.getElementById('ug-bio');
     const bioC = document.getElementById('ug-bioc');
     const updBioC = () => { bioC.textContent = `(${bioEl.value.length}/400)`; };
     updBioC(); bioEl.oninput = updBioC;
 
-    document.getElementById('ug-swatches').onclick = e => {
-      const b = e.target.closest('.ug-sw');
-      if (!b) return;
-      pickedColor = b.dataset.c;
-      document.querySelectorAll('.ug-sw').forEach(x => x.classList.toggle('on', x === b));
-    };
     document.getElementById('ug-save').onclick = async () => {
       const err = await UGAccount.updateProfileFields({
         disp: document.getElementById('ug-disp').value,
         tagline: document.getElementById('ug-tag').value,
         bio: bioEl.value,
-        avatarColor: pickedColor,
         chatOn: document.getElementById('ug-chat').checked
       });
       if (err) renderModal(err);

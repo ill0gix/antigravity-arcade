@@ -62,10 +62,11 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
 .gr-ol-meta{font-size:.68em;color:#9bb0cf;text-align:left}
 .gr-ol-acts{display:flex;gap:.3em;flex-wrap:wrap}
 .gr-ol-acts button{width:auto;flex:1;margin:0;padding:.38em .5em;font-size:.74em;justify-content:center}
+.ug-on-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 6px rgba(34,197,94,.85);margin-left:5px;vertical-align:middle}
 </style>
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261218b"></script>
-<script src="./ug-account.js?v=20261218b"></script>
+<script src="./orb-wars-net.js?v=20261218f"></script>
+<script src="./ug-account.js?v=20261218f"></script>
 </head><body>
 <div class="bg-stage" aria-hidden="true">
   <div class="bg-orb a"></div>
@@ -613,7 +614,7 @@ function renderMenu(){
  const approved=onlineLevels.filter(l=>l.status==='approved');
  const pending=onlineLevels.filter(l=>l.status==='pending');
  const accBar=stA.signedIn
-  ? `<div class="gr-acc">${UGAccount.badgeHtml(stA.verified,stA.vip,stA.admin)}<b>${grEsc(stA.disp||stA.user)}</b> <span style="opacity:.65">@${grEsc(stA.user)}</span>${isAdm?' · <b style="color:#f87171">ADMIN</b>':''}</div>`
+  ? `<div class="gr-acc">${UGAccount.badgeHtml(stA.verified,stA.vip,stA.admin)}<b>${grEsc(stA.disp||stA.user)}</b>${UGAccount.onlineDotHtml(true)} <span style="opacity:.65">@${grEsc(stA.user)}</span>${isAdm?' · <b style="color:#f87171">ADMIN</b>':''}</div>`
   : `<div class="gr-acc">Guest · <a href="./index.html" style="color:#00e5ff;text-decoration:underline">Sign in on UltimateGames</a> to upload levels</div>`;
  const tabs=`<div class="gr-tabs">
   <button data-a="tab" data-tab="levels" class="${menuTab==='levels'?'on':''}">LEVELS</button>
@@ -627,7 +628,7 @@ function renderMenu(){
   bodyHtml=approved.length
    ? approved.map(l=>`<div class="gr-ol-row">
       <div class="gr-ol-top"><span>${grEsc(l.name)}</span><span style="font-size:.75em;color:#00e5ff">▶ ${l.plays||0}</span></div>
-      <div class="gr-ol-meta">by ${window.UGAccount?UGAccount.badgeHtml(l.authorVer,l.authorVip,l.authorAdm):''}${grEsc(l.authorDisp||l.authorUser||'Player')} <span style="opacity:.65">@${grEsc(l.authorUser||'')}</span></div>
+      <div class="gr-ol-meta">by ${window.UGAccount?UGAccount.badgeHtml(l.authorVer,l.authorVip,l.authorAdm):''}${grEsc(l.authorDisp||l.authorUser||'Player')}${window.UGAccount?UGAccount.onlineDotHtml(UGAccount.isOnline(l.authorUid,l.authorUser)):''} <span style="opacity:.65">@${grEsc(l.authorUser||'')}</span></div>
       <div class="gr-ol-acts">
        <button data-a="olplay" data-id="${grEsc(l.id)}" style="--c:#2ee66b">▶ PLAY</button>
        ${isAdm?`<button data-a="oledit" data-id="${grEsc(l.id)}" style="--c:#4da3ff">✎ EDIT</button><button data-a="olrej" data-id="${grEsc(l.id)}" style="--c:#ff4455">✕</button>`:''}
@@ -637,7 +638,7 @@ function renderMenu(){
   bodyHtml=pending.length
    ? pending.map(l=>`<div class="gr-ol-row" style="border-color:rgba(255,68,85,.45)">
       <div class="gr-ol-top"><span>${grEsc(l.name)}</span><span style="font-size:.72em;color:#ffd400">PENDING</span></div>
-      <div class="gr-ol-meta">by ${window.UGAccount?UGAccount.badgeHtml(l.authorVer,l.authorVip,l.authorAdm):''}${grEsc(l.authorDisp||l.authorUser||'Player')} <span style="opacity:.65">@${grEsc(l.authorUser||'')}</span></div>
+      <div class="gr-ol-meta">by ${window.UGAccount?UGAccount.badgeHtml(l.authorVer,l.authorVip,l.authorAdm):''}${grEsc(l.authorDisp||l.authorUser||'Player')}${window.UGAccount?UGAccount.onlineDotHtml(UGAccount.isOnline(l.authorUid,l.authorUser)):''} <span style="opacity:.65">@${grEsc(l.authorUser||'')}</span></div>
       <div class="gr-ol-acts">
        <button data-a="olplay" data-id="${grEsc(l.id)}" style="--c:#00e5ff">▶ TEST</button>
        <button data-a="oledit" data-id="${grEsc(l.id)}" style="--c:#4da3ff">✎ EDIT</button>

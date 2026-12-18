@@ -7,6 +7,7 @@
   const UKEY = 'orbwars_uchg';
   const CKEY = 'orbwars_ch';
   const UCD = 18000000;
+  const ONLINE_MS = 45000;
   const ADMIN_NAMES = new Set(['ultimategamesyt', 'ultimategamesyt2']);
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -15,7 +16,7 @@
   const BAD_RE = /\b(fuck|shit|bitch|cunt|nigg|fagg|retard|slut|whore|porn|cock|dick|pussy|asshole|kys)\b/i;
   function isBad(s) {
     const raw = String(s || '');
-    const flat = raw.toLowerCase().replace(/[0@]/g, 'o').replace(/[1!|]/g, 'i').replace(/3/g, 'e').replace(/[4]/g, 'a').replace(/[5$]/g, 's').replace(/7/g, 't').replace(/[^a-z]/g, '');
+    const flat = raw.toLowerCase().replace(/[0@]/g, 'o').replace(/[1!|]/g, 'i').replace(/3/g, 'e').replace(/4/g, 'a').replace(/[5$]/g, 's').replace(/7/g, 't').replace(/[^a-z]/g, '');
     return BAD_RE.test(raw) || BAD_RE.test(flat);
   }
   function safeName(raw, max) {
@@ -53,11 +54,18 @@
     return items.length ? '<span class="ug-b-wrap">' + items.join('') + '</span>' : '';
   }
 
+  function onlineDotHtml(isOn) {
+    return isOn ? '<span class="ug-on-dot" title="Online"></span>' : '';
+  }
+
   let db = null;
   let uid = '';
   let sid = '';
   let initPromise = null;
   let unsub = null;
+  let hbTimer = null;
+  const onlineMap = Object.create(null);
+  const nameMap = Object.create(null);
   const listeners = new Set();
 
   const state = {
@@ -67,7 +75,6 @@
     disp: '',
     bio: '',
     tagline: '',
-    avatarColor: '#00e5ff',
     uchg: 0,
     ch: '',
     gh: '',
@@ -85,6 +92,64 @@
     return !!(x.isAdmin || ADMIN_NAMES.has(nk(x.user || '')));
   }
 
+  function isOnline(checkUid, checkUser) {
+    if (state.user && ((checkUid && checkUid === uid) || (checkUser && nk(checkUser) === nk(state.user)))) return true;
+    const now = Date.now();
+    if (checkUid && onlineMap[checkUid] && now - (onlineMap[checkUid].t || 0) < ONLINE_MS) return true;
+    const k = checkUser ? nk(checkUser) : '';
+    if (k && nameMap[k] && now - (nameMap[k].t || 0) < ONLINE_MS) return true;
+    return false;
+  }
+
+  function dedupeProfiles(list) {
+    const byKey = new Map();
+    for (const p of (list || [])) {
+      if (!p || !p.user) continue;
+      const k = nk(p.user);
+      if (!k) continue;
+      const prev = byKey.get(k);
+      if (!prev) {
+        byKey.set(k, Object.assign({}, p));
+      } else {
+        const merged = Object.assign({}, prev);
+        const pNewer = (p.t || 0) >= (prev.t || 0);
+        if (pNewer) {
+          if (p.disp) merged.disp = p.disp;
+          if (p.bio) merged.bio = p.bio;
+          if (p.tagline) merged.tagline = p.tagline;
+          merged.t = p.t || prev.t || 0;
+        } else {
+          if (!merged.disp && p.disp) merged.disp = p.disp;
+          if (!merged.bio && p.bio) merged.bio = p.bio;
+          if (!merged.tagline && p.tagline) merged.tagline = p.tagline;
+        }
+        // Prefer highest roleT (or union of granted badges)
+        if ((p.roleT || 0) > (prev.roleT || 0)) {
+          merged.verified = !!p.verified;
+          merged.vip = !!p.vip;
+          merged.isAdmin = !!p.isAdmin;
+          merged.roleT = p.roleT;
+        } else if ((p.roleT || 0) === (prev.roleT || 0)) {
+          merged.verified = !!(prev.verified || p.verified);
+          merged.vip = !!(prev.vip || p.vip);
+          merged.isAdmin = !!(prev.isAdmin || p.isAdmin);
+        }
+        // Prefer canonical uid (matching names/<k>, or current uid, or richer stats)
+        const nameOwner = nameMap[k] && nameMap[k].uid;
+        if (p.uid === uid || (nameOwner && p.uid === nameOwner && prev.uid !== uid)) {
+          merged.uid = p.uid;
+        }
+        if ((p.stats && (p.stats.games || 0)) > (merged.stats && (merged.stats.games || 0) || 0)) {
+          merged.stats = p.stats;
+        }
+        if (!merged.gh && p.gh) merged.gh = p.gh;
+        if (!merged.ch && p.ch) merged.ch = p.ch;
+        byKey.set(k, merged);
+      }
+    }
+    return [...byKey.values()];
+  }
+
   function notify() {
     const snap = getState();
     listeners.forEach(fn => { try { fn(snap); } catch (e) { console.error(e); } });
@@ -93,7 +158,8 @@
   function getState() {
     return Object.assign({}, state, {
       signedIn: !!state.user,
-      admin: !!state.user && isAdminAccount(state)
+      admin: !!state.user && isAdminAccount(state),
+      online: !!state.user
     });
   }
 
@@ -116,7 +182,6 @@
     state.disp = x.disp || state.disp || state.user;
     state.bio = x.bio != null ? x.bio : state.bio;
     state.tagline = x.tagline != null ? x.tagline : state.tagline;
-    state.avatarColor = x.avatarColor || state.avatarColor || '#00e5ff';
     state.uchg = Math.max(state.uchg || 0, +x.uchg || 0);
     if (x.ch) state.ch = x.ch;
     if (x.gh) state.gh = x.gh;
@@ -130,6 +195,24 @@
     if (x.chatOn !== undefined) state.chatOn = x.chatOn !== false;
     if (x.stats) state.stats = x.stats;
     if (x.alltime) state.alltime = x.alltime;
+  }
+
+  function beatPresence() {
+    if (!db || !uid || !state.user) return;
+    const now = Date.now();
+    const k = nk(state.user);
+    onlineMap[uid] = { uid, user: state.user, t: now };
+    nameMap[k] = { uid, name: state.user, t: now };
+    db.doc('online/' + uid).set({ uid, user: state.user, t: now }).catch(() => {});
+    db.doc('names/' + k).set({ uid, sid, name: state.user, t: now }).catch(() => {});
+  }
+
+  function startPresenceHB() {
+    beatPresence();
+    if (hbTimer) return;
+    hbTimer = setInterval(() => {
+      if (!document.hidden && state.user) beatPresence();
+    }, 20000);
   }
 
   function watchProfile() {
@@ -151,6 +234,18 @@
       uid = r.uid;
       sid = r.uid + '_' + r.tabId;
       state.uid = uid;
+
+      // Watch live presence collections
+      try {
+        db.collection('online').onSnapshot(snap => {
+          snap.docs.forEach(d => { const v = d.data(); if (v && d.id) onlineMap[d.id] = v; });
+          notify();
+        }, () => {});
+        db.collection('names').onSnapshot(snap => {
+          snap.docs.forEach(d => { const v = d.data(); if (v && d.id) nameMap[d.id] = v; });
+          notify();
+        }, () => {});
+      } catch (_) {}
 
       let u = readKV(NKEY);
       let d = readKV(DKEY);
@@ -192,6 +287,7 @@
         writeKV(UKEY, String(state.uchg));
         if (state.ch) writeKV(CKEY, state.ch);
         rememberDeviceAccount();
+        startPresenceHB();
       }
       watchProfile();
       state.ready = true;
@@ -233,7 +329,6 @@
       gh: state.gh || '',
       bio: state.bio || '',
       tagline: state.tagline || '',
-      avatarColor: state.avatarColor || '#00e5ff',
       verified: !!state.verified,
       vip: !!state.vip,
       isAdmin: !!state.isAdmin,
@@ -243,6 +338,38 @@
     });
     await db.doc('profiles/' + uid).set(docData);
     notify();
+  }
+
+  async function findExistingByKey(key) {
+    const matches = [];
+    let primaryUid = '';
+    try {
+      const pre = await db.doc('names/' + key).get();
+      if (pre.exists && pre.data().uid) primaryUid = pre.data().uid;
+    } catch (_) {}
+    try {
+      const all = await db.collection('profiles').get();
+      for (const doc of all.docs) {
+        const pd = doc.data();
+        if (pd && pd.user && nk(pd.user) === key) {
+          matches.push(Object.assign({ uid: doc.id }, pd));
+        }
+      }
+    } catch (_) {}
+    if (!matches.length && primaryUid) {
+      try {
+        const ps = await db.doc('profiles/' + primaryUid).get();
+        if (ps.exists) matches.push(Object.assign({ uid: primaryUid }, ps.data()));
+      } catch (_) {}
+    }
+    if (!matches.length) return null;
+    // Choose canonical doc (prefer primaryUid, or highest roleT, or latest t)
+    matches.sort((a, b) => {
+      if (a.uid === primaryUid) return -1;
+      if (b.uid === primaryUid) return 1;
+      return ((b.roleT || 0) - (a.roleT || 0)) || ((b.t || 0) - (a.t || 0));
+    });
+    return { primary: matches[0], duplicates: matches.slice(1) };
   }
 
   async function signInOrCreate(rawName, rawCode) {
@@ -255,58 +382,66 @@
     const code = String(rawCode || '').trim();
     const chg = !!state.user && nk(state.user) !== key;
 
-    let existingName = null;
-    try {
-      const pre = await db.doc('names/' + key).get();
-      if (pre.exists) {
-        existingName = pre.data();
-        if ((existingName.uid !== uid || (existingName.sid && existingName.sid !== sid)) && Date.now() - (existingName.t || 0) < 75000) {
-          return 'This account is currently active on another device.';
+    // 1. Check if an account with this username already exists (from names/ OR profiles/)
+    const found = await findExistingByKey(key);
+    if (found && (!state.user || found.primary.uid !== uid)) {
+      const pd = found.primary;
+      if (!/^[0-9]{1,8}$/.test(code)) return 'That username already exists. Enter its 1–8 digit secret code to sign in.';
+      const ghTry = await hashCodeG(code);
+      const chTry = await hashCode(pd.uid, code);
+      const codeOk = (pd.gh && pd.gh === ghTry) || (pd.ch && pd.ch === chTry);
+      if (!codeOk) return 'Wrong secret code for that account.';
+
+      // Multi-device sign-in: adopt the EXACT SAME canonical uid (no duplicate account!)
+      uid = pd.uid;
+      state.uid = uid;
+      global.AGOrbNet.setUid(uid);
+      sid = uid + '_' + global.AGOrbNet.getTabId();
+      state.user = pd.user || name;
+      state.disp = pd.disp || state.user;
+      state.bio = pd.bio || '';
+      state.tagline = pd.tagline || '';
+      state.uchg = +pd.uchg || 0;
+      state.ch = pd.ch || chTry;
+      state.gh = pd.gh || ghTry;
+      state.verified = !!pd.verified;
+      state.vip = !!pd.vip;
+      state.isAdmin = !!pd.isAdmin;
+      state.roleT = pd.roleT || 0;
+      state.chatOn = pd.chatOn !== false;
+      state.stats = pd.stats || null;
+      state.alltime = pd.alltime || null;
+
+      // Merge & clean up any legacy duplicate profiles for this username
+      for (const dup of found.duplicates) {
+        if ((dup.roleT || 0) > state.roleT) {
+          state.verified = !!dup.verified; state.vip = !!dup.vip; state.isAdmin = !!dup.isAdmin; state.roleT = dup.roleT;
+        }
+        if (!state.bio && dup.bio) state.bio = dup.bio;
+        if (dup.uid && dup.uid !== uid) {
+          try { await db.doc('profiles/' + dup.uid).delete(); } catch (_) {}
         }
       }
-    } catch (_) {}
 
-    // Sign into existing saved account
-    if (existingName && existingName.uid && existingName.uid !== uid) {
-      if (!/^[0-9]{1,8}$/.test(code)) return 'That username belongs to a saved account. Enter its 1–8 digit code to sign in.';
-      const ghTry = await hashCodeG(code);
-      try {
-        const pSnap = await db.doc('profiles/' + existingName.uid).get();
-        if (pSnap.exists) {
-          const pd = pSnap.data();
-          if (pd.gh && pd.gh === ghTry) {
-            uid = existingName.uid;
-            state.uid = uid;
-            global.AGOrbNet.setUid(uid);
-            sid = uid + '_' + global.AGOrbNet.getTabId();
-            state.user = pd.user || name;
-            state.disp = pd.disp || state.user;
-            state.bio = pd.bio || '';
-            state.tagline = pd.tagline || '';
-            state.avatarColor = pd.avatarColor || '#00e5ff';
-            state.uchg = +pd.uchg || 0;
-            state.ch = pd.ch || await hashCode(uid, code);
-            state.gh = pd.gh;
-            state.verified = !!pd.verified;
-            state.vip = !!pd.vip;
-            state.isAdmin = !!pd.isAdmin;
-            state.roleT = pd.roleT || 0;
-            state.chatOn = pd.chatOn !== false;
-            state.stats = pd.stats || null;
-            state.alltime = pd.alltime || null;
-            await db.doc('names/' + key).set({ uid, sid, name: state.user, t: Date.now() });
-            await saveProfile();
-            rememberDeviceAccount();
-            try { sessionStorage.removeItem('ow_resume_v1'); } catch (_) {}
-            watchProfile();
-            return '';
-          }
-          return 'Wrong secret code for that account.';
-        }
-      } catch (_) {}
+      await db.doc('names/' + key).set({ uid, sid, name: state.user, t: Date.now() });
+      await db.doc('codes/' + state.gh).set({ uid, t: Date.now() });
+      await saveProfile();
+      rememberDeviceAccount();
+      startPresenceHB();
+      try { sessionStorage.removeItem('ow_resume_v1'); } catch (_) {}
+      watchProfile();
+      return '';
     }
 
-    // Create new account or rename existing signed-in account
+    // 2. Create brand-new account (deterministic canonical UID so two devices never create duplicates!) OR rename current account
+    if (!state.user) {
+      const canonUid = 'acc_' + key;
+      uid = canonUid;
+      state.uid = uid;
+      global.AGOrbNet.setUid(uid);
+      sid = uid + '_' + global.AGOrbNet.getTabId();
+    }
+
     let ph = '';
     if (chg || !state.user || !state.ch) {
       if (!/^[0-9]{1,8}$/.test(code)) return 'Secret code must be 1 to 8 digits.';
@@ -317,7 +452,7 @@
         try {
           const cref = db.doc('codes/' + gh);
           const cs = await cref.get();
-          if (cs.exists && cs.data().uid !== uid) return 'That code is already used by another account. Pick a different code.';
+          if (cs.exists && cs.data().uid !== uid) return 'That secret code is already used by another account. Pick a different code.';
           await cref.set({ uid, t: Date.now() });
           state.gh = gh;
         } catch (_) {
@@ -345,6 +480,7 @@
     await db.doc('names/' + key).set({ uid, sid, name, t: Date.now() });
     await saveProfile();
     rememberDeviceAccount();
+    startPresenceHB();
     try { sessionStorage.removeItem('ow_resume_v1'); } catch (_) {}
     if (chg && oldUser) {
       try { await db.doc('names/' + nk(oldUser)).delete(); } catch (_) {}
@@ -368,7 +504,6 @@
         uid,
         user: state.user,
         disp: state.disp || state.user,
-        avatarColor: state.avatarColor || '#00e5ff',
         verified: !!state.verified,
         vip: !!state.vip,
         admin: isAdminAccount(state),
@@ -399,7 +534,7 @@
     return sk;
   }
 
-  async function updateProfileFields({ disp, bio, tagline, avatarColor, chatOn }) {
+  async function updateProfileFields({ disp, bio, tagline, chatOn }) {
     await init();
     if (!state.user) return 'Sign in first.';
     if (disp !== undefined) {
@@ -418,7 +553,6 @@
       if (tg && isBad(tg)) return 'That status is not allowed.';
       state.tagline = tg;
     }
-    if (avatarColor !== undefined) state.avatarColor = avatarColor;
     if (chatOn !== undefined) state.chatOn = !!chatOn;
     await saveProfile();
     rememberDeviceAccount();
@@ -429,9 +563,11 @@
     await init();
     if (unsub) { try { unsub(); } catch (_) {} unsub = null; }
     if (state.user) rememberDeviceAccount();
-    // Release active heartbeat timestamp so user can sign back in immediately
     if (db && state.user) {
+      try { await db.doc('online/' + uid).set({ uid, user: state.user, t: 0 }); } catch (_) {}
       try { await db.doc('names/' + nk(state.user)).set({ uid, sid: '', name: state.user, t: 0 }); } catch (_) {}
+      delete onlineMap[uid];
+      delete nameMap[nk(state.user)];
     }
     const newUid = 'u_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
     uid = newUid;
@@ -445,7 +581,7 @@
     });
     try { sessionStorage.removeItem('ow_resume_v1'); } catch (_) {}
     Object.assign(state, {
-      uid: newUid, user: '', disp: '', bio: '', tagline: '', avatarColor: '#00e5ff',
+      uid: newUid, user: '', disp: '', bio: '', tagline: '',
       uchg: 0, ch: '', gh: '', verified: false, vip: false, isAdmin: false, roleT: 0,
       chatOn: true, stats: null, alltime: null
     });
@@ -461,6 +597,9 @@
     init,
     getState,
     isAdminAccount,
+    isOnline,
+    onlineDotHtml,
+    dedupeProfiles,
     signInOrCreate,
     updateProfileFields,
     signOut,
@@ -474,6 +613,7 @@
     safeName,
     isBad,
     ADMIN_NAMES,
+    ONLINE_MS,
     getDb: () => db
   };
 })(window);
