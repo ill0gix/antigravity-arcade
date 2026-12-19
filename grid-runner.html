@@ -65,8 +65,8 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
 .ug-on-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 6px rgba(34,197,94,.85);margin-left:5px;vertical-align:middle}
 </style>
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261219e"></script>
-<script src="./ug-account.js?v=20261219e"></script>
+<script src="./orb-wars-net.js?v=20261219f"></script>
+<script src="./ug-account.js?v=20261219f"></script>
 </head><body>
 <div class="bg-stage" aria-hidden="true">
   <div class="bg-orb a"></div>
@@ -660,7 +660,7 @@ function start(i){pvStop();musicStop();Li=i;tb.classList.add('hide');tn=0;cS='';
  if(i>50&&i!==200){const sg=csg();if(CPL.sg==sg&&CPL.plan)G.plan=CPL.plan}bs.n=-1;cheated=0;if(!G.plan)botOn=false;t=0;px=5;py=.5;rt=3;dT=0;shown=0;cp=0;pt=0;st='ready';menu.classList.add('hide');over.classList.add('hide')}
 function toMenu(){pvStop();musicStop();nc=false;botOn=false;if(st=='edit'){if(adminEditDoc){adminEditDoc=null;loadCL()}else saveCL()}st='menu';tb.classList.add('hide');renderMenu()}
 function die(){musicStop();st='dead';dT=0;shown=0;pct=Math.min(99,Math.floor((py-.5)/(G.ye-.5)*100));if(!cheated&&Li<200){best[Li]=Math.max(best[Li]||0,pct);save()}}
-function win(){musicStop();st='win';t=60;if(!cheated&&Li<200){best[Li]=100;save()}showOver(`<h2 style="color:${G.lv.col}">LEVEL COMPLETE</h2><p>${grEsc(G.lv.n)} cleared${cheated?' (cheated run, not saved)':''}</p>`+(Li<LV.length-1?'<button data-a="next" style="--c:#2ee66b">NEXT LEVEL</button>':'')+'<button data-a="retry">REPLAY</button><button data-a="menu">MENU</button>')}
+function win(){musicStop();st='win';t=60;let gpMsg='';if(!cheated&&Li<200){best[Li]=100;save();if(Li>=0&&Li<=4&&window.UGAccount&&UGAccount.awardGP){const gp=Li+1;UGAccount.awardGP(gp,'Grid Runner '+G.lv.n+' clear');gpMsg=` <b style="color:#facc15">+${gp} GP!</b>`}}showOver(`<h2 style="color:${G.lv.col}">LEVEL COMPLETE</h2><p>${grEsc(G.lv.n)} cleared${cheated?' (cheated run, not saved)':''}${gpMsg}</p>`+(Li<LV.length-1?'<button data-a="next" style="--c:#2ee66b">NEXT LEVEL</button>':'')+'<button data-a="retry">REPLAY</button><button data-a="menu">MENU</button>')}
 function showOver(h){lh=h;const g=st=='dead'||st=='win'||st=='pause',lb=g&&G?(Li===200?('<p>CURRENT '+(st=='win'?100:pcur())+'%</p>'):('<p>CURRENT '+(st=='win'?100:pcur())+'% · BEST '+(best[Li]||0)+'%</p>')):'';const isAdm=!!(window.UGAccount&&UGAccount.getState().admin);over.innerHTML=(g?h.replace('</h2>','</h2>'+lb):h)+(g?'<button data-a="bot" style="--c:#7cf">PATHFINDER: '+(botOn?'ON':'OFF')+'</button><button data-a="nc" style="--c:#ffd400">'+ncl()+'</button>':'')+(g&&Li>50&&Li!==200?'<button data-a="edit" style="--c:#4da3ff">BACK TO EDITOR</button>':'')+(g&&Li===200&&isAdm&&curOnlineDoc?'<button data-a="oledit" data-id="'+grEsc(curOnlineDoc.id)+'" style="--c:#4da3ff">✎ EDIT THIS LEVEL</button>':'');over.classList.remove('hide')}
 function upd(dt){if(pv)pvUpd(dt);
  if(st=='ready'){rt-=dt;if(rt<=0){st='play';musicStart()}return}

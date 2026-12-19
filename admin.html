@@ -132,8 +132,8 @@
 </div>
 
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261219e"></script>
-<script src="./ug-account.js?v=20261219e"></script>
+<script src="./orb-wars-net.js?v=20261219f"></script>
+<script src="./ug-account.js?v=20261219f"></script>
 <script>
 (function () {
   'use strict';
@@ -321,6 +321,7 @@
     }
   }
 
+  let gpGrantOpen = '';
   function renderVault() {
     const st = UGAccount.getState();
     const q = qSearch.toLowerCase();
@@ -339,6 +340,15 @@
       const isAdm = !!(p.isAdmin || UGAccount.ADMIN_NAMES.has(nk(p.user || '')));
       const isSelf = p.uid === st.uid;
       const isOn = !p.banned && UGAccount.isOnline(p.uid, p.user);
+      const bal = UGAccount.getGP(p.uid, p.user);
+      const openGP = gpGrantOpen === p.uid;
+      const gpBox = openGP ? `
+        <div style="width:100%;display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08)">
+          <input class="in" id="gpi_${esc(p.uid)}" type="number" step="any" placeholder="GamePoints amount (e.g. 50)" style="flex:1;min-width:170px;padding:7px 10px">
+          <button class="chip green" data-gpgo="${esc(p.uid)}">Give GP</button>
+          <button class="chip" data-gpcancel="${esc(p.uid)}">Cancel</button>
+          <span class="err" id="gpe_${esc(p.uid)}"></span>
+        </div>` : '';
       return `
         <div class="row">
           <div class="nm">
@@ -348,8 +358,10 @@
             ${isSelf ? '<b style="color:#38bdf8;margin-left:5px">(YOU)</b>' : ''}
             ${p.banned ? '<b style="color:#f87171;font-size:11px;margin-left:5px">[BANNED]</b>' : ''}
             <small style="color:#94a3b8;margin-left:6px">@${esc(p.user)}</small>
+            <small style="color:#facc15;font-weight:800;margin-left:8px">◆ ${UGAccount.fmtGP(bal)} GP</small>
           </div>
           <div class="acts">
+            <button class="chip" data-gp="${esc(p.uid)}" style="border-color:rgba(250,204,21,.65);color:#fef08a">Give GP</button>
             <button class="chip" data-v="${esc(p.uid)}">${p.verified ? 'Unverify' : 'Verify'}</button>
             <button class="chip" data-vip="${esc(p.uid)}">${p.vip ? 'Remove VIP' : 'Make VIP'}</button>
             <button class="chip" data-g="${esc(p.uid)}">${p.isAdmin ? 'Remove admin' : 'Make admin'}</button>
@@ -360,6 +372,7 @@
               <button class="chip red" data-delacc="${esc(p.uid)}">Delete account</button>
             ` : ''}
           </div>
+          ${gpBox}
         </div>`;
     }).join('');
 
@@ -367,7 +380,22 @@
     bindTabs();
     const aq = document.getElementById('aq');
     aq.oninput = () => { qSearch = aq.value; renderVault(); };
-    aq.focus(); aq.selectionStart = aq.selectionEnd = aq.value.length;
+    if (!gpGrantOpen) { aq.focus(); aq.selectionStart = aq.selectionEnd = aq.value.length; }
+
+    root.querySelectorAll('[data-gp]').forEach(b => b.onclick = () => {
+      gpGrantOpen = (gpGrantOpen === b.dataset.gp ? '' : b.dataset.gp);
+      renderVault();
+      if (gpGrantOpen) { const inp = document.getElementById('gpi_' + gpGrantOpen); if (inp) inp.focus(); }
+    });
+    root.querySelectorAll('[data-gpcancel]').forEach(b => b.onclick = () => { gpGrantOpen = ''; renderVault(); });
+    root.querySelectorAll('[data-gpgo]').forEach(b => b.onclick = async () => {
+      const uid = b.dataset.gpgo, p = profiles.find(x => x.uid === uid); if (!p) return;
+      const inp = document.getElementById('gpi_' + uid), errEl = document.getElementById('gpe_' + uid);
+      const res = await UGAccount.adminGrantGP(p.uid, p.user, inp ? inp.value : 0);
+      if (res.err) { if (errEl) errEl.textContent = res.err; return; }
+      gpGrantOpen = '';
+      renderVault();
+    });
 
     root.querySelectorAll('[data-v]').forEach(b => b.onclick = async () => {
       const uid = b.dataset.v, p = profiles.find(x => x.uid === uid); if (!p) return;

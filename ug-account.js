@@ -952,6 +952,17 @@
     try {
       await db.doc('play_events/' + id).set({ g: gameId, t: now, u: uid || '' });
     } catch (_) {}
+    // Every 10 games played awards +1 GamePoint!
+    if (state.user && !state.banned) {
+      try {
+        const pk = scopedKey('ug_gp_playcount_v1');
+        const next = (+localStorage.getItem(pk) || 0) + 1;
+        localStorage.setItem(pk, String(next));
+        if (next % 10 === 0) {
+          await awardGP(1, '10 games played bonus');
+        }
+      } catch (_) {}
+    }
   }
 
   function onPlaysChange(fn) {
@@ -961,12 +972,354 @@
     return () => playListeners.delete(fn);
   }
 
-  // Hook global announcements + auto play tracking right after init()
+  // ---- GamePoints (GP) Main Currency Ledger, Top-Right HUD & Wallet/Send Modal ----
+  const round2 = x => Math.round((+x || 0) * 100) / 100;
+  const fmtGP = n => {
+    const v = round2(n);
+    return Number(v.toFixed(2)).toLocaleString(undefined, { maximumFractionDigits: 2 });
+  };
+  let gpTxList = [];
+  let gpWatched = false;
+  const gpListeners = new Set();
+  let gpToastTimer = null;
+
+  function getGP(checkUid, checkUser) {
+    const tUid = checkUid !== undefined ? checkUid : (state.user ? uid : '');
+    const tKey = checkUser !== undefined ? nk(checkUser) : (state.user ? nk(state.user) : '');
+    if (!tUid && !tKey) return 0;
+    let total = 0;
+    for (const tx of gpTxList) {
+      if (!tx || typeof tx.delta !== 'number') continue;
+      if ((tUid && tx.toUid && tx.toUid === tUid) || (tKey && tx.toKey && tx.toKey === tKey)) {
+        total += tx.delta;
+      }
+    }
+    return Math.max(0, round2(total));
+  }
+
+  function getRecentGP(limit) {
+    if (!state.user) return [];
+    const myKey = nk(state.user);
+    return gpTxList
+      .filter(tx => tx && ((tx.toUid && tx.toUid === uid) || (tx.toKey && tx.toKey === myKey)))
+      .sort((a, b) => (b.t || 0) - (a.t || 0))
+      .slice(0, limit || 15);
+  }
+
+  function notifyGP() {
+    const bal = getGP();
+    updateGPHud();
+    gpListeners.forEach(fn => { try { fn(bal); } catch (_) {} });
+  }
+
+  function watchGP() {
+    if (!db || gpWatched) return;
+    gpWatched = true;
+    try {
+      db.collection('gp_tx').onSnapshot(snap => {
+        gpTxList = snap.docs.map(d => Object.assign({ id: d.id }, d.data())).filter(x => x && typeof x.delta === 'number');
+        notifyGP();
+      }, () => {});
+    } catch (_) {}
+  }
+
+  function showGPToast(delta, reason) {
+    try {
+      ensureGPHud();
+      const el = document.getElementById('ug-gp-toast');
+      if (!el) return;
+      const sign = delta >= 0 ? '+' : '';
+      el.innerHTML = `<b>${sign}${fmtGP(delta)} GP</b>${reason ? ' · ' + esc(reason) : ''}`;
+      el.classList.add('show');
+      clearTimeout(gpToastTimer);
+      gpToastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+    } catch (_) {}
+  }
+
+  async function writeGPTx(toUid, toUser, delta, reason, fromUser) {
+    if (!db || !delta) return;
+    const now = Date.now();
+    const id = 'gp_' + now.toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+    const tx = {
+      id,
+      toUid: toUid || '',
+      toKey: toUser ? nk(toUser) : '',
+      toUser: toUser || '',
+      delta: round2(delta),
+      reason: String(reason || '').slice(0, 80),
+      from: fromUser || '',
+      t: now
+    };
+    await db.doc('gp_tx/' + id).set(tx);
+    // Keep local array immediately fresh even before snapshot fires
+    if (!gpTxList.some(x => x.id === id)) gpTxList.push(tx);
+    notifyGP();
+  }
+
+  async function awardGP(amount, reason) {
+    await init();
+    const amt = round2(amount);
+    if (!amt || amt <= 0 || !state.user || state.banned || !db) return false;
+    try {
+      await writeGPTx(uid, state.user, amt, reason || 'Reward', '');
+      showGPToast(amt, reason || '');
+      return true;
+    } catch (_) { return false; }
+  }
+
+  async function adminGrantGP(targetUid, targetUser, rawAmount, reason) {
+    await init();
+    if (!state.user || !isAdminAccount(state) || !db) return { err: 'Admin only.' };
+    const amt = round2(rawAmount);
+    if (!amt || isNaN(amt)) return { err: 'Enter a non-zero GamePoints amount.' };
+    try {
+      await writeGPTx(targetUid || '', targetUser || '', amt, reason || ('Admin grant by @' + state.user), state.user);
+      return { ok: true, amount: amt };
+    } catch (_) { return { err: 'Could not save GamePoints grant.' }; }
+  }
+
+  async function sendGP(targetUid, targetUser, rawAmount) {
+    await init();
+    if (!state.user) return { err: 'Sign in first to send GamePoints.' };
+    if (state.banned) return { err: 'Banned accounts cannot send GamePoints.' };
+    if (!db) return { err: 'Online connection unavailable.' };
+    const tKey = nk(targetUser || '');
+    if (!tKey) return { err: 'Pick a recipient account.' };
+    if (tKey === nk(state.user) || (targetUid && targetUid === uid)) return { err: 'You cannot send GamePoints to yourself.' };
+    const amt = round2(rawAmount);
+    if (!amt || isNaN(amt) || amt <= 0) return { err: 'Enter a valid amount greater than 0.' };
+    const bal = getGP();
+    if (amt > bal + 0.0001) return { err: 'Not enough GamePoints (you have ' + fmtGP(bal) + ' GP).' };
+
+    const tax = round2(amt * 0.10);
+    const ug2Share = round2(tax * 0.25);
+    const ug1Share = round2(tax - ug2Share);
+    const net = round2(amt - tax);
+
+    try {
+      // 1. Deduct full amount from sender
+      await writeGPTx(uid, state.user, -amt, 'Sent to @' + targetUser, state.user);
+      // 2. Credit 90% to recipient
+      await writeGPTx(targetUid || '', targetUser, net, 'Received from @' + state.user, state.user);
+      // 3. Credit 7.5% (3/4 of 10% tax) to UltimateGames
+      if (ug1Share > 0) {
+        await writeGPTx('', 'ultimategames', ug1Share, 'Transfer tax from @' + state.user, state.user);
+      }
+      // 4. Credit 2.5% (1/4 of 10% tax) to UltimateGames2
+      if (ug2Share > 0) {
+        await writeGPTx('', 'ultimategames2', ug2Share, 'Transfer tax (1/4) from @' + state.user, state.user);
+      }
+      showGPToast(-amt, 'Sent ' + fmtGP(net) + ' GP to @' + targetUser);
+      return { ok: true, net, tax, ug1Share, ug2Share };
+    } catch (_) {
+      return { err: 'Transfer failed. Try again.' };
+    }
+  }
+
+  function ensureGPHud() {
+    if (typeof document === 'undefined' || !document.body) return;
+    if (!document.getElementById('ug-gp-css')) {
+      const st = document.createElement('style');
+      st.id = 'ug-gp-css';
+      st.textContent = `
+        #ug-gp-hud{
+          position:fixed;top:calc(env(safe-area-inset-top, 0px) + 10px);right:12px;z-index:2147483645;
+          display:inline-flex;align-items:center;gap:6px;
+          padding:6px 12px;border-radius:999px;cursor:pointer;
+          background:rgba(8,14,30,.9);border:1.5px solid rgba(250,204,21,.68);
+          color:#fef08a;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+          font-size:13px;font-weight:900;letter-spacing:.01em;
+          box-shadow:0 4px 18px rgba(0,0,0,.45), 0 0 14px rgba(250,204,21,.24);
+          backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+          transition:transform .14s, box-shadow .14s;
+        }
+        #ug-gp-hud:hover{transform:translateY(-1px);box-shadow:0 6px 22px rgba(0,0,0,.55), 0 0 20px rgba(250,204,21,.45)}
+        #ug-gp-hud .gp-gem{color:#facc15;font-size:14px;line-height:1}
+        #ug-gp-toast{
+          position:fixed;top:calc(env(safe-area-inset-top, 0px) + 50px);right:12px;z-index:2147483645;
+          padding:7px 12px;border-radius:12px;pointer-events:none;
+          background:rgba(8,14,30,.95);border:1px solid rgba(74,222,128,.65);
+          color:#bbf7d0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+          font-size:12.5px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.5);
+          opacity:0;transform:translateY(-6px);transition:opacity .25s, transform .25s;
+        }
+        #ug-gp-toast.show{opacity:1;transform:translateY(0)}
+        #ug-gp-modal{
+          position:fixed;inset:0;z-index:2147483647;display:none;align-items:center;justify-content:center;
+          padding:16px;background:rgba(3,6,16,.76);backdrop-filter:blur(10px);
+          font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+        }
+        #ug-gp-modal.open{display:flex}
+        .ug-gp-card{
+          width:min(440px,95vw);max-height:88vh;overflow-y:auto;border-radius:20px;padding:20px;
+          background:rgba(10,16,34,.97);border:1.5px solid rgba(250,204,21,.5);color:#f1f5f9;
+          box-shadow:0 18px 56px rgba(0,0,0,.7), 0 0 28px rgba(250,204,21,.18);
+        }
+        .ug-gp-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+        .ug-gp-head h2{margin:0;font-size:20px;font-weight:900;color:#fef08a}
+        .ug-gp-x{all:unset;cursor:pointer;font-size:22px;color:#94a3b8;padding:2px 8px;border-radius:8px}
+        .ug-gp-x:hover{color:#fff;background:rgba(255,255,255,.1)}
+        .ug-gp-bal{
+          text-align:center;padding:14px;border-radius:14px;margin-bottom:14px;
+          background:linear-gradient(135deg,rgba(250,204,21,.14),rgba(56,189,248,.1));
+          border:1px solid rgba(250,204,21,.32);
+        }
+        .ug-gp-bal b{display:block;font-size:30px;font-weight:900;color:#facc15}
+        .ug-gp-bal span{font-size:12px;color:#cbd5e1}
+        .ug-gp-lbl{display:block;font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#94a3b8;margin:10px 0 4px}
+        .ug-gp-in,.ug-gp-sel{
+          width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;
+          border:1px solid rgba(255,255,255,.18);background:#070c1c;color:#fff;font:inherit;font-size:14px;outline:none;
+        }
+        .ug-gp-in:focus,.ug-gp-sel:focus{border-color:#facc15}
+        .ug-gp-tax{
+          margin-top:8px;padding:9px 11px;border-radius:10px;font-size:12px;line-height:1.45;
+          background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);color:#cbd5e1;
+        }
+        .ug-gp-btn{
+          width:100%;margin-top:10px;padding:11px 14px;border:0;border-radius:11px;cursor:pointer;
+          font:inherit;font-weight:900;font-size:14px;
+          background:linear-gradient(90deg,#facc15,#f97316);color:#140c02;
+        }
+        .ug-gp-btn:hover{filter:brightness(1.08)}
+        .ug-gp-btn:disabled{opacity:.45;cursor:not-allowed}
+        .ug-gp-err{color:#fca5a5;font-size:12.5px;font-weight:700;margin-top:6px;min-height:16px}
+        .ug-gp-ok{color:#86efac;font-size:12.5px;font-weight:700;margin-top:6px;min-height:16px}
+        .ug-gp-hist{margin-top:12px;display:flex;flex-direction:column;gap:5px;max-height:170px;overflow-y:auto}
+        .ug-gp-row{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.04)}
+      `;
+      (document.head || document.documentElement).appendChild(st);
+    }
+    if (!document.getElementById('ug-gp-hud')) {
+      const btn = document.createElement('button');
+      btn.id = 'ug-gp-hud';
+      btn.type = 'button';
+      btn.title = 'GamePoints Wallet & Send';
+      btn.innerHTML = '<span class="gp-gem">◆</span><span id="ug-gp-val">0</span><span>GP</span>';
+      btn.onclick = () => openGPModal();
+      document.body.appendChild(btn);
+    }
+    if (!document.getElementById('ug-gp-toast')) {
+      const t = document.createElement('div');
+      t.id = 'ug-gp-toast';
+      document.body.appendChild(t);
+    }
+    if (!document.getElementById('ug-gp-modal')) {
+      const m = document.createElement('div');
+      m.id = 'ug-gp-modal';
+      m.innerHTML = '<div class="ug-gp-card" id="ug-gp-body"></div>';
+      m.onclick = e => { if (e.target === m) m.classList.remove('open'); };
+      document.body.appendChild(m);
+    }
+  }
+
+  function updateGPHud() {
+    ensureGPHud();
+    const valEl = document.getElementById('ug-gp-val');
+    if (valEl) valEl.textContent = state.user ? fmtGP(getGP()) : '0';
+  }
+
+  async function openGPModal(errMsg, okMsg) {
+    ensureGPHud();
+    const modal = document.getElementById('ug-gp-modal');
+    const body = document.getElementById('ug-gp-body');
+    if (!modal || !body) return;
+    modal.classList.add('open');
+
+    if (!state.user) {
+      body.innerHTML = `
+        <div class="ug-gp-head"><h2>◆ GamePoints</h2><button class="ug-gp-x" id="ug-gp-x" type="button">&times;</button></div>
+        <p style="color:#cbd5e1;font-size:14px;line-height:1.5;margin:0 0 12px">Sign in to an UltimateGames account to earn, hold, and send GamePoints across all games!</p>
+        <a href="./index.html" style="display:block;text-align:center;text-decoration:none" class="ug-gp-btn">Go to UltimateGames Sign In</a>
+      `;
+      document.getElementById('ug-gp-x').onclick = () => modal.classList.remove('open');
+      return;
+    }
+
+    let others = [];
+    try {
+      const [ps, ds] = await Promise.all([
+        db.collection('profiles').get(),
+        db.collection('deleted').get().catch(() => ({ docs: [] }))
+      ]);
+      const delMap = new Map((ds.docs || []).map(d => [d.id, (d.data() && d.data().t) || 0]));
+      others = dedupeProfiles(ps.docs.map(d => {
+        const x = d.data() || {};
+        const dt = delMap.get(d.id) || 0;
+        if (x.deleted || (dt && dt >= (x.t || 0))) return null;
+        return Object.assign({ uid: d.id }, x);
+      }).filter(Boolean)).filter(p => p.user && p.uid !== uid && nk(p.user) !== nk(state.user))
+        .sort((a, b) => (a.disp || a.user).toLowerCase().localeCompare((b.disp || b.user).toLowerCase()));
+    } catch (_) {}
+
+    const bal = getGP();
+    const hist = getRecentGP(12);
+    const optsHtml = others.length
+      ? others.map(p => `<option value="${esc(p.uid)}|${esc(p.user)}">${esc(p.disp || p.user)} (@${esc(p.user)})</option>`).join('')
+      : '<option value="">No other accounts found</option>';
+    const histHtml = hist.length
+      ? hist.map(h => `<div class="ug-gp-row"><span style="color:#cbd5e1">${esc(h.reason || 'GamePoints')}</span><b style="color:${h.delta >= 0 ? '#4ade80' : '#f87171'};white-space:nowrap">${h.delta >= 0 ? '+' : ''}${fmtGP(h.delta)} GP</b></div>`).join('')
+      : '<div style="font-size:12px;color:#64748b;text-align:center;padding:8px">No GamePoints activity yet.</div>';
+
+    body.innerHTML = `
+      <div class="ug-gp-head"><h2>◆ GamePoints</h2><button class="ug-gp-x" id="ug-gp-x" type="button">&times;</button></div>
+      <div class="ug-gp-bal">
+        <b>◆ ${fmtGP(bal)} GP</b>
+        <span>@${esc(state.user)} · Main UltimateGames Currency</span>
+      </div>
+      <div style="font-size:12px;color:#94a3b8;line-height:1.45;margin-bottom:10px">
+        <strong style="color:#e2e8f0">How to earn:</strong> Orb Wars online win (+5) · Grid Runner Lv 1–5 (+1 to +5, repeatable) · Chance Lab Mythic (+3 auto / +15 manual), Godly (+10 auto / +30 manual), or 500 Credits → 1 GP · Every 10 games played (+1).
+      </div>
+      <label class="ug-gp-lbl" for="ug-gp-to">Send GamePoints to Account</label>
+      <select class="ug-gp-sel" id="ug-gp-to">${optsHtml}</select>
+      <label class="ug-gp-lbl" for="ug-gp-amt">Amount (GP)</label>
+      <input class="ug-gp-in" id="ug-gp-amt" type="number" min="0.01" step="any" placeholder="Enter amount to send">
+      <div class="ug-gp-tax" id="ug-gp-tax">10% transfer tax applies (7.5% to @UltimateGames · 2.5% to @UltimateGames2).</div>
+      <div class="ug-gp-err" id="ug-gp-err">${esc(errMsg || '')}</div>
+      <div class="ug-gp-ok" id="ug-gp-ok">${esc(okMsg || '')}</div>
+      <button class="ug-gp-btn" id="ug-gp-send" type="button"${others.length ? '' : ' disabled'}>Send GamePoints</button>
+      <div class="ug-gp-lbl" style="margin-top:14px">Recent Activity</div>
+      <div class="ug-gp-hist">${histHtml}</div>
+    `;
+    document.getElementById('ug-gp-x').onclick = () => modal.classList.remove('open');
+    const amtEl = document.getElementById('ug-gp-amt');
+    const taxEl = document.getElementById('ug-gp-tax');
+    const updTax = () => {
+      const a = round2(amtEl.value);
+      if (!a || a <= 0) {
+        taxEl.textContent = '10% transfer tax applies (7.5% to @UltimateGames · 2.5% to @UltimateGames2).';
+        return;
+      }
+      const tax = round2(a * 0.10);
+      const ug2 = round2(tax * 0.25);
+      const ug1 = round2(tax - ug2);
+      const net = round2(a - tax);
+      taxEl.innerHTML = `Recipient receives <b style="color:#4ade80">${fmtGP(net)} GP</b> · 10% Tax (${fmtGP(tax)} GP): <b>${fmtGP(ug1)} GP</b> → @UltimateGames · <b>${fmtGP(ug2)} GP</b> → @UltimateGames2`;
+    };
+    amtEl.oninput = updTax;
+    document.getElementById('ug-gp-send').onclick = async () => {
+      const sel = (document.getElementById('ug-gp-to').value || '').split('|');
+      const res = await sendGP(sel[0] || '', sel[1] || '', amtEl.value);
+      if (res.err) openGPModal(res.err, '');
+      else openGPModal('', `Sent ${fmtGP(res.net)} GP! (Tax: ${fmtGP(res.ug1Share)} GP → @UltimateGames, ${fmtGP(res.ug2Share)} GP → @UltimateGames2)`);
+    };
+  }
+
+  function onGPChange(fn) {
+    gpListeners.add(fn);
+    if (db) { watchGP(); try { fn(getGP()); } catch (_) {} }
+    else init().then(() => { watchGP(); try { fn(getGP()); } catch (_) {} });
+    return () => gpListeners.delete(fn);
+  }
+
+  // Hook global announcements + auto play tracking + GamePoints HUD right after init()
   const _origInit = init;
   init = function () {
     return _origInit().then(res => {
       watchGlobalAnnounce();
       watchPlays();
+      watchGP();
+      updateGPHud();
       try {
         const base = (window.location.pathname || '').split('/').pop().toLowerCase();
         const gid = FILE_TO_GAME[base];
@@ -979,8 +1332,10 @@
     });
   };
 
+  onChange(() => updateGPHud());
+
   if (typeof document !== 'undefined') {
-    const boot = () => { setTimeout(() => { init().catch(() => {}); }, 80); };
+    const boot = () => { ensureGPHud(); setTimeout(() => { init().catch(() => {}); }, 80); };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
     else boot();
   }
@@ -1001,6 +1356,13 @@
     recordPlay,
     getPlayStats: computePlayStats,
     onPlaysChange,
+    getGP,
+    fmtGP,
+    awardGP,
+    adminGrantGP,
+    sendGP,
+    openGPModal,
+    onGPChange,
     showGlobalBanner,
     playWorldBroadcastSound,
     scopedKey,

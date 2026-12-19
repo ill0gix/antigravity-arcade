@@ -76,8 +76,8 @@ body{text-shadow:0 0 8px rgba(120,220,255,.5),0 0 18px rgba(120,220,255,.22)}
 }
  .on-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;box-shadow:0 0 7px rgba(34,197,94,.85);margin-left:6px;vertical-align:middle}
 </style><script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261219e"></script>
-<script src="./ug-account.js?v=20261219e"></script>
+<script src="./orb-wars-net.js?v=20261219f"></script>
+<script src="./ug-account.js?v=20261219f"></script>
 </head><body>
 <div id="app">
 <div id="hud"><span><b id="you" style="color:#0ff">● YOU</b></span><span><span data-ic="clock"></span> <b id="gt">0:00</b></span><span>Territory <b id="h1">1</b>/100</span><span><span id="l2">Rivals</span> <b id="h2">9</b></span><span>Orbs <b id="h3">0</b></span><span id="stg" style="font-weight:700"></span>
@@ -853,7 +853,7 @@ function showFeedback(){netShow(`<h1 style="font-size:30px">FEEDBACK</h1><div cl
   fe.style.color='#6f6';fe.textContent='Thanks for the feedback!';document.getElementById('fbT').value='';renderMyFeedbackList()}}
 function dmConvId(a,b){return [a,b].sort().join('_')}
 function openDM(uid,name,verified,vip,isAdmin){if(!uid)return;
- const q=new URLSearchParams({dm:uid,name:name||'',v:'20261219e'});
+ const q=new URLSearchParams({dm:uid,name:name||'',v:'20261219f'});
  window.location.href='./chat.html?'+q.toString();}
 function renderDM(){const el=document.getElementById('dmMsgs');if(!el)return;el.innerHTML=dmList.map(m=>`<div style="text-align:${m.from===netUid?'right':'left'};margin:4px 0"><span style="display:inline-block;background:${m.from===netUid?'#164':'#223'};color:#fff;padding:6px 10px;border-radius:10px;max-width:80%;word-break:break-word">${esc(m.text)}</span></div>`).join('');el.scrollTop=el.scrollHeight}
 async function sendDM(){const v=(document.getElementById('dmI').value||'').trim();const de=document.getElementById('dmE');if(!v)return;if(v.length>300){de.textContent='Keep messages under 300 characters.';return}if(isBad(v)){de.textContent='That message isn\u2019t allowed.';return}
@@ -1153,9 +1153,9 @@ function netHud(){let mine=0,orbs=0;const al=new Set();cells.forEach(c=>{if(c.o=
 function showElim(){netShow(`<h1 style="font-size:34px">ELIMINATED</h1><div class="how">You have no cells left. You can keep watching the match.</div><button class="m" style="border-color:#5ef" id="ew">Keep watching</button><button class="m" style="border-color:#888" id="el">Leave match</button>`,'elim');document.getElementById('ew').onclick=()=>{ov.className='hide'};document.getElementById('el').onclick=()=>{recordOnline(false,null);menu()}}
 function netEndCheck(mine){if(netOver)return;const al=new Set();cells.forEach(c=>{if(c.o>=0)al.add(c.o)});if(mine===0&&!netElim&&al.size>1){netElim=true;showElim()}if(al.size<=1)netFinish(al.size?[...al][0]:-1)}
 function netFinish(wLocal){const w=wLocal>=0?toG(wLocal):-1,ts=packGlobalTS();if(netRoom)netRoom.emit('over',{w,ts}).catch(()=>{});netOverMsg({w,ts})}
-function netOverMsg(d){if(netOver)return;netOver=true;clearResumeMatch();const w=d.w,n=netNT,L=w>=0?(w-netMe+n)%n:-1;let t,msg;
- if(L===0){t='VICTORY';msg='You conquered every other player.'}else if(w>=0){t='DEFEAT';msg=(netNames[w]?teamBadges(w)+esc(netNames[w]):'Another player')+' ('+cname(L)+') won the match.'}else{t='MATCH OVER';msg='No teams remain on the grid.'}
- netShow(`<h1 style="font-size:34px">${t}</h1><div class="how" style="font-size:16px">${msg} Time: ${fmtLong(clock)}</div><button class="m" style="border-color:#888" id="om">Main menu</button>`,'netend');document.getElementById('om').onclick=menu;running=false;if(w>=0)recordOnline(L===0,d.ts)}
+function netOverMsg(d){if(netOver)return;netOver=true;clearResumeMatch();const w=d.w,n=netNT,L=w>=0?(w-netMe+n)%n:-1;let t,msg,gpNote='';
+ if(L===0){t='VICTORY';msg='You conquered every other player.';if(netHumans&&netHumans.size>=2&&window.UGAccount&&UGAccount.awardGP){UGAccount.awardGP(5,'Orb Wars online win');gpNote=' <b style="color:#facc15">+5 GamePoints!</b>'}}else if(w>=0){t='DEFEAT';msg=(netNames[w]?teamBadges(w)+esc(netNames[w]):'Another player')+' ('+cname(L)+') won the match.'}else{t='MATCH OVER';msg='No teams remain on the grid.'}
+ netShow(`<h1 style="font-size:34px">${t}</h1><div class="how" style="font-size:16px">${msg}${gpNote} Time: ${fmtLong(clock)}</div><button class="m" style="border-color:#888" id="om">Main menu</button>`,'netend');document.getElementById('om').onclick=menu;running=false;if(w>=0)recordOnline(L===0,d.ts)}
 function netCleanup(){clearResumeMatch();const host=netHost,mid=netMid,r=netRoom,myIdx=netMe;
  if(netWatchT){clearInterval(netWatchT);netWatchT=null}
  if(netToastT){clearTimeout(netToastT);netToastT=null}
