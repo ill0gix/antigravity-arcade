@@ -193,8 +193,8 @@
   </div>
 </div>
 
-<script src="./orb-wars-net.js?v=20261219a"></script>
-<script src="./ug-account.js?v=20261219a"></script>
+<script src="./orb-wars-net.js?v=20261219b"></script>
+<script src="./ug-account.js?v=20261219b"></script>
 <script>
 (function () {
   'use strict';
@@ -460,9 +460,25 @@
   UGAccount.init().then(st => {
     db = UGAccount.getDb();
     renderMe(st);
+    const sp = new URLSearchParams(window.location.search);
+    const deepDmUid = (sp.get('dm') || '').trim();
+    const deepDmName = (sp.get('name') || '').trim();
+    let deepOpened = false;
     if (db) {
       db.collection('profiles').onSnapshot(snap => {
         profiles = snap.docs.map(d => Object.assign({ uid: d.id }, d.data()));
+        if (deepDmUid && activeRoom.type === 'dm' && activeRoom.uid === deepDmUid) {
+          const full = profiles.find(p => p.uid === deepDmUid);
+          if (full) {
+            const isAdm = !!(full.isAdmin || UGAccount.ADMIN_NAMES.has(nk(full.user || '')));
+            const isOn = UGAccount.isOnline(full.uid, full.user);
+            activeRoom.user = full.user || activeRoom.user;
+            activeRoom.disp = full.disp || full.user || activeRoom.disp;
+            activeRoom.p = full;
+            titleEl.innerHTML = `${UGAccount.badgeHtml(full.verified, full.vip, isAdm)}${esc(activeRoom.disp)}${UGAccount.onlineDotHtml(isOn)}`;
+            subEl.textContent = '@' + (full.user || activeRoom.user) + (isOn ? ' · Online now' : ' · Offline');
+          }
+        }
         renderSidebar();
         renderMessages();
       }, () => {});
@@ -475,7 +491,12 @@
         renderSidebar();
       }, () => {});
     }
-    openGlobal();
+    if (deepDmUid && !deepOpened) {
+      deepOpened = true;
+      openDM({ uid: deepDmUid, disp: deepDmName || 'Player', user: deepDmName || deepDmUid });
+    } else {
+      openGlobal();
+    }
   });
 })();
 </script>

@@ -76,8 +76,8 @@ body{text-shadow:0 0 8px rgba(120,220,255,.5),0 0 18px rgba(120,220,255,.22)}
 }
  .on-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;box-shadow:0 0 7px rgba(34,197,94,.85);margin-left:6px;vertical-align:middle}
 </style><script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261219a"></script>
-<script src="./ug-account.js?v=20261219a"></script>
+<script src="./orb-wars-net.js?v=20261219b"></script>
+<script src="./ug-account.js?v=20261219b"></script>
 </head><body>
 <div id="app">
 <div id="hud"><span><b id="you" style="color:#0ff">● YOU</b></span><span><span data-ic="clock"></span> <b id="gt">0:00</b></span><span>Territory <b id="h1">1</b>/100</span><span><span id="l2">Rivals</span> <b id="h2">9</b></span><span>Orbs <b id="h3">0</b></span><span id="stg" style="font-weight:700"></span>
@@ -849,13 +849,9 @@ function showFeedback(){netShow(`<h1 style="font-size:30px">FEEDBACK</h1><div cl
   try{await netDB.collection('feedback').doc().set({uid:netUid||'anon',name:netDisp||netName||'Player',user:netName||'',verified:!!netVerified,vip:!!netVip,isAdmin:isMeAdmin(),text:v,createdAt:now,t:now})}catch(e){fe.textContent='Could not send. Try again.';return}
   fe.style.color='#6f6';fe.textContent='Thanks for the feedback!';document.getElementById('fbT').value='';renderMyFeedbackList()}}
 function dmConvId(a,b){return [a,b].sort().join('_')}
-function openDM(uid,name,verified,vip,isAdmin){if(!uid)return;dmUid=uid;dmName=name;dmVer=!!verified;dmVip=!!vip;dmAdm=!!isAdmin;dmList=[];ovPage='dm';
- netShow(`<h1 style="font-size:28px">${badge(dmVer,dmVip,dmAdm)}${esc(name)}</h1><div class="lb" id="dmMsgs" style="max-height:300px;overflow-y:auto"></div><input type="text" id="dmI" maxlength="300" placeholder="Message"><div class="how" id="dmE" style="color:#f88"></div><button class="m" style="border-color:#6f6" id="dmS">Send</button><button class="m" style="border-color:#888" id="dmB">Back</button>`,'dm');
- document.getElementById('dmB').onclick=()=>{if(dmUn2){dmUn2();dmUn2=null}menu()};
- document.getElementById('dmS').onclick=sendDM;
- if(dmUn2)dmUn2();
- const cid=dmConvId(netUid,dmUid);
- dmUn2=netDB.collection('dms/'+cid+'/msgs').onSnapshot(s=>{dmList=s.docs.map(d=>d.data()).sort((a,b)=>(a.t||0)-(b.t||0));renderDM()},()=>{})}
+function openDM(uid,name,verified,vip,isAdmin){if(!uid)return;
+ const q=new URLSearchParams({dm:uid,name:name||'',v:'20261219b'});
+ window.location.href='./chat.html?'+q.toString();}
 function renderDM(){const el=document.getElementById('dmMsgs');if(!el)return;el.innerHTML=dmList.map(m=>`<div style="text-align:${m.from===netUid?'right':'left'};margin:4px 0"><span style="display:inline-block;background:${m.from===netUid?'#164':'#223'};color:#fff;padding:6px 10px;border-radius:10px;max-width:80%;word-break:break-word">${esc(m.text)}</span></div>`).join('');el.scrollTop=el.scrollHeight}
 async function sendDM(){const v=(document.getElementById('dmI').value||'').trim();const de=document.getElementById('dmE');if(!v)return;if(v.length>300){de.textContent='Keep messages under 300 characters.';return}if(isBad(v)){de.textContent='That message isn\u2019t allowed.';return}
  if(netChatOn===false){de.textContent='Turn chat on in Online to send messages.';return}
