@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Admin Console — UltimateGames</title>
+<style>
+  :root {
+    --bg: #050814;
+    --panel: rgba(12, 18, 36, 0.94);
+    --panel2: rgba(18, 26, 52, 0.9);
+    --border: rgba(248, 113, 113, 0.34);
+    --ink: #f1f5f9;
+    --muted: #94a3b8;
+    --cyan: #38bdf8;
+    --red: #f87171;
+    --green: #4ade80;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; min-height: 100%;
+    background: radial-gradient(circle at 15% 10%, rgba(239,68,68,.14), transparent 42%),
+                radial-gradient(circle at 85% 85%, rgba(56,189,248,.14), transparent 45%),
+                var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  .wrap {
+    max-width: 960px; margin: 0 auto; padding: 18px 14px 76px;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    padding: 14px 18px; border-radius: 16px;
+    background: var(--panel); border: 1px solid var(--border);
+    box-shadow: 0 8px 28px rgba(0,0,0,.45), 0 0 20px rgba(239,68,68,.14);
+  }
+  .brand {
+    font-size: 22px; font-weight: 900; letter-spacing: -0.02em;
+    background: linear-gradient(90deg, #f87171, #fb923c, #38bdf8);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .me-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 12px; border-radius: 999px;
+    background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(255,255,255,.16);
+    font-size: 13px; font-weight: 700; color: #f8fafc; text-decoration: none;
+  }
+  .ug-b-wrap { display: inline-flex; align-items: center; gap: 3px; vertical-align: middle; margin-right: 4px; }
+  .ug-b-ic { display: inline-flex; width: 15px; height: 15px; flex-shrink: 0; }
+  .ug-b-ic svg { width: 100%; height: 100%; display: block; }
+  .ug-on-dot {
+    display: inline-block; width: 9px; height: 9px; border-radius: 50%;
+    background: #22c55e; box-shadow: 0 0 7px rgba(34,197,94,.95);
+    margin-left: 5px; vertical-align: middle; flex-shrink: 0;
+  }
+  .tabs {
+    display: flex; gap: 8px; flex-wrap: wrap;
+  }
+  .tab-btn {
+    all: unset; cursor: pointer; padding: 9px 16px; border-radius: 999px;
+    font-size: 13.5px; font-weight: 800; color: #cbd5e1;
+    background: rgba(15, 23, 42, 0.86); border: 1px solid rgba(255,255,255,.16);
+    transition: all .15s;
+  }
+  .tab-btn:hover { border-color: var(--cyan); color: #fff; }
+  .tab-btn.active {
+    background: linear-gradient(90deg, rgba(56,189,248,.22), rgba(248,113,113,.22));
+    border-color: var(--cyan); color: #fff; box-shadow: 0 0 14px rgba(56,189,248,.28);
+  }
+  .panel {
+    background: var(--panel); border: 1px solid rgba(255,255,255,.12);
+    border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px;
+  }
+  .in, .ta {
+    width: 100%; padding: 10px 13px; border-radius: 11px;
+    border: 1px solid rgba(255,255,255,.18); background: rgba(6,10,22,.92);
+    color: #fff; font: inherit; font-size: 14px; outline: none;
+  }
+  .in:focus, .ta:focus { border-color: var(--cyan); }
+  .ta { resize: vertical; min-height: 70px; }
+  .list { display: flex; flex-direction: column; gap: 8px; }
+  .row {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    padding: 11px 13px; border-radius: 12px;
+    background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.08);
+  }
+  .row.col { flex-direction: column; align-items: flex-start; }
+  .nm { font-size: 15px; font-weight: 700; display: inline-flex; align-items: center; flex-wrap: wrap; gap: 2px; }
+  .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip {
+    all: unset; cursor: pointer; padding: 6px 10px; border-radius: 8px;
+    font-size: 12px; font-weight: 700; color: #e2e8f0;
+    background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.18);
+    transition: all .14s;
+  }
+  .chip:hover { background: rgba(255,255,255,.14); border-color: var(--cyan); }
+  .chip.red { border-color: rgba(248,113,113,.65); color: #fca5a5; }
+  .chip.red:hover { background: rgba(239,68,68,.2); border-color: #f87171; }
+  .chip.green { border-color: rgba(74,222,128,.65); color: #86efac; }
+  .chip.green:hover { background: rgba(34,197,94,.2); border-color: #4ade80; }
+  .chip.cyan { border-color: rgba(56,189,248,.65); color: #7dd3fc; }
+  .chip.cyan:hover { background: rgba(56,189,248,.2); border-color: #38bdf8; }
+  .btn-primary {
+    all: unset; cursor: pointer; padding: 11px 18px; border-radius: 11px;
+    font-size: 14px; font-weight: 800; text-align: center;
+    background: linear-gradient(90deg, #38bdf8, #a855f7); color: #050814;
+  }
+  .btn-primary:hover { filter: brightness(1.1); }
+  .note { color: var(--muted); font-size: 13.5px; line-height: 1.45; margin: 0; }
+  .err { color: #fca5a5; font-size: 13px; font-weight: 700; min-height: 18px; }
+  .ok { color: #86efac; font-size: 13px; font-weight: 700; min-height: 18px; }
+  .gate {
+    max-width: 420px; margin: 40px auto; text-align: center;
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 18px; padding: 26px 22px; display: flex; flex-direction: column; gap: 12px;
+  }
+  .gate h2 { margin: 0; font-size: 24px; color: #fff; }
+  .rep-box {
+    margin-top: 6px; padding: 8px 10px; border-radius: 9px;
+    background: rgba(56,189,248,.1); border-left: 3px solid #38bdf8; width: 100%;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand">UltimateGames Admin</div>
+    <a class="me-pill" id="me-pill" href="./index.html">Loading…</a>
+  </div>
+  <div id="root"></div>
+</div>
+
+<script src="./vendor/peerjs.min.js"></script>
+<script src="./orb-wars-net.js?v=20261219c"></script>
+<script src="./ug-account.js?v=20261219c"></script>
+<script>
+(function () {
+  'use strict';
+  const esc = UGAccount.esc;
+  const nk = UGAccount.nk;
+  const root = document.getElementById('root');
+  const mePill = document.getElementById('me-pill');
+
+  let db = null;
+  let tab = 'vault';
+  let qSearch = '';
+  let profiles = [];
+  let bans = [];
+  let fbList = [];
+  let fbReplyOpen = '';
+  let unlocked = false;
+
+  function renderMe(st) {
+    if (st && st.signedIn) {
+      mePill.innerHTML = `${UGAccount.badgeHtml(st.verified, st.vip, st.admin)}<span>${esc(st.disp || st.user)}</span>${UGAccount.onlineDotHtml(true)}`;
+    } else {
+      mePill.textContent = 'Sign in on UltimateGames →';
+    }
+  }
+
+  async function loadVault() {
+    if (!db) return;
+    try {
+      const [s, bs, ds] = await Promise.all([
+        db.collection('profiles').get(),
+        db.collection('bans').get().catch(() => ({ docs: [] })),
+        db.collection('deleted').get().catch(() => ({ docs: [] }))
+      ]);
+      const banMap = new Map((bs.docs || []).map(d => [d.id, d.data() || {}]));
+      const delMap = new Map((ds.docs || []).map(d => [d.id, (d.data() && d.data().t) || 0]));
+      profiles = UGAccount.dedupeProfiles(s.docs.map(d => {
+        const x = d.data() || {};
+        const dt = delMap.get(d.id) || 0;
+        if (x.deleted || (dt && dt >= (x.t || 0))) return null;
+        const bd = banMap.get(d.id);
+        const isB = bd ? (bd.active !== false) : !!x.banned;
+        return Object.assign({ uid: d.id }, x, { banned: isB });
+      }).filter(Boolean));
+    } catch (_) { profiles = []; }
+  }
+
+  async function loadBans() {
+    if (!db) return;
+    try {
+      const [bs, ps, ds] = await Promise.all([
+        db.collection('bans').get(),
+        db.collection('profiles').get().catch(() => ({ docs: [] })),
+        db.collection('deleted').get().catch(() => ({ docs: [] }))
+      ]);
+      const delMap = new Map((ds.docs || []).map(d => [d.id, (d.data() && d.data().t) || 0]));
+      const map = new Map();
+      for (const d of bs.docs) {
+        const x = d.data() || {};
+        if (x.active === false) continue;
+        const dt = delMap.get(d.id) || 0;
+        if (dt && dt >= (x.t || 0)) continue;
+        map.set(d.id, Object.assign({ uid: d.id }, x));
+      }
+      for (const d of (ps.docs || [])) {
+        const x = d.data() || {};
+        const bd = bs.docs.find(b => b.id === d.id);
+        if (bd && bd.data() && bd.data().active === false) continue;
+        const dt = delMap.get(d.id) || 0;
+        if (x.deleted || (dt && dt >= (x.t || 0))) continue;
+        if (x.banned && !map.has(d.id)) {
+          map.set(d.id, { uid: d.id, user: x.user || '', disp: x.disp || x.user || '', gh: x.gh || '', by: x.bannedBy || 'Admin', t: x.bannedAt || x.t || 0 });
+        }
+      }
+      bans = [...map.values()].sort((a, b) => (b.t || 0) - (a.t || 0));
+    } catch (_) { bans = []; }
+  }
+
+  async function loadFeedback() {
+    if (!db) return;
+    try {
+      const s = await db.collection('feedback').get();
+      fbList = s.docs.map(d => Object.assign({ id: d.id }, d.data())).filter(f => !f.deleted).sort((a, b) => (b.createdAt || b.t || 0) - (a.createdAt || a.t || 0));
+    } catch (_) { fbList = []; }
+  }
+
+  async function adminDeleteAccount(p) {
+    const st = UGAccount.getState();
+    if (!p || !p.uid || p.uid === st.uid || !db) return;
+    const now = Date.now(), key = p.user ? nk(p.user) : '';
+    try { await db.doc('deleted/' + p.uid).set({ uid: p.uid, user: p.user || '', by: st.user || 'Admin', t: now }); } catch (_) {}
+    try { await db.doc('bans/' + p.uid).set({ uid: p.uid, user: p.user || '', active: false, t: now }); } catch (_) {}
+    try { await db.doc('profiles/' + p.uid).delete(); } catch (_) {}
+    try { await db.doc('online/' + p.uid).delete(); } catch (_) {}
+    if (key) {
+      try { await db.doc('names/' + key).delete(); } catch (_) {}
+      try {
+        const all = await db.collection('profiles').get();
+        for (const d of all.docs) {
+          const x = d.data();
+          if (x && x.user && nk(x.user) === key) {
+            try { await db.doc('deleted/' + d.id).set({ uid: d.id, user: x.user, by: st.user || 'Admin', t: now }); } catch (_) {}
+            try { await db.doc('bans/' + d.id).set({ uid: d.id, user: x.user, active: false, t: now }); } catch (_) {}
+            try { await db.doc('profiles/' + d.id).delete(); } catch (_) {}
+            try { await db.doc('online/' + d.id).delete(); } catch (_) {}
+            if (x.gh) { try { await db.doc('codes/' + x.gh).delete(); } catch (_) {} }
+          }
+        }
+      } catch (_) {}
+    }
+    if (p.gh) { try { await db.doc('codes/' + p.gh).delete(); } catch (_) {} }
+  }
+
+  function renderTabs() {
+    return `
+      <div class="tabs">
+        ${[['vault', 'Vault'], ['bans', 'Ban list'], ['feedback', 'Feedback'], ['announce', 'Announce']].map(([k, l]) =>
+          `<button type="button" class="tab-btn${tab === k ? ' active' : ''}" data-tab="${k}">${l}</button>`
+        ).join('')}
+      </div>
+    `;
+  }
+
+  function bindTabs() {
+    root.querySelectorAll('[data-tab]').forEach(b => {
+      b.onclick = async () => {
+        tab = b.dataset.tab;
+        await renderConsole();
+      };
+    });
+  }
+
+  async function renderConsole() {
+    const st = UGAccount.getState();
+    if (!st.signedIn || !st.admin) {
+      root.innerHTML = `
+        <div class="gate">
+          <h2>Admin Only</h2>
+          <p class="note">Only UltimateGames Admins can access this console.</p>
+          <a class="btn-primary" href="./index.html" style="text-decoration:none">&larr; Back to UltimateGames</a>
+        </div>`;
+      return;
+    }
+
+    if (!st.isAdmin && !unlocked) {
+      root.innerHTML = `
+        <div class="gate">
+          <h2>Unlock Admin Console</h2>
+          <p class="note">Enter the Admin code to unlock.</p>
+          <input class="in" type="password" inputmode="numeric" id="ac" maxlength="8" placeholder="Admin code" autocomplete="off">
+          <div class="err" id="ace"></div>
+          <button class="btn-primary" id="au" type="button">Unlock</button>
+        </div>`;
+      const ic = document.getElementById('ac');
+      ic.oninput = () => { ic.value = ic.value.replace(/[^0-9]/g, ''); };
+      const go = async () => {
+        if (!UGAccount.ADMIN_NAMES.has(nk(st.user))) {
+          document.getElementById('ace').textContent = 'Only Admin accounts can unlock.';
+          return;
+        }
+        if (ic.value.trim() !== '67415589') {
+          document.getElementById('ace').textContent = 'Wrong admin code.';
+          return;
+        }
+        unlocked = true;
+        const now = Date.now();
+        await db.doc('profiles/' + st.uid).update({ isAdmin: true, roleT: now, t: now }).catch(() => {});
+        await renderConsole();
+      };
+      document.getElementById('au').onclick = go;
+      ic.onkeydown = e => { if (e.key === 'Enter') go(); };
+      return;
+    }
+
+    if (tab === 'vault') {
+      await loadVault();
+      renderVault();
+    } else if (tab === 'bans') {
+      await loadBans();
+      renderBans();
+    } else if (tab === 'feedback') {
+      await loadFeedback();
+      renderFeedback();
+    } else {
+      renderAnnounce();
+    }
+  }
+
+  function renderVault() {
+    const st = UGAccount.getState();
+    const q = qSearch.toLowerCase();
+    const list = (profiles || [])
+      .filter(p => p.user && (!q || p.user.toLowerCase().includes(q) || (p.disp || '').toLowerCase().includes(q)))
+      .sort((a, b) => {
+        const ao = (!a.banned && UGAccount.isOnline(a.uid, a.user)) ? 1 : 0;
+        const bo = (!b.banned && UGAccount.isOnline(b.uid, b.user)) ? 1 : 0;
+        if (bo !== ao) return bo - ao;
+        const as = a.uid === st.uid ? 1 : 0, bs = b.uid === st.uid ? 1 : 0;
+        if (bs !== as) return bs - as;
+        return (a.disp || a.user || '').toLowerCase().localeCompare((b.disp || b.user || '').toLowerCase());
+      });
+
+    const rows = list.slice(0, 80).map(p => {
+      const isAdm = !!(p.isAdmin || UGAccount.ADMIN_NAMES.has(nk(p.user || '')));
+      const isSelf = p.uid === st.uid;
+      const isOn = !p.banned && UGAccount.isOnline(p.uid, p.user);
+      return `
+        <div class="row">
+          <div class="nm">
+            ${UGAccount.badgeHtml(p.verified, p.vip, isAdm)}
+            <span>${esc(p.disp || p.user)}</span>
+            ${UGAccount.onlineDotHtml(isOn)}
+            ${isSelf ? '<b style="color:#38bdf8;margin-left:5px">(YOU)</b>' : ''}
+            ${p.banned ? '<b style="color:#f87171;font-size:11px;margin-left:5px">[BANNED]</b>' : ''}
+            <small style="color:#94a3b8;margin-left:6px">@${esc(p.user)}</small>
+          </div>
+          <div class="acts">
+            <button class="chip" data-v="${esc(p.uid)}">${p.verified ? 'Unverify' : 'Verify'}</button>
+            <button class="chip" data-vip="${esc(p.uid)}">${p.vip ? 'Remove VIP' : 'Make VIP'}</button>
+            <button class="chip" data-g="${esc(p.uid)}">${p.isAdmin ? 'Remove admin' : 'Make admin'}</button>
+            <button class="chip" data-ru="${esc(p.uid)}">Reset username</button>
+            <button class="chip" data-rc="${esc(p.uid)}">Reset code</button>
+            ${!isSelf ? `
+              <button class="chip ${p.banned ? 'green' : 'red'}" data-ban="${esc(p.uid)}">${p.banned ? 'Unban' : 'Ban'}</button>
+              <button class="chip red" data-delacc="${esc(p.uid)}">Delete account</button>
+            ` : ''}
+          </div>
+        </div>`;
+    }).join('');
+
+    root.innerHTML = `${renderTabs()}<div class="panel"><input class="in" id="aq" type="search" placeholder="Search players…" value="${esc(qSearch)}"><div class="list">${rows || '<p class="note">No accounts found.</p>'}</div></div>`;
+    bindTabs();
+    const aq = document.getElementById('aq');
+    aq.oninput = () => { qSearch = aq.value; renderVault(); };
+    aq.focus(); aq.selectionStart = aq.selectionEnd = aq.value.length;
+
+    root.querySelectorAll('[data-v]').forEach(b => b.onclick = async () => {
+      const uid = b.dataset.v, p = profiles.find(x => x.uid === uid); if (!p) return;
+      const now = Date.now();
+      await db.doc('profiles/' + uid).update({ verified: !p.verified, roleT: now, t: now }).catch(() => {});
+      await loadVault(); renderVault();
+    });
+    root.querySelectorAll('[data-vip]').forEach(b => b.onclick = async () => {
+      const uid = b.dataset.vip, p = profiles.find(x => x.uid === uid); if (!p) return;
+      const now = Date.now();
+      await db.doc('profiles/' + uid).update({ vip: !p.vip, roleT: now, t: now }).catch(() => {});
+      await loadVault(); renderVault();
+    });
+    root.querySelectorAll('[data-g]').forEach(b => b.onclick = async () => {
+      const uid = b.dataset.g, p = profiles.find(x => x.uid === uid); if (!p) return;
+      const now = Date.now();
+      await db.doc('profiles/' + uid).update({ isAdmin: !p.isAdmin, roleT: now, t: now }).catch(() => {});
+      await loadVault(); renderVault();
+    });
+    root.querySelectorAll('[data-ru]').forEach(b => b.onclick = async () => {
+      const uid = b.dataset.ru, p = profiles.find(x => x.uid === uid); if (!p) return;
+      if (!b.dataset.arm) { b.dataset.arm = '1'; b.textContent = 'Tap again'; return; }
+      try { await db.doc('names/' + nk(p.user)).delete(); } catch (_) {}
+      await db.doc('profiles/' + uid).update({ user: '', t: Date.now() }).catch(() => {});
+      await loadVault(); renderVault();
+    });
+    root.querySelectorAll('[data-rc]').forEach(b => b.onclick = async () => {
+      const uid = b.dataset.rc, p = profiles.find(x => x.uid === uid); if (!p) return;
+      if (!b.dataset.arm) { b.dataset.arm = '1'; b.textContent = 'Tap again'; return; }
+      try { if (p.gh) await db.doc('codes/' + p.gh).delete(); } catch (_) {}
+      await db.doc('profiles/' + uid).update({ ch: '', gh: '', t: Date.now() }).catch(() => {});
+      await loadVault(); renderVault();
+    });
+    root.querySelectorAll('[data-ban]').forEach(b => b.onclick = async () => {
+      const uid = b.dataset.ban, p = profiles.find(x => x.uid === uid); if (!p || uid === st.uid) return;
+      const now = Date.now();
+      if (!p.banned) {
+        if (!b.dataset.arm) { b.dataset.arm = '1'; b.textContent = 'Tap to ban'; return; }
+        await db.doc('bans/' + uid).set({ uid, user: p.user || '', disp: p.disp || p.user || '', gh: p.gh || '', active: true, by: st.user || 'Admin', t: now }).catch(() => {});
+        await db.doc('profiles/' + uid).update({ banned: true, bannedBy: st.user || 'Admin', bannedAt: now, t: now }).catch(() => {});
+        await db.doc('online/' + uid).set({ uid, user: p.user || '', t: 0 }).catch(() => {});
+      } else {
+        await db.doc('bans/' + uid).set({ uid, user: p.user || '', disp: p.disp || p.user || '', active: false, unbannedBy: st.user || 'Admin', t: now }).catch(() => {});
+        await db.doc('profiles/' + uid).update({ banned: false, bannedBy: '', bannedAt: 0, t: now }).catch(() => {});
+      }
+      await loadVault(); renderVault();
+    });
+    root.querySelectorAll('[data-delacc]').forEach(b => b.onclick = async () => {
+      const uid = b.dataset.delacc, p = profiles.find(x => x.uid === uid); if (!p || uid === st.uid) return;
+      if (!b.dataset.arm) { b.dataset.arm = '1'; b.textContent = 'Tap to delete'; return; }
+      await adminDeleteAccount(p);
+      await loadVault(); renderVault();
+    });
+  }
+
+  function renderBans() {
+    const st = UGAccount.getState();
+    const rows = (bans || []).map(b => {
+      const when = b.t ? new Date(b.t).toLocaleDateString() : '';
+      return `
+        <div class="row">
+          <div class="nm">
+            <b style="color:#fca5a5">${esc(b.disp || b.user || b.uid)}</b>
+            <small style="color:#94a3b8;margin-left:6px">@${esc(b.user || 'unknown')}${b.by ? ' · by ' + esc(b.by) : ''}${when ? ' · ' + esc(when) : ''}</small>
+          </div>
+          <div class="acts">
+            <button class="chip green" data-unban="${esc(b.uid)}">Unban</button>
+            <button class="chip red" data-bdel="${esc(b.uid)}">Delete account</button>
+          </div>
+        </div>`;
+    }).join('');
+    root.innerHTML = `${renderTabs()}<div class="panel"><p class="note">Banned accounts cannot sign in, play Orb Wars online, chat, or upload Grid Runner levels.</p><div class="list">${rows || '<p class="note">No banned accounts.</p>'}</div></div>`;
+    bindTabs();
+    root.querySelectorAll('[data-unban]').forEach(btn => btn.onclick = async () => {
+      const uid = btn.dataset.unban, b = bans.find(x => x.uid === uid), now = Date.now();
+      await db.doc('bans/' + uid).set({ uid, user: (b && b.user) || '', disp: (b && b.disp) || '', active: false, unbannedBy: st.user || 'Admin', t: now }).catch(() => {});
+      await db.doc('profiles/' + uid).update({ banned: false, bannedBy: '', bannedAt: 0, t: now }).catch(() => {});
+      await loadBans(); renderBans();
+    });
+    root.querySelectorAll('[data-bdel]').forEach(btn => btn.onclick = async () => {
+      const uid = btn.dataset.bdel, b = bans.find(x => x.uid === uid); if (!b) return;
+      if (!btn.dataset.arm) { btn.dataset.arm = '1'; btn.textContent = 'Tap to delete'; return; }
+      await adminDeleteAccount(b);
+      await loadBans(); renderBans();
+    });
+  }
+
+  function renderFeedback() {
+    const st = UGAccount.getState();
+    const rows = (fbList || []).slice(0, 80).map(f => {
+      const open = fbReplyOpen === f.id;
+      const repHtml = f.reply ? `
+        <div class="rep-box">
+          <div style="font-size:12px;color:#38bdf8;font-weight:800">${UGAccount.badgeHtml(f.replyVer, f.replyVip, f.replyAdm !== false)}${esc(f.replyBy || 'Admin')} replied:</div>
+          <div style="color:#fff;font-size:13.5px;margin-top:3px;word-break:break-word">${esc(f.reply)}</div>
+        </div>` : '';
+      const boxHtml = open ? `
+        <div style="width:100%;display:flex;flex-direction:column;gap:6px;margin-top:6px">
+          <textarea class="ta" id="fbr_${esc(f.id)}" maxlength="400" rows="2" placeholder="Write a reply…">${esc(f.reply || '')}</textarea>
+          <div class="acts">
+            <button class="chip green" data-fbsend="${esc(f.id)}">Send reply</button>
+            <button class="chip" data-fbcancel="${esc(f.id)}">Cancel</button>
+            <span class="err" id="fbre_${esc(f.id)}" style="align-self:center"></span>
+          </div>
+        </div>` : '';
+      return `
+        <div class="row col">
+          <div style="display:flex;justify-content:space-between;align-items:center;width:100%;gap:8px;flex-wrap:wrap">
+            <div class="nm">${UGAccount.badgeHtml(f.verified, f.vip, f.isAdmin || UGAccount.ADMIN_NAMES.has(nk(f.user || '')))}<span>${esc(f.name || f.user || 'Unknown')}</span><small style="color:#94a3b8;margin-left:6px">@${esc(f.user || '')}</small></div>
+            <div class="acts">
+              <button class="chip cyan" data-fbrep="${esc(f.id)}">${f.reply ? 'Edit reply' : 'Reply'}</button>
+              <button class="chip red" data-fbdel="${esc(f.id)}">Delete</button>
+            </div>
+          </div>
+          <div style="color:#e2e8f0;font-size:14px;word-break:break-word">${esc(f.text || '')}</div>
+          ${repHtml}${boxHtml}
+        </div>`;
+    }).join('');
+    root.innerHTML = `${renderTabs()}<div class="panel"><div class="list">${rows || '<p class="note">No feedback yet.</p>'}</div></div>`;
+    bindTabs();
+    root.querySelectorAll('[data-fbrep]').forEach(b => b.onclick = () => {
+      fbReplyOpen = (fbReplyOpen === b.dataset.fbrep ? '' : b.dataset.fbrep);
+      renderFeedback();
+      if (fbReplyOpen) { const ta = document.getElementById('fbr_' + fbReplyOpen); if (ta) ta.focus(); }
+    });
+    root.querySelectorAll('[data-fbcancel]').forEach(b => b.onclick = () => { fbReplyOpen = ''; renderFeedback(); });
+    root.querySelectorAll('[data-fbsend]').forEach(b => b.onclick = async () => {
+      const id = b.dataset.fbsend, f = fbList.find(x => x.id === id); if (!f) return;
+      const ta = document.getElementById('fbr_' + id), errEl = document.getElementById('fbre_' + id);
+      const txt = (ta && ta.value || '').trim();
+      if (!txt) { if (errEl) errEl.textContent = 'Type a reply first.'; return; }
+      const now = Date.now();
+      await db.doc('feedback/' + id).set(Object.assign({}, f, {
+        reply: txt, replyBy: st.disp || st.user || 'Admin',
+        replyVer: !!st.verified, replyVip: !!st.vip, replyAdm: !!st.admin,
+        replyT: now, t: now
+      })).catch(() => {});
+      fbReplyOpen = '';
+      await loadFeedback(); renderFeedback();
+    });
+    root.querySelectorAll('[data-fbdel]').forEach(b => b.onclick = async () => {
+      const id = b.dataset.fbdel, f = fbList.find(x => x.id === id); if (!f) return;
+      if (!b.dataset.arm) { b.dataset.arm = '1'; b.textContent = 'Tap to delete'; return; }
+      await db.doc('feedback/' + id).set(Object.assign({}, f, { deleted: true, t: Date.now() })).catch(() => {});
+      if (fbReplyOpen === id) fbReplyOpen = '';
+      await loadFeedback(); renderFeedback();
+    });
+  }
+
+  function renderAnnounce() {
+    const st = UGAccount.getState();
+    root.innerHTML = `
+      ${renderTabs()}
+      <div class="panel">
+        <p class="note">Send a live global announcement to everyone currently on UltimateGames (all games + main page) with the world-wide reverb chime. Players who join later will not receive old announcements.</p>
+        <input class="in" id="gmI" maxlength="120" placeholder="Type global announcement…">
+        <div class="err" id="gmE"></div>
+        <div class="ok" id="gmOk"></div>
+        <div class="acts">
+          <button class="btn-primary" id="gmS" type="button">Send Global Announcement</button>
+          <button class="chip cyan" id="gmPrev" type="button">Preview Banner &amp; Sound</button>
+        </div>
+      </div>`;
+    bindTabs();
+    const gmI = document.getElementById('gmI');
+    const gmE = document.getElementById('gmE');
+    const gmOk = document.getElementById('gmOk');
+    const makePayload = v => ({
+      text: v,
+      by: st.disp || st.user || 'Admin',
+      ver: !!st.verified,
+      vip: !!st.vip,
+      adm: !!st.admin,
+      t: Date.now()
+    });
+    document.getElementById('gmPrev').onclick = () => {
+      const v = (gmI.value || '').trim() || 'This is a live UltimateGames broadcast!';
+      UGAccount.showGlobalBanner(makePayload(v));
+    };
+    document.getElementById('gmS').onclick = async () => {
+      gmE.textContent = ''; gmOk.textContent = '';
+      const v = (gmI.value || '').trim();
+      if (!v) { gmE.textContent = 'Type a message.'; return; }
+      if (v.length > 120) { gmE.textContent = 'Keep it under 120 characters.'; return; }
+      if (UGAccount.isBad(v)) { gmE.textContent = 'That message is not allowed.'; return; }
+      const payload = makePayload(v);
+      try {
+        await db.doc('global/announce').set(payload);
+        UGAccount.showGlobalBanner(payload);
+        gmI.value = '';
+        gmOk.textContent = 'Global announcement sent to everyone live on UltimateGames!';
+      } catch (_) {
+        gmE.textContent = 'Could not send. Try again.';
+      }
+    };
+  }
+
+  UGAccount.onChange(st => {
+    renderMe(st);
+  });
+
+  UGAccount.init().then(st => {
+    db = UGAccount.getDb();
+    renderMe(st);
+    renderConsole();
+  });
+})();
+</script>
+
+<style id="ag-arcade-bar-css">
+#ag-arcade-nav{position:fixed;bottom:10px;right:10px;z-index:2147483647;display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:999px;background:rgba(15,23,42,.84);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(6px);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:12px;line-height:1;box-shadow:0 4px 14px rgba(0,0,0,.35);opacity:.82;transition:opacity .15s ease}
+#ag-arcade-nav:hover{opacity:1}
+#ag-arcade-nav a,#ag-arcade-nav button{all:unset;cursor:pointer;color:#f8fafc;font-weight:600;padding:5px 9px;border-radius:999px;display:inline-flex;align-items:center;gap:4px}
+#ag-arcade-nav a:hover,#ag-arcade-nav button:hover{background:rgba(255,255,255,.14)}
+#ag-arcade-nav.min a.ag-full,#ag-arcade-nav.min button.ag-full{display:none}
+</style>
+<div id="ag-arcade-nav" aria-label="UltimateGames Navigation">
+  <a class="ag-full" id="ag-back-link" href="./index.html">&larr; UltimateGames</a>
+  <button class="ag-full" type="button" onclick="window.location.reload()" title="Reload">&#x21bb;</button>
+  <button type="button" id="ag-min-btn" title="Hide/show bar" onclick="var n=document.getElementById('ag-arcade-nav');n.classList.toggle('min');this.textContent=n.classList.contains('min')?'UltimateGames':'×'">&times;</button>
+</div>
+</body>
+</html>

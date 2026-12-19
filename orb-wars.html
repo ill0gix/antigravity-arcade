@@ -76,8 +76,8 @@ body{text-shadow:0 0 8px rgba(120,220,255,.5),0 0 18px rgba(120,220,255,.22)}
 }
  .on-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;box-shadow:0 0 7px rgba(34,197,94,.85);margin-left:6px;vertical-align:middle}
 </style><script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261219b"></script>
-<script src="./ug-account.js?v=20261219b"></script>
+<script src="./orb-wars-net.js?v=20261219c"></script>
+<script src="./ug-account.js?v=20261219c"></script>
 </head><body>
 <div id="app">
 <div id="hud"><span><b id="you" style="color:#0ff">● YOU</b></span><span><span data-ic="clock"></span> <b id="gt">0:00</b></span><span>Territory <b id="h1">1</b>/100</span><span><span id="l2">Rivals</span> <b id="h2">9</b></span><span>Orbs <b id="h3">0</b></span><span id="stg" style="font-weight:700"></span>
@@ -320,8 +320,11 @@ function handleGlobalAnnounce(d,isInitial){
  showGlobalMsg(d.text,d.by,d.ver,d.vip,d.adm);
 }
 function watchGlobal(){if(gmUn||!netDB)return;gmInit=false;gmUn=netDB.doc('global/announce').onSnapshot(s=>{const first=!gmInit;gmInit=true;if(!s.exists)return;handleGlobalAnnounce(s.data(),first)},()=>{})}
-function showGlobalMsg(text,by,ver,vip,adm){const el=document.getElementById('gmsg');if(!el)return;el.innerHTML='\ud83d\udce3 '+badge(ver,vip,adm)+esc(by||'Admin')+': '+esc(text);el.style.display='block';
- if(!muted&&ac()){const t=AC.currentTime;tone(1200,t,.08,'sine',.25);tone(1600,t+.1,.1,'sine',.2)}
+function showGlobalMsg(text,by,ver,vip,adm){
+ if(window.UGAccount&&UGAccount.showGlobalBanner){UGAccount.showGlobalBanner({text,by,ver,vip,adm});return}
+ const el=document.getElementById('gmsg');if(!el)return;
+ el.innerHTML='<div style="font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#7dd3fc;margin-bottom:4px">Global Announcement</div><span style="color:#38bdf8;font-weight:800;margin-right:6px">'+badge(ver,vip,adm)+esc(by||'Admin')+':</span><span style="color:#ffffff;font-weight:600">'+esc(text)+'</span>';
+ el.style.display='block';
  clearTimeout(window._gmT);window._gmT=setTimeout(()=>{el.style.display='none'},6500)}
 function badge(v,vip,adm){
  if(v&&typeof v==='object'){adm=!!(v.isAdmin||v.adm||ADMIN_NAMES.has(nk(v.user||'')));vip=!!v.vip;v=!!(v.verified||v.ver)}
@@ -850,7 +853,7 @@ function showFeedback(){netShow(`<h1 style="font-size:30px">FEEDBACK</h1><div cl
   fe.style.color='#6f6';fe.textContent='Thanks for the feedback!';document.getElementById('fbT').value='';renderMyFeedbackList()}}
 function dmConvId(a,b){return [a,b].sort().join('_')}
 function openDM(uid,name,verified,vip,isAdmin){if(!uid)return;
- const q=new URLSearchParams({dm:uid,name:name||'',v:'20261219b'});
+ const q=new URLSearchParams({dm:uid,name:name||'',v:'20261219c'});
  window.location.href='./chat.html?'+q.toString();}
 function renderDM(){const el=document.getElementById('dmMsgs');if(!el)return;el.innerHTML=dmList.map(m=>`<div style="text-align:${m.from===netUid?'right':'left'};margin:4px 0"><span style="display:inline-block;background:${m.from===netUid?'#164':'#223'};color:#fff;padding:6px 10px;border-radius:10px;max-width:80%;word-break:break-word">${esc(m.text)}</span></div>`).join('');el.scrollTop=el.scrollHeight}
 async function sendDM(){const v=(document.getElementById('dmI').value||'').trim();const de=document.getElementById('dmE');if(!v)return;if(v.length>300){de.textContent='Keep messages under 300 characters.';return}if(isBad(v)){de.textContent='That message isn\u2019t allowed.';return}
@@ -1260,7 +1263,7 @@ function sbRender(){if(!sbIsOpen)return;const el=document.getElementById('sb');
  const r=document.getElementById('ar');if(r){const v=document.getElementById('av');r.oninput=()=>{v.textContent=r.value};document.getElementById('a1').onclick=()=>{r.value=Math.max(1,Math.floor(r.max/2));r.oninput()};document.getElementById('a2').onclick=()=>{r.value=r.max;r.oninput()};
   document.getElementById('ac').onclick=()=>{doFill(selBomb,fillSrc,+r.value);fillSrc=null;sbRender()};document.getElementById('ax').onclick=()=>{fillSrc=null;sbRender()}}}
 function menu(){offMenu();showHome()}
-function showHome(){ovPage='home';ov.innerHTML=`<h1>ORB WARS</h1><div class="how">Conquer the grid.${netName?` · Signed in as <b style="color:#5ef">${myBadges()}${esc(netDisp||netName)}</b>${onDot(netUid,netName)} (@${esc(netName)})`:``}</div><button class="m" style="border-color:#6f6;color:#6f6" id="hOn"><span style="color:#fff">Play online</span></button><button class="m" style="border-color:#5ef;color:#5ef" id="hOff"><span style="color:#fff">Play offline</span></button><button class="m" style="border-color:#fc6;color:#fc6" id="hSt"><span style="color:#fff">All-time stats</span></button><button class="m" style="border-color:#aaf;color:#aaf" id="hPl"><span style="color:#fff">Players</span></button><button class="m" style="border-color:#bbb;color:#bbb" id="hFb"><span style="color:#fff">Send feedback</span></button>${(ADMIN_NAMES.has(nk(netName))||netIsAdmin)?`<button class="m" style="border-color:#f66;color:#f66" id="hAd"><span style="color:#fff">Admin</span></button>`:''}`;ov.className='';document.getElementById('hOn').onclick=()=>showOnline();document.getElementById('hOff').onclick=offMenu;document.getElementById('hSt').onclick=()=>showStats(false,showHome);document.getElementById('hPl').onclick=()=>showVault(false);document.getElementById('hFb').onclick=()=>showFeedback();const hAd=document.getElementById('hAd');if(hAd)hAd.onclick=()=>openAdmin();saveResumeState();
+function showHome(){ovPage='home';ov.innerHTML=`<h1>ORB WARS</h1><div class="how">Conquer the grid.${netName?` · Signed in as <b style="color:#5ef">${myBadges()}${esc(netDisp||netName)}</b>${onDot(netUid,netName)} (@${esc(netName)})`:``}</div><button class="m" style="border-color:#6f6;color:#6f6" id="hOn"><span style="color:#fff">Play online</span></button><button class="m" style="border-color:#5ef;color:#5ef" id="hOff"><span style="color:#fff">Play offline</span></button><button class="m" style="border-color:#fc6;color:#fc6" id="hSt"><span style="color:#fff">All-time stats</span></button><button class="m" style="border-color:#aaf;color:#aaf" id="hPl"><span style="color:#fff">Players</span></button><button class="m" style="border-color:#bbb;color:#bbb" id="hFb"><span style="color:#fff">Send feedback</span></button>`;ov.className='';document.getElementById('hOn').onclick=()=>showOnline();document.getElementById('hOff').onclick=offMenu;document.getElementById('hSt').onclick=()=>showStats(false,showHome);document.getElementById('hPl').onclick=()=>showVault(false);document.getElementById('hFb').onclick=()=>showFeedback();saveResumeState();
  if(!homeChecked){homeChecked=true;(async()=>{if(await netInit()){if(!netName)await loadProf();const rm=new URLSearchParams(window.location.search).get('room');if(rm&&!window._owBootRm){window._owBootRm=true;showOnline();return}if(ovPage==='home')showHome()}})()}}
 function stepFx(dt){for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.t+=dt/(f.B?1000:f.R?450:f.M?260:f.P?320:f.X?200:f.big?600:420);if(f.t>=1)fx.splice(i,1)}cells.forEach(c=>{if(c.fl>0)c.fl=Math.max(0,c.fl-dt/260);if(c.hf>0)c.hf=Math.max(0,c.hf-dt/300);if(c.hg>0)c.hg=Math.max(0,c.hg-dt/300)})}
 function tap(e){const r=cv.getBoundingClientRect();if(!LQ)fx.push({x:e.clientX-r.left,y:e.clientY-r.top,t:0,R:1})}

@@ -738,15 +738,39 @@
       const st = document.createElement('style');
       st.id = 'ug-gmsg-css';
       st.textContent = `
-        #ug-gmsg{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:2147483646;
-          max-width:min(540px,92vw);padding:10px 16px;border-radius:14px;
-          background:rgba(10,16,32,.95);border:1.5px solid #00e5ff;color:#f8fafc;
+        @keyframes ugGmIn {
+          0% { opacity: 0; transform: translate(-50%, -18px) scale(0.96); }
+          100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+        }
+        #ug-gmsg{
+          position:fixed;top:calc(env(safe-area-inset-top, 0px) + 16px);left:50%;
+          transform:translateX(-50%);z-index:2147483646;
+          max-width:min(580px,92vw);min-width:min(280px,84vw);
+          padding:12px 20px 14px;border-radius:18px;
+          background:linear-gradient(135deg, rgba(8,14,30,.96), rgba(14,22,46,.95));
+          border:1.5px solid rgba(56,189,248,.75);
+          backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
           font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-          font-size:14px;font-weight:700;line-height:1.35;text-align:center;
-          box-shadow:0 8px 32px rgba(0,229,255,.35),0 0 0 1px rgba(255,255,255,.08);
-          display:none;pointer-events:none;word-break:break-word}
+          text-align:center;
+          box-shadow:0 12px 42px rgba(0,0,0,.65), 0 0 28px rgba(56,189,248,.32), inset 0 1px 0 rgba(255,255,255,.14);
+          display:none;pointer-events:none;word-break:break-word;
+          transition:opacity .45s ease, transform .45s ease;
+        }
+        #ug-gmsg.show{display:block;opacity:1;animation:ugGmIn .36s cubic-bezier(.22,1,.36,1) both}
+        #ug-gmsg.fade{opacity:0;transform:translate(-50%,-10px) scale(.98)}
+        #ug-gmsg .ug-gm-tag{
+          font-size:10px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;
+          color:#7dd3fc;opacity:.85;margin-bottom:5px;
+        }
+        #ug-gmsg .ug-gm-line{font-size:15.5px;line-height:1.42}
+        #ug-gmsg .ug-gm-who{
+          color:#38bdf8;font-weight:800;
+          text-shadow:0 0 12px rgba(56,189,248,.48);
+          margin-right:6px;
+        }
+        #ug-gmsg .ug-gm-txt{color:#ffffff;font-weight:600}
         #ug-gmsg .ug-b-wrap{display:inline-flex;align-items:center;gap:3px;vertical-align:middle;margin-right:5px}
-        #ug-gmsg .ug-b-ic{display:inline-flex;width:15px;height:15px}
+        #ug-gmsg .ug-b-ic{display:inline-flex;width:16px;height:16px}
         #ug-gmsg .ug-b-ic svg{width:100%;height:100%;display:block}
       `;
       (document.head || document.documentElement).appendChild(st);
@@ -758,29 +782,87 @@
     return el;
   }
 
+  function playWorldBroadcastSound() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ctx = new AC();
+      const now = ctx.currentTime;
+
+      // Synthetic stereo hall/world impulse response (2.4s smooth decay)
+      const rate = ctx.sampleRate;
+      const len = Math.floor(rate * 2.4);
+      const ir = ctx.createBuffer(2, len, rate);
+      for (let ch = 0; ch < 2; ch++) {
+        const data = ir.getChannelData(ch);
+        for (let i = 0; i < len; i++) {
+          const decay = Math.pow(1 - i / len, 2.8);
+          data[i] = (Math.random() * 2 - 1) * decay;
+        }
+      }
+      const conv = ctx.createConvolver();
+      conv.buffer = ir;
+
+      const lpf = ctx.createBiquadFilter();
+      lpf.type = 'lowpass';
+      lpf.frequency.setValueAtTime(1400, now);
+
+      const dryGain = ctx.createGain();
+      dryGain.gain.setValueAtTime(0.24, now);
+      const wetGain = ctx.createGain();
+      wetGain.gain.setValueAtTime(0.42, now);
+
+      lpf.connect(dryGain);
+      lpf.connect(conv);
+      conv.connect(wetGain);
+      dryGain.connect(ctx.destination);
+      wetGain.connect(ctx.destination);
+
+      const tone = (freq, start, dur, amp, type) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(freq, start);
+        g.gain.setValueAtTime(0.0001, start);
+        g.gain.linearRampToValueAtTime(amp, start + 0.035);
+        g.gain.exponentialRampToValueAtTime(0.0008, start + dur);
+        osc.connect(g);
+        g.connect(lpf);
+        osc.start(start);
+        osc.stop(start + dur + 0.05);
+      };
+
+      // Deep resonant two-note world-wide chime (D3/D4 -> G3/G4)
+      tone(146.83, now, 1.05, 0.34, 'sine');
+      tone(293.66, now, 0.95, 0.42, 'triangle');
+      tone(440.00, now + 0.02, 0.75, 0.14, 'sine');
+
+      tone(196.00, now + 0.24, 1.35, 0.36, 'sine');
+      tone(392.00, now + 0.24, 1.25, 0.45, 'triangle');
+      tone(587.33, now + 0.26, 1.00, 0.15, 'sine');
+
+      setTimeout(() => { try { ctx.close(); } catch (_) {} }, 3800);
+    } catch (_) {}
+  }
+
   function showGlobalBanner(d) {
     if (!d || !d.text) return;
     const el = ensureGlobalBanner();
-    el.innerHTML = '📣 ' + badgeHtml(d.ver, d.vip, d.adm) + esc(d.by || 'Admin') + ': ' + esc(d.text);
-    el.style.display = 'block';
-    try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) {
-        const ctx = new AC();
-        const t = ctx.currentTime;
-        const beep = (freq, start, dur) => {
-          const o = ctx.createOscillator(), g = ctx.createGain();
-          o.type = 'sine'; o.frequency.setValueAtTime(freq, start);
-          g.gain.setValueAtTime(0.16, start); g.gain.exponentialRampToValueAtTime(0.001, start + dur);
-          o.connect(g); g.connect(ctx.destination); o.start(start); o.stop(start + dur);
-        };
-        beep(1200, t, 0.08);
-        beep(1600, t + 0.1, 0.11);
-        setTimeout(() => { try { ctx.close(); } catch (_) {} }, 500);
-      }
-    } catch (_) {}
+    el.classList.remove('fade', 'show');
+    el.innerHTML =
+      '<div class="ug-gm-tag">Global Announcement</div>' +
+      '<div class="ug-gm-line">' +
+        '<span class="ug-gm-who">' + badgeHtml(d.ver, d.vip, d.adm) + esc(d.by || 'Admin') + ':</span>' +
+        '<span class="ug-gm-txt">' + esc(d.text) + '</span>' +
+      '</div>';
+    void el.offsetWidth;
+    el.classList.add('show');
+    playWorldBroadcastSound();
     clearTimeout(ugGmTimer);
-    ugGmTimer = setTimeout(() => { el.style.display = 'none'; }, 6500);
+    ugGmTimer = setTimeout(() => {
+      el.classList.add('fade');
+      setTimeout(() => { el.classList.remove('show', 'fade'); }, 460);
+    }, 6500);
   }
 
   function watchGlobalAnnounce() {
@@ -920,6 +1002,8 @@
     recordPlay,
     getPlayStats: computePlayStats,
     onPlaysChange,
+    showGlobalBanner,
+    playWorldBroadcastSound,
     scopedKey,
     listDeviceAccounts,
     rememberDeviceAccount,
