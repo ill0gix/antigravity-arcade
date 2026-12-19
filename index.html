@@ -716,10 +716,85 @@
   .ug-stat { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); border-radius: 10px; padding: 8px; text-align: center; }
   .ug-stat b { display: block; font-size: 16px; color: #f8fafc; }
   .ug-stat span { font-size: 11px; color: #94a3b8; }
+
+  /* ---- Play Count Pill on Game Covers ---- */
+  .play-count-badge {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(6, 10, 22, 0.86);
+    border: 1px solid rgba(34, 197, 94, 0.55);
+    color: #bbf7d0;
+    box-shadow: 0 0 12px rgba(34, 197, 94, 0.32);
+    backdrop-filter: blur(6px);
+  }
+  .play-count-badge svg { width: 11px; height: 11px; fill: #4ade80; flex-shrink: 0; }
+
+  /* ---- Trending Games Page ---- */
+  #trending-view { display: none; flex-direction: column; gap: 14px; }
+  #trending-view.open { display: flex; }
+  .trend-bar {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    padding: 14px 16px; border-radius: 16px;
+    background: rgba(12, 18, 36, 0.9); border: 1px solid rgba(0, 229, 255, 0.28);
+  }
+  .trend-title { margin: 0; font-size: 20px; font-weight: 900; color: #fff; }
+  .trend-windows { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tw-btn {
+    all: unset; cursor: pointer; padding: 7px 14px; border-radius: 999px;
+    font-size: 13px; font-weight: 800; color: #cbd5e1;
+    background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.16);
+    transition: all .15s;
+  }
+  .tw-btn:hover { border-color: #00e5ff; color: #fff; }
+  .tw-btn.active {
+    background: linear-gradient(90deg, rgba(0,229,255,.25), rgba(168,85,247,.25));
+    border-color: #00e5ff; color: #fff; box-shadow: 0 0 14px rgba(0,229,255,.35);
+  }
+  .trend-list { display: flex; flex-direction: column; gap: 12px; }
+  .trend-row {
+    display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 16px;
+    background: rgba(10, 15, 30, 0.92); border: 1px solid rgba(0, 229, 255, 0.24);
+    box-shadow: 0 6px 20px rgba(0,0,0,.45);
+    transition: transform .18s, border-color .18s;
+  }
+  .trend-row:hover { transform: translateY(-2px); border-color: #00e5ff; }
+  .trend-rank {
+    width: 38px; height: 38px; border-radius: 12px; flex-shrink: 0;
+    display: grid; place-items: center; font-size: 16px; font-weight: 900;
+    background: rgba(255,255,255,.08); color: #e2e8f0;
+  }
+  .trend-rank.r1 { background: linear-gradient(135deg, #facc15, #f97316); color: #1c1002; box-shadow: 0 0 14px rgba(250,204,21,.45); }
+  .trend-rank.r2 { background: linear-gradient(135deg, #e2e8f0, #94a3b8); color: #0f172a; }
+  .trend-rank.r3 { background: linear-gradient(135deg, #f59e0b, #b45309); color: #fff; }
+  .trend-thumb {
+    width: 96px; aspect-ratio: 16/9; border-radius: 10px; overflow: hidden; flex-shrink: 0;
+    border: 1px solid rgba(255,255,255,.12); background: #070a14;
+  }
+  .trend-thumb svg { width: 100%; height: 100%; display: block; }
+  .trend-info { flex: 1; min-width: 0; }
+  .trend-info h3 { margin: 0 0 3px; font-size: 17px; font-weight: 800; color: #fff; }
+  .trend-meta { font-size: 12.5px; color: #94a3b8; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .trend-plays { color: #4ade80; font-weight: 800; }
+  .trend-go {
+    text-decoration: none; padding: 9px 16px; border-radius: 10px; font-size: 13px; font-weight: 800;
+    background: linear-gradient(90deg, #00e5ff, #a855f7); color: #050814; white-space: nowrap;
+  }
+  .trend-go:hover { filter: brightness(1.1); }
+  @media (max-width: 600px) {
+    .trend-thumb { display: none; }
+  }
 </style>
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261218i"></script>
-<script src="./ug-account.js?v=20261218i"></script>
+<script src="./orb-wars-net.js?v=20261219a"></script>
+<script src="./ug-account.js?v=20261219a"></script>
 </head>
 <body>
 <div class="bg-stage" aria-hidden="true">
@@ -758,11 +833,11 @@
         </div>
         <div>
           <h1 class="hero-title">UltimateGames</h1>
-          <p class="subtitle">8 neon arcade games — Orb Wars (Online &amp; Solo) plus 7 single-player games, built for instant play.</p>
+          <p class="subtitle">9 neon arcade games &amp; apps — Orb Wars, UltimateChat, Trending leaderboards &amp; 7 single-player games.</p>
         </div>
       </div>
       <div class="header-actions">
-        <span class="pill-stat" id="count-pill">8 Playable Games</span>
+        <span class="pill-stat" id="count-pill">9 Playable Games</span>
         <span class="rgb-btn-shell">
           <button class="ug-acc-btn" id="ug-acc-btn" type="button">Account / Sign In</button>
         </span>
@@ -777,17 +852,31 @@
     <div class="toolbar">
       <div class="filters" id="filters" role="tablist" aria-label="Filter games by genre">
         <button class="chip active" data-cat="all" type="button"><span>All Games</span></button>
+        <button class="chip" data-cat="trending" type="button"><span>🔥 Trending</span></button>
         <button class="chip" data-cat="Strategy" type="button"><span>Strategy</span></button>
         <button class="chip" data-cat="Action" type="button"><span>Action</span></button>
         <button class="chip" data-cat="Horror" type="button"><span>Horror</span></button>
         <button class="chip" data-cat="Adventure" type="button"><span>Adventure</span></button>
         <button class="chip" data-cat="Sandbox" type="button"><span>Sandbox</span></button>
         <button class="chip" data-cat="RNG" type="button"><span>RNG</span></button>
+        <button class="chip" data-cat="Social" type="button"><span>Social</span></button>
       </div>
       <div class="search-wrap">
         <input class="search-input" id="search" type="search" placeholder="Search games..." aria-label="Search games">
       </div>
     </div>
+
+    <section id="trending-view" aria-label="Trending Games">
+      <div class="trend-bar">
+        <h2 class="trend-title">🔥 Trending Games</h2>
+        <div class="trend-windows" id="trend-windows">
+          <button class="tw-btn active" data-tw="hour" type="button">Last Hour</button>
+          <button class="tw-btn" data-tw="day" type="button">Last Day</button>
+          <button class="tw-btn" data-tw="week" type="button">Last Week</button>
+        </div>
+      </div>
+      <div class="trend-list" id="trend-list"></div>
+    </section>
 
     <main class="grid" id="grid"></main>
 
@@ -1019,16 +1108,91 @@ const GAMES = [
         <polygon points="72,18 36,36 36,76 72,58" fill="#15803d"/>
       </g>
     </svg>`
+  },
+  {
+    id: 'chat',
+    title: 'UltimateChat',
+    file: 'chat.html',
+    unified: true,
+    genre: 'Social',
+    desc: 'Live UltimateGames messenger! Chat in Global Chat or direct-message any UltimateGames account with badges, live online status, and exact timestamps on every message.',
+    tags: ['Direct Messages', 'Global Chat', 'Timestamps', 'Online Status'],
+    controls: 'Pick an account or Global Chat · Press Enter to send',
+    cover: `<svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">
+      <rect width="320" height="180" fill="#081124"/>
+      <rect x="28" y="28" width="176" height="44" rx="16" fill="#1e293b" stroke="#00e5ff" stroke-width="2"/>
+      <circle cx="52" cy="50" r="9" fill="#00e5ff"/>
+      <rect x="70" y="42" width="110" height="8" rx="4" fill="#e2e8f0" opacity="0.85"/>
+      <rect x="70" y="55" width="68" height="6" rx="3" fill="#64748b"/>
+      <rect x="116" y="88" width="176" height="46" rx="16" fill="#0284c7" stroke="#38bdf8" stroke-width="2"/>
+      <rect x="134" y="102" width="132" height="8" rx="4" fill="#ffffff" opacity="0.92"/>
+      <rect x="134" y="116" width="84" height="6" rx="3" fill="#bae6fd"/>
+      <circle cx="268" cy="152" r="6" fill="#22c55e"/>
+      <text x="256" y="156" text-anchor="end" fill="#94a3b8" font-size="10" font-weight="700" font-family="sans-serif">Today · 9:24 AM</text>
+    </svg>`
   }
 ];
 
 let activeCat = 'all';
+let trendWin = 'hour';
 let query = '';
+let playStats = Object.create(null);
 
 const grid = document.getElementById('grid');
 const countPill = document.getElementById('count-pill');
+const trendView = document.getElementById('trending-view');
+const trendListEl = document.getElementById('trend-list');
+
+const PLAY_ICON_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5l10 5.5-10 5.5z"/></svg>';
+
+function getGamePlays(id) {
+  return (playStats && playStats[id]) || { total: 0, hour: 0, day: 0, week: 0 };
+}
+
+function renderTrending() {
+  const q = query.trim().toLowerCase();
+  const winLabel = trendWin === 'hour' ? 'last hour' : (trendWin === 'day' ? 'last day' : 'last week');
+  const ranked = GAMES
+    .filter(g => !q || (g.title + ' ' + g.desc + ' ' + g.tags.join(' ') + ' ' + g.genre).toLowerCase().includes(q))
+    .map(g => {
+      const ps = getGamePlays(g.id);
+      return { g, winCount: ps[trendWin] || 0, total: ps.total || 0 };
+    })
+    .sort((a, b) => (b.winCount - a.winCount) || (b.total - a.total) || a.g.title.localeCompare(b.g.title));
+
+  countPill.textContent = `${ranked.length} Trending Games`;
+  trendListEl.innerHTML = ranked.map((item, idx) => {
+    const g = item.g;
+    const rank = idx + 1;
+    const rc = rank === 1 ? 'r1' : (rank === 2 ? 'r2' : (rank === 3 ? 'r3' : ''));
+    const url = './' + g.file + '?v=20261219a';
+    return `
+      <div class="trend-row">
+        <div class="trend-rank ${rc}">#${rank}</div>
+        <div class="trend-thumb">${g.cover}</div>
+        <div class="trend-info">
+          <h3>${g.title}</h3>
+          <div class="trend-meta">
+            <span>${g.genre}</span>
+            <span class="trend-plays">▶ ${item.winCount.toLocaleString()} ${item.winCount === 1 ? 'play' : 'plays'} (${winLabel})</span>
+            <span>· ${item.total.toLocaleString()} total</span>
+          </div>
+        </div>
+        <a class="trend-go" href="${url}">Play &rarr;</a>
+      </div>
+    `;
+  }).join('');
+}
 
 function render() {
+  if (activeCat === 'trending') {
+    trendView.classList.add('open');
+    grid.style.display = 'none';
+    renderTrending();
+    return;
+  }
+  trendView.classList.remove('open');
+  grid.style.display = '';
   const q = query.trim().toLowerCase();
   const list = GAMES.filter(g => {
     const catOk = activeCat === 'all' || g.genre === activeCat;
@@ -1038,18 +1202,20 @@ function render() {
   countPill.textContent = `${list.length} Playable Games`;
   grid.innerHTML = '';
   list.forEach((g, idx) => {
-    const soloUrl = './' + g.file + '?v=20261218i';
+    const soloUrl = './' + g.file + '?v=20261219a';
+    const ps = getGamePlays(g.id);
     const card = document.createElement('article');
     card.className = 'card';
     card.style.animationDelay = `${Math.min(idx * 45, 320)}ms`;
     const actionsHtml = g.unified
-      ? `<a class="play-btn" href="${soloUrl}"><span class="play-btn-inner"><span class="mp-dot"></span>Play ${g.title} (Online &amp; Solo) <span class="play-arrow">&rarr;</span></span></a>`
+      ? `<a class="play-btn" href="${soloUrl}"><span class="play-btn-inner"><span class="mp-dot"></span>Open ${g.title} <span class="play-arrow">&rarr;</span></span></a>`
       : `<a class="play-btn" href="${soloUrl}"><span class="play-btn-inner">Play ${g.title} <span class="play-arrow">&rarr;</span></span></a>`;
     card.innerHTML = `
       <div class="card-inner">
         <a class="cover" href="${soloUrl}" aria-label="Play ${g.title}">
           ${g.cover}
           <span class="genre-tag">${g.genre}</span>
+          <span class="play-count-badge" title="${ps.total.toLocaleString()} total plays">${PLAY_ICON_SVG}<span>${ps.total.toLocaleString()}</span></span>
         </a>
         <div class="card-body">
           <div class="card-title-row"><h2>${g.title}</h2></div>
@@ -1072,10 +1238,20 @@ document.getElementById('filters').addEventListener('click', e => {
   document.querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c === btn));
   render();
 });
+document.getElementById('trend-windows').addEventListener('click', e => {
+  const btn = e.target.closest('.tw-btn');
+  if (!btn) return;
+  trendWin = btn.dataset.tw;
+  document.querySelectorAll('.tw-btn').forEach(b => b.classList.toggle('active', b === btn));
+  renderTrending();
+});
 document.getElementById('search').addEventListener('input', e => {
   query = e.target.value;
   render();
 });
+if (window.UGAccount && UGAccount.onPlaysChange) {
+  UGAccount.onPlaysChange(s => { playStats = s || Object.create(null); render(); });
+}
 
 const themeBtn = document.getElementById('theme-btn');
 function syncGlowLabel() {

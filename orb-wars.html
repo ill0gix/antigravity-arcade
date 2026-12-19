@@ -76,7 +76,8 @@ body{text-shadow:0 0 8px rgba(120,220,255,.5),0 0 18px rgba(120,220,255,.22)}
 }
  .on-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;box-shadow:0 0 7px rgba(34,197,94,.85);margin-left:6px;vertical-align:middle}
 </style><script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261218i"></script>
+<script src="./orb-wars-net.js?v=20261219a"></script>
+<script src="./ug-account.js?v=20261219a"></script>
 </head><body>
 <div id="app">
 <div id="hud"><span><b id="you" style="color:#0ff">● YOU</b></span><span><span data-ic="clock"></span> <b id="gt">0:00</b></span><span>Territory <b id="h1">1</b>/100</span><span><span id="l2">Rivals</span> <b id="h2">9</b></span><span>Orbs <b id="h3">0</b></span><span id="stg" style="font-weight:700"></span>
@@ -306,16 +307,16 @@ const PCs=i=>{const p=PAL[i]||PAL[0];return `hsl(${p.h},${p.s}%,${p.l}%)`};
 function netShow(h,p,na){ovPage=p;ov.innerHTML=h;ov.className=na?'noanim':'';if(typeof saveResumeState==='function')saveResumeState()}
 async function netInit(){if(netDB!==null)return !!netDB;netDB=false;try{if(window.AGOrbNet){const r=await AGOrbNet.init();if(r&&r.db){netUid=r.uid;netSid=r.uid+'_'+r.tabId;netDB=r.db}}}catch(e){}if(netDB)watchGlobal();return !!netDB}
 async function hashCodeG(c){const s='owg:'+c;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;return 'x'+h}}
-const GMKEY='orbwars_gmseen';let gmSeen=0,gmUn=null,gmInit=false;try{gmSeen=+localStorage.getItem(GMKEY)||0}catch(e){}
+const GMKEY='orbwars_gmseen',OW_JOIN_TIME=Date.now();let gmSeen=0,gmUn=null,gmInit=false;try{gmSeen=+localStorage.getItem(GMKEY)||0}catch(e){}
 function handleGlobalAnnounce(d,isInitial){
  if(!d||!d.t||!d.text)return;
  if(isInitial){
-  if(d.t>gmSeen&&Date.now()-d.t<12000){gmSeen=d.t;try{localStorage.setItem(GMKEY,String(gmSeen))}catch(e){}showGlobalMsg(d.text,d.by,d.ver,d.vip,d.adm)}
-  else if(d.t>gmSeen){gmSeen=d.t;try{localStorage.setItem(GMKEY,String(gmSeen))}catch(e){}}
+  if(d.t>gmSeen){gmSeen=d.t;try{localStorage.setItem(GMKEY,String(gmSeen));localStorage.setItem('ug_gmseen_v1',String(gmSeen))}catch(e){}}
   return;
  }
  if(d.t<=gmSeen)return;
- gmSeen=d.t;try{localStorage.setItem(GMKEY,String(gmSeen))}catch(e){}
+ if(d.t<OW_JOIN_TIME-5000||Date.now()-d.t>30000){gmSeen=d.t;try{localStorage.setItem(GMKEY,String(gmSeen));localStorage.setItem('ug_gmseen_v1',String(gmSeen))}catch(e){}return}
+ gmSeen=d.t;try{localStorage.setItem(GMKEY,String(gmSeen));localStorage.setItem('ug_gmseen_v1',String(gmSeen))}catch(e){}
  showGlobalMsg(d.text,d.by,d.ver,d.vip,d.adm);
 }
 function watchGlobal(){if(gmUn||!netDB)return;gmInit=false;gmUn=netDB.doc('global/announce').onSnapshot(s=>{const first=!gmInit;gmInit=true;if(!s.exists)return;handleGlobalAnnounce(s.data(),first)},()=>{})}
@@ -1605,7 +1606,7 @@ bootResume();
 #ag-arcade-nav.min a.ag-full{display:none}
 </style>
 <div id="ag-arcade-nav" aria-label="Arcade Navigation">
-  <a class="ag-full" href="./index.html">&larr; Arcade</a>
-  <button type="button" title="Toggle" onclick="var n=document.getElementById('ag-arcade-nav');n.classList.toggle('min');this.textContent=n.classList.contains('min')?'Arcade':'×'">&times;</button>
+  <a class="ag-full" href="./index.html">&larr; UltimateGames</a>
+  <button type="button" title="Toggle" onclick="var n=document.getElementById('ag-arcade-nav');n.classList.toggle('min');this.textContent=n.classList.contains('min')?'UltimateGames':'×'">&times;</button>
 </div>
 </body></html>

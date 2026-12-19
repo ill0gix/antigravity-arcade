@@ -723,6 +723,187 @@
     return () => listeners.delete(fn);
   }
 
+  // ---- Live-only Global Announcements across all of UltimateGames ----
+  const PAGE_JOIN_TIME = Date.now();
+  const GM_KEY = 'ug_gmseen_v1';
+  let ugGmSeen = 0;
+  try { ugGmSeen = Math.max(+localStorage.getItem(GM_KEY) || 0, +localStorage.getItem('orbwars_gmseen') || 0); } catch (_) {}
+  let ugGmUn = null;
+  let ugGmInit = false;
+  let ugGmTimer = null;
+
+  function ensureGlobalBanner() {
+    if (document.getElementById('ug-gmsg')) return document.getElementById('ug-gmsg');
+    if (!document.getElementById('ug-gmsg-css')) {
+      const st = document.createElement('style');
+      st.id = 'ug-gmsg-css';
+      st.textContent = `
+        #ug-gmsg{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:2147483646;
+          max-width:min(540px,92vw);padding:10px 16px;border-radius:14px;
+          background:rgba(10,16,32,.95);border:1.5px solid #00e5ff;color:#f8fafc;
+          font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+          font-size:14px;font-weight:700;line-height:1.35;text-align:center;
+          box-shadow:0 8px 32px rgba(0,229,255,.35),0 0 0 1px rgba(255,255,255,.08);
+          display:none;pointer-events:none;word-break:break-word}
+        #ug-gmsg .ug-b-wrap{display:inline-flex;align-items:center;gap:3px;vertical-align:middle;margin-right:5px}
+        #ug-gmsg .ug-b-ic{display:inline-flex;width:15px;height:15px}
+        #ug-gmsg .ug-b-ic svg{width:100%;height:100%;display:block}
+      `;
+      (document.head || document.documentElement).appendChild(st);
+    }
+    const el = document.createElement('div');
+    el.id = 'ug-gmsg';
+    el.setAttribute('role', 'status');
+    (document.body || document.documentElement).appendChild(el);
+    return el;
+  }
+
+  function showGlobalBanner(d) {
+    if (!d || !d.text) return;
+    const el = ensureGlobalBanner();
+    el.innerHTML = '📣 ' + badgeHtml(d.ver, d.vip, d.adm) + esc(d.by || 'Admin') + ': ' + esc(d.text);
+    el.style.display = 'block';
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) {
+        const ctx = new AC();
+        const t = ctx.currentTime;
+        const beep = (freq, start, dur) => {
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = 'sine'; o.frequency.setValueAtTime(freq, start);
+          g.gain.setValueAtTime(0.16, start); g.gain.exponentialRampToValueAtTime(0.001, start + dur);
+          o.connect(g); g.connect(ctx.destination); o.start(start); o.stop(start + dur);
+        };
+        beep(1200, t, 0.08);
+        beep(1600, t + 0.1, 0.11);
+        setTimeout(() => { try { ctx.close(); } catch (_) {} }, 500);
+      }
+    } catch (_) {}
+    clearTimeout(ugGmTimer);
+    ugGmTimer = setTimeout(() => { el.style.display = 'none'; }, 6500);
+  }
+
+  function watchGlobalAnnounce() {
+    // Orb Wars renders its own #gmsg banner; avoid double-rendering there
+    if (!db || ugGmUn || document.getElementById('gmsg')) return;
+    ugGmInit = false;
+    ugGmUn = db.doc('global/announce').onSnapshot(s => {
+      const first = !ugGmInit;
+      ugGmInit = true;
+      if (!s.exists) return;
+      const d = s.data();
+      if (!d || !d.t || !d.text) return;
+      // Never show old announcements that were already sent before this user joined!
+      if (first) {
+        if (d.t > ugGmSeen) {
+          ugGmSeen = d.t;
+          try { localStorage.setItem(GM_KEY, String(ugGmSeen)); localStorage.setItem('orbwars_gmseen', String(ugGmSeen)); } catch (_) {}
+        }
+        return;
+      }
+      if (d.t <= ugGmSeen) return;
+      if (d.t < PAGE_JOIN_TIME - 5000 || Date.now() - d.t > 30000) {
+        ugGmSeen = d.t;
+        try { localStorage.setItem(GM_KEY, String(ugGmSeen)); localStorage.setItem('orbwars_gmseen', String(ugGmSeen)); } catch (_) {}
+        return;
+      }
+      ugGmSeen = d.t;
+      try { localStorage.setItem(GM_KEY, String(ugGmSeen)); localStorage.setItem('orbwars_gmseen', String(ugGmSeen)); } catch (_) {}
+      showGlobalBanner(d);
+    }, () => {});
+  }
+
+  // ---- Global Game Play Counts & Trending Stats (hour / day / week) ----
+  const FILE_TO_GAME = {
+    'orb-wars.html': 'orb-wars',
+    'hotel-50.html': 'hotel-50',
+    'portal-defenders-td.html': 'portal-defenders-td',
+    'shape-siege.html': 'shape-siege',
+    'grid-runner.html': 'grid-runner',
+    'cubeworld.html': 'cubeworld',
+    'chance-lab.html': 'chance-lab',
+    'blockforge.html': 'blockforge',
+    'chat.html': 'chat'
+  };
+  let playEvents = [];
+  let playsWatched = false;
+  const playListeners = new Set();
+
+  function computePlayStats() {
+    const now = Date.now();
+    const HR = 3600000, DAY = 86400000, WK = 604800000;
+    const stats = Object.create(null);
+    for (const ev of playEvents) {
+      if (!ev || !ev.g) continue;
+      const g = ev.g;
+      if (!stats[g]) stats[g] = { total: 0, hour: 0, day: 0, week: 0 };
+      stats[g].total++;
+      const age = now - (ev.t || 0);
+      if (age >= -60000 && age <= HR) stats[g].hour++;
+      if (age >= -60000 && age <= DAY) stats[g].day++;
+      if (age >= -60000 && age <= WK) stats[g].week++;
+    }
+    return stats;
+  }
+
+  function notifyPlays() {
+    const s = computePlayStats();
+    playListeners.forEach(fn => { try { fn(s); } catch (_) {} });
+  }
+
+  function watchPlays() {
+    if (!db || playsWatched) return;
+    playsWatched = true;
+    try {
+      db.collection('play_events').onSnapshot(snap => {
+        playEvents = snap.docs.map(d => d.data()).filter(x => x && x.g && x.t);
+        notifyPlays();
+      }, () => {});
+    } catch (_) {}
+  }
+
+  async function recordPlay(gameId) {
+    if (!gameId) return;
+    await init();
+    if (!db) return;
+    const now = Date.now();
+    const id = 'pe_' + gameId + '_' + now.toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+    try {
+      await db.doc('play_events/' + id).set({ g: gameId, t: now, u: uid || '' });
+    } catch (_) {}
+  }
+
+  function onPlaysChange(fn) {
+    playListeners.add(fn);
+    if (db) { watchPlays(); try { fn(computePlayStats()); } catch (_) {} }
+    else init().then(() => { watchPlays(); try { fn(computePlayStats()); } catch (_) {} });
+    return () => playListeners.delete(fn);
+  }
+
+  // Hook global announcements + auto play tracking right after init()
+  const _origInit = init;
+  init = function () {
+    return _origInit().then(res => {
+      watchGlobalAnnounce();
+      watchPlays();
+      try {
+        const base = (window.location.pathname || '').split('/').pop().toLowerCase();
+        const gid = FILE_TO_GAME[base];
+        if (gid && !window._ugPlayRecorded) {
+          window._ugPlayRecorded = true;
+          recordPlay(gid);
+        }
+      } catch (_) {}
+      return res;
+    });
+  };
+
+  if (typeof document !== 'undefined') {
+    const boot = () => { setTimeout(() => { init().catch(() => {}); }, 80); };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+    else boot();
+  }
+
   global.UGAccount = {
     init,
     getState,
@@ -736,6 +917,9 @@
     updateProfileFields,
     signOut,
     onChange,
+    recordPlay,
+    getPlayStats: computePlayStats,
+    onPlaysChange,
     scopedKey,
     listDeviceAccounts,
     rememberDeviceAccount,

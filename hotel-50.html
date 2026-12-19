@@ -874,9 +874,13 @@ requestAnimationFrame(loop);
 #ag-arcade-nav a:hover,#ag-arcade-nav button:hover{background:rgba(255,255,255,.14)}
 #ag-arcade-nav.min a.ag-full,#ag-arcade-nav.min button.ag-full{display:none}
 </style>
-<div id="ag-arcade-nav" aria-label="Google Antigravity Arcade Navigation">
-  <a class="ag-full" id="ag-back-link" href="./index.html">&larr; Arcade</a>
+<div id="ag-arcade-nav" aria-label="UltimateGames Navigation">
+  <a class="ag-full" id="ag-back-link" href="./index.html">&larr; UltimateGames</a>
   <button class="ag-full" type="button" onclick="window.location.reload()" title="Restart game">&#x21bb;</button>
-  <button type="button" id="ag-min-btn" title="Hide/show bar" onclick="var n=document.getElementById('ag-arcade-nav');n.classList.toggle('min');this.textContent=n.classList.contains('min')?'Arcade':'×'">&times;</button>
+  <button type="button" id="ag-min-btn" title="Hide/show bar" onclick="var n=document.getElementById('ag-arcade-nav');n.classList.toggle('min');this.textContent=n.classList.contains('min')?'UltimateGames':'×'">&times;</button>
 </div>
+
+<script src="./vendor/peerjs.min.js"></script>
+<script src="./orb-wars-net.js?v=20261219a"></script>
+<script src="./ug-account.js?v=20261219a"></script>
 </body></html>
