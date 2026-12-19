@@ -132,8 +132,8 @@
 </div>
 
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261219f"></script>
-<script src="./ug-account.js?v=20261219f"></script>
+<script src="./orb-wars-net.js?v=20261219g"></script>
+<script src="./ug-account.js?v=20261219g"></script>
 <script>
 (function () {
   'use strict';
@@ -317,6 +317,7 @@
       await loadFeedback();
       renderFeedback();
     } else {
+      await loadGlobalLog();
       renderAnnounce();
     }
   }
@@ -545,19 +546,81 @@
     });
   }
 
-  function renderAnnounce() {
+  let gmLog = [];
+  async function loadGlobalLog() {
+    if (!db) return;
+    try {
+      const s = await db.collection('global_log').get();
+      gmLog = s.docs
+        .map(d => Object.assign({ id: d.id }, d.data()))
+        .filter(x => x && x.text && !x.deleted)
+        .sort((a, b) => (b.sentAt || b.t || 0) - (a.sentAt || a.t || 0));
+    } catch (_) { gmLog = []; }
+  }
+
+  function fmtLogTime(ts) {
+    if (!ts) return '';
+    try {
+      const d = new Date(ts);
+      return d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ' · ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    } catch (_) { return ''; }
+  }
+
+  async function copyText(str) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(str);
+        return true;
+      }
+    } catch (_) {}
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = str;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return !!ok;
+    } catch (_) { return false; }
+  }
+
+  function renderAnnounce(okMsg) {
     const st = UGAccount.getState();
+    const logRows = (gmLog || []).slice(0, 80).map(item => `
+      <div class="row col">
+        <div style="display:flex;justify-content:space-between;align-items:center;width:100%;gap:8px;flex-wrap:wrap">
+          <div class="nm">
+            <span style="color:#38bdf8">${UGAccount.badgeHtml(item.ver, item.vip, item.adm)}${esc(item.by || 'Admin')}</span>
+            <small style="color:#94a3b8;margin-left:8px">${esc(fmtLogTime(item.sentAt || item.t))}</small>
+          </div>
+          <div class="acts">
+            <button class="chip cyan" data-glcopy="${esc(item.id)}">Copy</button>
+            <button class="chip red" data-gldel="${esc(item.id)}">Delete</button>
+          </div>
+        </div>
+        <div style="color:#ffffff;font-size:14px;word-break:break-word">${esc(item.text || '')}</div>
+      </div>`).join('');
+
     root.innerHTML = `
       ${renderTabs()}
       <div class="panel">
         <p class="note">Send a live global announcement to everyone currently on UltimateGames (all games + main page) with the world-wide reverb chime. Players who join later will not receive old announcements.</p>
         <input class="in" id="gmI" maxlength="120" placeholder="Type global announcement…">
         <div class="err" id="gmE"></div>
-        <div class="ok" id="gmOk"></div>
+        <div class="ok" id="gmOk">${esc(okMsg || '')}</div>
         <div class="acts">
           <button class="btn-primary" id="gmS" type="button">Send Global Announcement</button>
           <button class="chip cyan" id="gmPrev" type="button">Preview Banner &amp; Sound</button>
         </div>
+      </div>
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <h3 style="margin:0;font-size:16px;color:#fff">Global Message Log (${gmLog.length})</h3>
+          <span class="note">Copy any past message or delete it from history.</span>
+        </div>
+        <div class="list">${logRows || '<p class="note">No global messages sent yet.</p>'}</div>
       </div>`;
     bindTabs();
     const gmI = document.getElementById('gmI');
@@ -582,15 +645,32 @@
       if (v.length > 120) { gmE.textContent = 'Keep it under 120 characters.'; return; }
       if (UGAccount.isBad(v)) { gmE.textContent = 'That message is not allowed.'; return; }
       const payload = makePayload(v);
+      const logId = 'gl_' + payload.t.toString(36) + '_' + Math.random().toString(36).slice(2, 6);
       try {
         await db.doc('global/announce').set(payload);
+        await db.doc('global_log/' + logId).set(Object.assign({ id: logId, sentAt: payload.t }, payload));
         UGAccount.showGlobalBanner(payload);
-        gmI.value = '';
-        gmOk.textContent = 'Global announcement sent to everyone live on UltimateGames!';
+        await loadGlobalLog();
+        renderAnnounce('Global announcement sent to everyone live on UltimateGames!');
       } catch (_) {
         gmE.textContent = 'Could not send. Try again.';
       }
     };
+    root.querySelectorAll('[data-glcopy]').forEach(b => b.onclick = async () => {
+      const item = gmLog.find(x => x.id === b.dataset.glcopy);
+      if (!item) return;
+      const ok = await copyText(item.text || '');
+      b.textContent = ok ? 'Copied!' : 'Copy failed';
+      setTimeout(() => { b.textContent = 'Copy'; }, 1600);
+    });
+    root.querySelectorAll('[data-gldel]').forEach(b => b.onclick = async () => {
+      const id = b.dataset.gldel, item = gmLog.find(x => x.id === id);
+      if (!item) return;
+      if (!b.dataset.arm) { b.dataset.arm = '1'; b.textContent = 'Tap to delete'; return; }
+      await db.doc('global_log/' + id).set(Object.assign({}, item, { deleted: true, t: Date.now() })).catch(() => {});
+      await loadGlobalLog();
+      renderAnnounce();
+    });
   }
 
   UGAccount.onChange(st => {
