@@ -8,7 +8,7 @@
   const CKEY = 'orbwars_ch';
   const UCD = 18000000;
   const ONLINE_MS = 45000;
-  const ADMIN_NAMES = new Set(['ultimategamesyt', 'ultimategamesyt2']);
+  const ADMIN_NAMES = new Set(['ultimategames', 'ultimategames2']);
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const nk = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');

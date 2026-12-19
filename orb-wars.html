@@ -76,8 +76,8 @@ body{text-shadow:0 0 8px rgba(120,220,255,.5),0 0 18px rgba(120,220,255,.22)}
 }
  .on-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;box-shadow:0 0 7px rgba(34,197,94,.85);margin-left:6px;vertical-align:middle}
 </style><script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261219c"></script>
-<script src="./ug-account.js?v=20261219c"></script>
+<script src="./orb-wars-net.js?v=20261219e"></script>
+<script src="./ug-account.js?v=20261219e"></script>
 </head><body>
 <div id="app">
 <div id="hud"><span><b id="you" style="color:#0ff">● YOU</b></span><span><span data-ic="clock"></span> <b id="gt">0:00</b></span><span>Territory <b id="h1">1</b>/100</span><span><span id="l2">Rivals</span> <b id="h2">9</b></span><span>Orbs <b id="h3">0</b></span><span id="stg" style="font-weight:700"></span>
@@ -298,7 +298,7 @@ function startTut(){spectate=false;spd=1;focus=-1;spUI();NT=3;tutorial=true;tutS
 let online=false,netHost=false,netRoom=null,netMe=0,netNT=2,netMid=null,netUid=null,netDB=null,netName='',netHumans=new Set(),netOrder=[],netCols=[],netNames=[],netVerifieds=[],netVips=[],netAdmins=[],netIds=new Set(),netAcc=0,netElim=false,netOver=false,netGot=false,netUns=[],netHB=null,nid=0,lobUn=[],lobList=[],wm=null,wp=[],wHost=false,wHB=null,wBusy=false,wStarted=false,netCol=5,cName='',cMax=4,netSid='',netUids=[],netRec=false,netPk=[0,0],netBF=new Set(),netMax=0,netPB=[];
 let netHostIdx=0,netGen=0,netCode='',netLeft=new Set(),netLastSnapAt=0,netLastPbs=null,netLastTs=null,netWatchT=null,netToastT=null,netTickC=0,wGen=0;
 let netSaved='',netUchg=0,netDisp='',wProf=null,netCodeHash='';const CKEY='orbwars_ch',DKEY='orbwars_disp',UKEY='orbwars_uchg',UCD=18000000;const NKEY='orbwars_user',isH=o=>online?netHumans.has(o):(o===0&&!spectate);
-const ADMIN_NAMES=new Set(['ultimategamesyt','ultimategamesyt2']);
+const ADMIN_NAMES=new Set(['ultimategames','ultimategames2']);
 let netGH='',netBio='',netVerified=false,netVip=false,netIsAdmin=false,netBanned=false,netChatOn=true,homeChecked=false,adminTab='vault',adminQ='',adminProfiles=null,banList=null,fbList=null,dmUid='',dmName='',dmVer=false,dmVip=false,dmAdm=false,dmUn2=null,dmList=[],lastAccountP=null,lastAccountBack='home',statsBackKey='home',owDelNotice='';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nk=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -763,7 +763,7 @@ async function showAdmin(){ovPage='admin';if(adminTab==='vault'){await loadVault
 function openAdmin(){if(netIsAdmin){adminTab='vault';showAdmin();return}
  netShow(`<h1 style="font-size:30px">ADMIN</h1><div class="how">Enter this account's code to unlock admin.</div><input type="password" inputmode="numeric" id="ac" maxlength="8" autocomplete="off" placeholder="Code"><div class="how" style="color:#f88" id="ace"></div><button class="m" style="border-color:#6f6" id="au">Unlock</button><button class="m" style="border-color:#888" id="ab">Back</button>`,'admingate');
  const ic=document.getElementById('ac');ic.oninput=()=>{ic.value=ic.value.replace(/[^0-9]/g,'')};document.getElementById('ab').onclick=menu;
- document.getElementById('au').onclick=async()=>{if(!ADMIN_NAMES.has(nk(netName))){document.getElementById('ace').textContent='Only ultimategamesYT and UltimateGamesYT 2 can use Admin.';return}
+ document.getElementById('au').onclick=async()=>{if(!ADMIN_NAMES.has(nk(netName))){document.getElementById('ace').textContent='Only ultimategames and ultimategames2 can use Admin.';return}
   const entered=ic.value.trim();if(entered!=='67415589'){document.getElementById('ace').textContent='Wrong admin code.';return}
   netIsAdmin=true;netRoleT=Date.now();saveProf();adminTab='vault';showAdmin()}}
 async function showVault(forAdmin){if(!await netInit()){netShow(`<h1 style="font-size:30px">PLAYERS</h1><div class="how">This needs the online connection, which isn\u2019t available here.</div><button class="m" style="border-color:#888" id="pb4">Back</button>`,'vault');document.getElementById('pb4').onclick=menu;return}
@@ -853,7 +853,7 @@ function showFeedback(){netShow(`<h1 style="font-size:30px">FEEDBACK</h1><div cl
   fe.style.color='#6f6';fe.textContent='Thanks for the feedback!';document.getElementById('fbT').value='';renderMyFeedbackList()}}
 function dmConvId(a,b){return [a,b].sort().join('_')}
 function openDM(uid,name,verified,vip,isAdmin){if(!uid)return;
- const q=new URLSearchParams({dm:uid,name:name||'',v:'20261219c'});
+ const q=new URLSearchParams({dm:uid,name:name||'',v:'20261219e'});
  window.location.href='./chat.html?'+q.toString();}
 function renderDM(){const el=document.getElementById('dmMsgs');if(!el)return;el.innerHTML=dmList.map(m=>`<div style="text-align:${m.from===netUid?'right':'left'};margin:4px 0"><span style="display:inline-block;background:${m.from===netUid?'#164':'#223'};color:#fff;padding:6px 10px;border-radius:10px;max-width:80%;word-break:break-word">${esc(m.text)}</span></div>`).join('');el.scrollTop=el.scrollHeight}
 async function sendDM(){const v=(document.getElementById('dmI').value||'').trim();const de=document.getElementById('dmE');if(!v)return;if(v.length>300){de.textContent='Keep messages under 300 characters.';return}if(isBad(v)){de.textContent='That message isn\u2019t allowed.';return}
