@@ -904,8 +904,7 @@
     'grid-runner.html': 'grid-runner',
     'cubeworld.html': 'cubeworld',
     'chance-lab.html': 'chance-lab',
-    'blockforge.html': 'blockforge',
-    'chat.html': 'chat'
+    'blockforge.html': 'blockforge'
   };
   let playEvents = [];
   let playsWatched = false;

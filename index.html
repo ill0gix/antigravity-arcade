@@ -793,8 +793,8 @@
   }
 </style>
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261219c"></script>
-<script src="./ug-account.js?v=20261219c"></script>
+<script src="./orb-wars-net.js?v=20261219d"></script>
+<script src="./ug-account.js?v=20261219d"></script>
 </head>
 <body>
 <div class="bg-stage" aria-hidden="true">
@@ -833,13 +833,13 @@
         </div>
         <div>
           <h1 class="hero-title">UltimateGames</h1>
-          <p class="subtitle">9 neon arcade games &amp; apps — Orb Wars, UltimateChat, Trending leaderboards &amp; 7 single-player games.</p>
+          <p class="subtitle">8 neon arcade games plus UltimateChat — Orb Wars (Online &amp; Solo), Trending leaderboards &amp; 7 single-player games.</p>
         </div>
       </div>
       <div class="header-actions">
-        <span class="pill-stat" id="count-pill">9 Playable Games</span>
+        <span class="pill-stat" id="count-pill">8 Playable Games</span>
         <span class="rgb-btn-shell" id="ug-admin-shell" style="display:none">
-          <a class="icon-btn" id="ug-admin-btn" href="./admin.html?v=20261219c" style="text-decoration:none;color:#fca5a5;border-color:rgba(248,113,113,.55)">Admin</a>
+          <a class="icon-btn" id="ug-admin-btn" href="./admin.html?v=20261219d" style="text-decoration:none;color:#fca5a5;border-color:rgba(248,113,113,.55)">Admin</a>
         </span>
         <span class="rgb-btn-shell">
           <button class="ug-acc-btn" id="ug-acc-btn" type="button">Account / Sign In</button>
@@ -854,7 +854,7 @@
 
     <div class="toolbar">
       <div class="filters" id="filters" role="tablist" aria-label="Filter games by genre">
-        <button class="chip active" data-cat="all" type="button"><span>All Games</span></button>
+        <button class="chip active" data-cat="all" type="button"><span>All</span></button>
         <button class="chip" data-cat="trending" type="button"><span>🔥 Trending</span></button>
         <button class="chip" data-cat="Strategy" type="button"><span>Strategy</span></button>
         <button class="chip" data-cat="Action" type="button"><span>Action</span></button>
@@ -862,7 +862,7 @@
         <button class="chip" data-cat="Adventure" type="button"><span>Adventure</span></button>
         <button class="chip" data-cat="Sandbox" type="button"><span>Sandbox</span></button>
         <button class="chip" data-cat="RNG" type="button"><span>RNG</span></button>
-        <button class="chip" data-cat="Social" type="button"><span>Social</span></button>
+        <button class="chip" data-cat="Chat App" type="button"><span>Chat App</span></button>
       </div>
       <div class="search-wrap">
         <input class="search-input" id="search" type="search" placeholder="Search games..." aria-label="Search games">
@@ -1117,9 +1117,10 @@ const GAMES = [
     title: 'UltimateChat',
     file: 'chat.html',
     unified: true,
-    genre: 'Social',
-    desc: 'Live UltimateGames messenger! Chat in Global Chat or direct-message any UltimateGames account with badges, live online status, and exact timestamps on every message.',
-    tags: ['Direct Messages', 'Global Chat', 'Timestamps', 'Online Status'],
+    isApp: true,
+    genre: 'Chat App',
+    desc: 'Live UltimateGames chatting app! Chat in Global Chat or direct-message any UltimateGames account with badges, live online status, and exact timestamps on every message.',
+    tags: ['Chatting App', 'Direct Messages', 'Global Chat', 'Timestamps'],
     controls: 'Pick an account or Global Chat · Press Enter to send',
     cover: `<svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">
       <rect width="320" height="180" fill="#081124"/>
@@ -1156,7 +1157,7 @@ function renderTrending() {
   const q = query.trim().toLowerCase();
   const winLabel = trendWin === 'hour' ? 'last hour' : (trendWin === 'day' ? 'last day' : 'last week');
   const ranked = GAMES
-    .filter(g => !q || (g.title + ' ' + g.desc + ' ' + g.tags.join(' ') + ' ' + g.genre).toLowerCase().includes(q))
+    .filter(g => !g.isApp && (!q || (g.title + ' ' + g.desc + ' ' + g.tags.join(' ') + ' ' + g.genre).toLowerCase().includes(q)))
     .map(g => {
       const ps = getGamePlays(g.id);
       return { g, winCount: ps[trendWin] || 0, total: ps.total || 0 };
@@ -1168,7 +1169,7 @@ function renderTrending() {
     const g = item.g;
     const rank = idx + 1;
     const rc = rank === 1 ? 'r1' : (rank === 2 ? 'r2' : (rank === 3 ? 'r3' : ''));
-    const url = './' + g.file + '?v=20261219c';
+    const url = './' + g.file + '?v=20261219d';
     return `
       <div class="trend-row">
         <div class="trend-rank ${rc}">#${rank}</div>
@@ -1202,23 +1203,29 @@ function render() {
     const qOk = !q || (g.title + ' ' + g.desc + ' ' + g.tags.join(' ') + ' ' + g.genre).toLowerCase().includes(q);
     return catOk && qOk;
   });
-  countPill.textContent = `${list.length} Playable Games`;
+  const gameCount = list.filter(g => !g.isApp).length;
+  countPill.textContent = gameCount ? `${gameCount} Playable ${gameCount === 1 ? 'Game' : 'Games'}` : 'Chat App';
   grid.innerHTML = '';
   list.forEach((g, idx) => {
-    const soloUrl = './' + g.file + '?v=20261219c';
+    const soloUrl = './' + g.file + '?v=20261219d';
     const ps = getGamePlays(g.id);
     const card = document.createElement('article');
     card.className = 'card';
     card.style.animationDelay = `${Math.min(idx * 45, 320)}ms`;
-    const actionsHtml = g.unified
+    const actionsHtml = g.isApp
       ? `<a class="play-btn" href="${soloUrl}"><span class="play-btn-inner"><span class="mp-dot"></span>Open ${g.title} <span class="play-arrow">&rarr;</span></span></a>`
-      : `<a class="play-btn" href="${soloUrl}"><span class="play-btn-inner">Play ${g.title} <span class="play-arrow">&rarr;</span></span></a>`;
+      : g.unified
+        ? `<a class="play-btn" href="${soloUrl}"><span class="play-btn-inner"><span class="mp-dot"></span>Play ${g.title} (Online &amp; Solo) <span class="play-arrow">&rarr;</span></span></a>`
+        : `<a class="play-btn" href="${soloUrl}"><span class="play-btn-inner">Play ${g.title} <span class="play-arrow">&rarr;</span></span></a>`;
+    const playBadgeHtml = g.isApp
+      ? ''
+      : `<span class="play-count-badge" title="${ps.total.toLocaleString()} total plays">${PLAY_ICON_SVG}<span>${ps.total.toLocaleString()}</span></span>`;
     card.innerHTML = `
       <div class="card-inner">
-        <a class="cover" href="${soloUrl}" aria-label="Play ${g.title}">
+        <a class="cover" href="${soloUrl}" aria-label="${g.isApp ? 'Open' : 'Play'} ${g.title}">
           ${g.cover}
           <span class="genre-tag">${g.genre}</span>
-          <span class="play-count-badge" title="${ps.total.toLocaleString()} total plays">${PLAY_ICON_SVG}<span>${ps.total.toLocaleString()}</span></span>
+          ${playBadgeHtml}
         </a>
         <div class="card-body">
           <div class="card-title-row"><h2>${g.title}</h2></div>
