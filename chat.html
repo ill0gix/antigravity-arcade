@@ -84,24 +84,68 @@
     all: unset; cursor: pointer; display: flex; align-items: center; gap: 10px;
     padding: 9px 10px; border-radius: 12px;
     background: rgba(255,255,255,.03); border: 1px solid transparent;
-    transition: background .15s, border-color .15s;
+    transition: background .15s, border-color .15s, transform .15s;
   }
   .u-item:hover { background: rgba(0,229,255,.08); border-color: rgba(0,229,255,.25); }
   .u-item.active { background: rgba(0,229,255,.15); border-color: var(--cyan); }
+  .u-item.friend {
+    background: linear-gradient(135deg, rgba(250,204,21,.12), rgba(0,229,255,.1));
+    border-color: rgba(250,204,21,.45);
+    box-shadow: 0 4px 16px rgba(250,204,21,.12);
+  }
+  .u-item.friend:hover {
+    border-color: rgba(250,204,21,.82);
+    box-shadow: 0 4px 20px rgba(250,204,21,.24);
+  }
+  .u-item.friend.active {
+    background: linear-gradient(135deg, rgba(250,204,21,.22), rgba(0,229,255,.2));
+    border-color: #facc15;
+  }
+  .u-item.other { opacity: .82; }
+  .u-item.other:hover { opacity: 1; }
+  .sec-lbl {
+    font-size: 11px; font-weight: 900; letter-spacing: .09em; text-transform: uppercase;
+    padding: 8px 6px 2px; color: #94a3b8; display: flex; align-items: center; justify-content: space-between;
+  }
+  .sec-lbl.fr { color: #fef08a; }
+  .no-fr-hint {
+    padding: 9px 10px; border-radius: 11px; font-size: 12px; line-height: 1.4;
+    background: rgba(250,204,21,.08); border: 1px dashed rgba(250,204,21,.38); color: #fde68a;
+  }
+  .fr-btn {
+    all: unset; cursor: pointer; flex-shrink: 0;
+    padding: 4px 8px; border-radius: 999px; font-size: 11px; font-weight: 800;
+    border: 1px solid rgba(255,255,255,.22); color: #cbd5e1; background: rgba(255,255,255,.06);
+    transition: all .14s;
+  }
+  .fr-btn:hover { border-color: #facc15; color: #fef08a; background: rgba(250,204,21,.14); }
+  .fr-btn.on {
+    border-color: rgba(250,204,21,.75); color: #fef08a;
+    background: rgba(250,204,21,.18); box-shadow: 0 0 10px rgba(250,204,21,.25);
+  }
   .u-av {
     width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
     display: grid; place-items: center; font-weight: 800; font-size: 14px;
     background: linear-gradient(135deg, #0ea5e9, #a855f7); color: #fff;
+  }
+  .u-item.friend .u-av {
+    background: linear-gradient(135deg, #facc15, #f97316);
+    color: #1c1002; box-shadow: 0 0 10px rgba(250,204,21,.45);
   }
   .u-meta { min-width: 0; flex: 1; }
   .u-name { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .u-sub { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   .chat-head {
-    display: flex; align-items: center; gap: 10px;
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
     padding: 12px 14px; border-bottom: 1px solid rgba(255,255,255,.08);
     background: var(--panel2);
   }
+  .chat-head.friend-head {
+    background: linear-gradient(90deg, rgba(250,204,21,.14), rgba(0,229,255,.1), rgba(18,26,52,.94));
+    border-bottom-color: rgba(250,204,21,.35);
+  }
+  .chat-acts { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
   .mob-back {
     display: none; all: unset; cursor: pointer; padding: 6px 10px; border-radius: 8px;
     border: 1px solid rgba(255,255,255,.2); font-size: 13px; font-weight: 700; color: var(--cyan);
@@ -112,10 +156,16 @@
   .msgs {
     flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px;
   }
-  .msg-row { display: flex; flex-direction: column; max-width: 78%; }
+  .msg-row { display: flex; flex-direction: column; max-width: 80%; }
   .msg-row.me { align-self: flex-end; align-items: flex-end; }
   .msg-row.them { align-self: flex-start; align-items: flex-start; }
-  .msg-who { font-size: 11.5px; color: var(--muted); margin-bottom: 3px; font-weight: 700; }
+  .msg-who { font-size: 11.5px; color: var(--muted); margin-bottom: 3px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  .fr-pill {
+    display: inline-flex; align-items: center; gap: 3px;
+    padding: 1px 7px; border-radius: 999px; font-size: 10px; font-weight: 900; letter-spacing: .04em;
+    background: linear-gradient(90deg, rgba(250,204,21,.28), rgba(249,115,22,.24));
+    border: 1px solid rgba(250,204,21,.75); color: #fef08a;
+  }
   .msg-bub {
     padding: 9px 13px; border-radius: 14px; font-size: 14px; line-height: 1.4;
     word-break: break-word; white-space: pre-wrap;
@@ -124,8 +174,21 @@
     background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff;
     border-bottom-right-radius: 4px;
   }
-  .msg-row.them .msg-bub {
-    background: rgba(30, 41, 59, 0.95); border: 1px solid rgba(255,255,255,.1); color: #f8fafc;
+  /* Friend messages: larger, glowing, high-contrast, immediately noticeable */
+  .msg-row.them.friend-msg .msg-who { color: #fef08a; font-size: 12.5px; }
+  .msg-row.them.friend-msg .msg-bub {
+    padding: 11px 15px; font-size: 15px; font-weight: 600; color: #ffffff;
+    background: linear-gradient(135deg, rgba(14,32,68,.96), rgba(34,20,66,.95));
+    border: 1.5px solid rgba(250,204,21,.75);
+    box-shadow: 0 6px 24px rgba(0,229,255,.2), 0 0 18px rgba(250,204,21,.22), inset 0 1px 0 rgba(255,255,255,.15);
+    border-bottom-left-radius: 4px;
+  }
+  .msg-row.them.friend-msg .msg-time { color: #fde68a; opacity: .8; }
+  /* Random people's messages: quieter, smaller, subtler */
+  .msg-row.them.random-msg { opacity: .82; }
+  .msg-row.them.random-msg .msg-bub {
+    padding: 7px 11px; font-size: 13px; color: #cbd5e1;
+    background: rgba(24, 33, 50, 0.85); border: 1px solid rgba(255,255,255,.08);
     border-bottom-left-radius: 4px;
   }
   .msg-time {
@@ -174,12 +237,13 @@
     </aside>
 
     <section class="chatpane hidden-mob" id="chatpane">
-      <div class="chat-head">
+      <div class="chat-head" id="chat-head">
         <button class="mob-back" id="mob-back" type="button">← Chats</button>
         <div style="min-width:0;flex:1">
           <div class="chat-title" id="chat-title">🌐 Global Chat</div>
           <div class="chat-sub" id="chat-sub">Chat live with everyone on UltimateGames</div>
         </div>
+        <div class="chat-acts" id="chat-acts"></div>
       </div>
       <div class="msgs" id="msgs">
         <div class="empty-state">Loading messages…</div>
@@ -193,8 +257,8 @@
   </div>
 </div>
 
-<script src="./orb-wars-net.js?v=20261219f"></script>
-<script src="./ug-account.js?v=20261219f"></script>
+<script src="./orb-wars-net.js?v=20261219h"></script>
+<script src="./ug-account.js?v=20261219h"></script>
 <script>
 (function () {
   'use strict';
@@ -203,6 +267,8 @@
   const userListEl = document.getElementById('user-list');
   const searchEl = document.getElementById('acc-search');
   const msgsEl = document.getElementById('msgs');
+  const chatHeadEl = document.getElementById('chat-head');
+  const chatActsEl = document.getElementById('chat-acts');
   const titleEl = document.getElementById('chat-title');
   const subEl = document.getElementById('chat-sub');
   const msgIn = document.getElementById('msg-in');
@@ -216,11 +282,58 @@
   let profiles = [];
   let deletedMap = new Map();
   let bannedMap = new Map();
+  let friendDocs = [];
+  let globalFilter = 'all'; // 'all' | 'friends'
   let activeRoom = { type: 'global', id: 'global', title: '🌐 Global Chat' };
   let msgUnsub = null;
   let curMsgs = [];
 
   function dmConvId(a, b) { return [a, b].sort().join('_'); }
+
+  function isFriend(checkUid, checkUser) {
+    const st = UGAccount.getState();
+    if (!st.signedIn) return false;
+    const myUid = st.uid, myKey = nk(st.user || '');
+    const tKey = checkUser ? nk(checkUser) : '';
+    for (const f of friendDocs) {
+      if (!f || f.active === false) continue;
+      const fromMe = (f.fromUid && f.fromUid === myUid) || (f.fromKey && f.fromKey === myKey);
+      if (!fromMe) continue;
+      if ((checkUid && f.toUid && f.toUid === checkUid) || (tKey && f.toKey && f.toKey === tKey)) return true;
+    }
+    return false;
+  }
+
+  async function toggleFriend(p) {
+    const st = UGAccount.getState();
+    if (!st.signedIn || !db || !p || !p.uid) {
+      showErr('Sign in on UltimateGames to add friends.');
+      return;
+    }
+    if (p.uid === st.uid || nk(p.user) === nk(st.user)) return;
+    const nextActive = !isFriend(p.uid, p.user);
+    const id = st.uid + '__' + p.uid;
+    const doc = {
+      id,
+      fromUid: st.uid,
+      fromKey: nk(st.user || ''),
+      toUid: p.uid,
+      toKey: nk(p.user || ''),
+      toUser: p.user || '',
+      active: nextActive,
+      t: Date.now()
+    };
+    try {
+      await db.doc('friends/' + id).set(doc);
+      friendDocs = friendDocs.filter(x => x.id !== id);
+      friendDocs.push(doc);
+      renderSidebar();
+      renderChatHeader();
+      renderMessages();
+    } catch (_) {
+      showErr('Could not update friend status.');
+    }
+  }
 
   function formatMsgTime(ts) {
     if (!ts) return '';
@@ -257,6 +370,35 @@
     else msgIn.placeholder = activeRoom.type === 'global' ? 'Message Global Chat…' : 'Message ' + (activeRoom.disp || activeRoom.user) + '…';
   }
 
+  function renderChatHeader() {
+    const st = UGAccount.getState();
+    if (activeRoom.type === 'global') {
+      chatHeadEl.classList.remove('friend-head');
+      titleEl.innerHTML = '🌐 Global Chat';
+      subEl.textContent = globalFilter === 'friends' ? 'Showing messages from your Friends & you' : 'Friends stand out in gold · Chat live with everyone';
+      chatActsEl.innerHTML = `
+        <button type="button" class="fr-btn${globalFilter === 'all' ? ' on' : ''}" data-gf="all">All</button>
+        <button type="button" class="fr-btn${globalFilter === 'friends' ? ' on' : ''}" data-gf="friends">★ Friends</button>
+      `;
+      chatActsEl.querySelectorAll('[data-gf]').forEach(b => {
+        b.onclick = () => { globalFilter = b.dataset.gf; renderChatHeader(); renderMessages(); };
+      });
+    } else {
+      const p = activeRoom.p || { uid: activeRoom.uid, user: activeRoom.user, disp: activeRoom.disp };
+      const isAdm = !!(p.isAdmin || UGAccount.ADMIN_NAMES.has(nk(p.user || '')));
+      const isOn = UGAccount.isOnline(p.uid, p.user);
+      const isFr = isFriend(p.uid, p.user);
+      chatHeadEl.classList.toggle('friend-head', isFr);
+      titleEl.innerHTML = `${UGAccount.badgeHtml(p.verified, p.vip, isAdm)}${esc(p.disp || p.user)}${UGAccount.onlineDotHtml(isOn)}${isFr ? ' <span class="fr-pill">★ FRIEND</span>' : ''}`;
+      subEl.textContent = '@' + (p.user || activeRoom.user) + (isOn ? ' · Online now' : ' · Offline');
+      chatActsEl.innerHTML = st.signedIn
+        ? `<button type="button" class="fr-btn${isFr ? ' on' : ''}" id="head-fr-btn">${isFr ? '★ Friend' : '+ Add Friend'}</button>`
+        : '';
+      const hfb = document.getElementById('head-fr-btn');
+      if (hfb) hfb.onclick = () => toggleFriend(p);
+    }
+  }
+
   function renderSidebar() {
     const st = UGAccount.getState();
     const q = (searchEl.value || '').trim().toLowerCase();
@@ -279,6 +421,26 @@
         return (a.disp || a.user).toLowerCase().localeCompare((b.disp || b.user).toLowerCase());
       });
 
+    const friends = list.filter(p => isFriend(p.uid, p.user));
+    const others = list.filter(p => !isFriend(p.uid, p.user));
+
+    const makeRow = (p, isFr) => {
+      const isAdm = !!(p.isAdmin || UGAccount.ADMIN_NAMES.has(nk(p.user || '')));
+      const isOn = UGAccount.isOnline(p.uid, p.user);
+      const active = activeRoom.type === 'dm' && activeRoom.uid === p.uid;
+      const initL = (p.disp || p.user || '?')[0].toUpperCase();
+      return `
+        <div class="u-item ${isFr ? 'friend' : 'other'}${active ? ' active' : ''}" data-dm="${esc(p.uid)}" role="button" tabindex="0">
+          <div class="u-av">${isFr ? '★' : esc(initL)}</div>
+          <div class="u-meta">
+            <div class="u-name">${UGAccount.badgeHtml(p.verified, p.vip, isAdm)}${esc(p.disp || p.user)}${UGAccount.onlineDotHtml(isOn)}</div>
+            <div class="u-sub">@${esc(p.user)}${isOn ? ' · Online' : ''}${isFr ? ' · Friend' : ''}</div>
+          </div>
+          ${st.signedIn ? `<button type="button" class="fr-btn${isFr ? ' on' : ''}" data-frtog="${esc(p.uid)}" title="${isFr ? 'Unfriend' : 'Add Friend'}">${isFr ? '★' : '+ Friend'}</button>` : ''}
+        </div>
+      `;
+    };
+
     const globalActive = activeRoom.type === 'global';
     let html = `
       <button type="button" class="u-item${globalActive ? ' active' : ''}" data-room="global">
@@ -289,32 +451,35 @@
         </div>
       </button>
     `;
-    if (!list.length) {
-      html += `<div style="padding:14px 8px;text-align:center;color:var(--muted);font-size:13px">${q ? 'No accounts match your search.' : 'No other accounts yet.'}</div>`;
-    } else {
-      for (const p of list) {
-        const isAdm = !!(p.isAdmin || UGAccount.ADMIN_NAMES.has(nk(p.user || '')));
-        const isOn = UGAccount.isOnline(p.uid, p.user);
-        const active = activeRoom.type === 'dm' && activeRoom.uid === p.uid;
-        const initL = (p.disp || p.user || '?')[0].toUpperCase();
-        html += `
-          <button type="button" class="u-item${active ? ' active' : ''}" data-dm="${esc(p.uid)}">
-            <div class="u-av">${esc(initL)}</div>
-            <div class="u-meta">
-              <div class="u-name">${UGAccount.badgeHtml(p.verified, p.vip, isAdm)}${esc(p.disp || p.user)}${UGAccount.onlineDotHtml(isOn)}</div>
-              <div class="u-sub">@${esc(p.user)}${isOn ? ' · Online' : ''}</div>
-            </div>
-          </button>
-        `;
-      }
+
+    html += `<div class="sec-lbl fr"><span>★ Friends (${friends.length})</span></div>`;
+    if (friends.length) {
+      html += friends.map(p => makeRow(p, true)).join('');
+    } else if (!q) {
+      html += `<div class="no-fr-hint">No friends yet — tap <b>+ Friend</b> on anyone below so their messages shine &amp; stay at the top!</div>`;
     }
+
+    html += `<div class="sec-lbl"><span>Everyone Else (${others.length})</span></div>`;
+    if (others.length) {
+      html += others.map(p => makeRow(p, false)).join('');
+    } else if (!friends.length) {
+      html += `<div style="padding:12px 8px;text-align:center;color:var(--muted);font-size:13px">${q ? 'No accounts match your search.' : 'No other accounts yet.'}</div>`;
+    }
+
     userListEl.innerHTML = html;
     userListEl.querySelectorAll('[data-room="global"]').forEach(b => {
       b.onclick = () => openGlobal();
     });
-    userListEl.querySelectorAll('[data-dm]').forEach(b => {
-      b.onclick = () => {
-        const p = list.find(x => x.uid === b.dataset.dm);
+    userListEl.querySelectorAll('[data-frtog]').forEach(b => {
+      b.onclick = e => {
+        e.stopPropagation();
+        const p = list.find(x => x.uid === b.dataset.frtog);
+        if (p) toggleFriend(p);
+      };
+    });
+    userListEl.querySelectorAll('[data-dm]').forEach(el => {
+      el.onclick = () => {
+        const p = list.find(x => x.uid === el.dataset.dm);
         if (p) openDM(p);
       };
     });
@@ -322,23 +487,35 @@
 
   function renderMessages() {
     const st = UGAccount.getState();
-    if (!curMsgs.length) {
-      msgsEl.innerHTML = `<div class="empty-state">${activeRoom.type === 'global' ? 'No messages in Global Chat yet. Say hello!' : 'No messages yet with ' + esc(activeRoom.disp || activeRoom.user) + '. Send the first message!'}</div>`;
+    const profByUid = new Map(profiles.map(p => [p.uid, p]));
+    let visibleMsgs = curMsgs;
+    if (activeRoom.type === 'global' && globalFilter === 'friends') {
+      visibleMsgs = curMsgs.filter(m => {
+        if (st.signedIn && m.from === st.uid) return true;
+        const sender = profByUid.get(m.from);
+        return isFriend(m.from, m.fromUser || (sender && sender.user) || '');
+      });
+    }
+    if (!visibleMsgs.length) {
+      msgsEl.innerHTML = `<div class="empty-state">${activeRoom.type === 'global' ? (globalFilter === 'friends' ? 'No messages from Friends in Global Chat yet. Add friends from the sidebar or switch to All!' : 'No messages in Global Chat yet. Say hello!') : 'No messages yet with ' + esc(activeRoom.disp || activeRoom.user) + '. Send the first message!'}</div>`;
       return;
     }
-    const profByUid = new Map(profiles.map(p => [p.uid, p]));
-    msgsEl.innerHTML = curMsgs.map(m => {
+    msgsEl.innerHTML = visibleMsgs.map(m => {
       const isMe = st.signedIn && m.from === st.uid;
       const sender = profByUid.get(m.from);
+      const sUser = m.fromUser || (sender && sender.user) || '';
       const sName = m.fromName || (sender && (sender.disp || sender.user)) || (isMe ? (st.disp || st.user) : 'Player');
       const sVer = m.fromVer !== undefined ? m.fromVer : (sender && sender.verified);
       const sVip = m.fromVip !== undefined ? m.fromVip : (sender && sender.vip);
       const sAdm = m.fromAdm !== undefined ? m.fromAdm : (sender && (sender.isAdmin || UGAccount.ADMIN_NAMES.has(nk(sender.user || ''))));
-      const whoHtml = activeRoom.type === 'global' && !isMe
-        ? `<div class="msg-who">${UGAccount.badgeHtml(sVer, sVip, sAdm)}${esc(sName)}</div>`
+      const isFr = !isMe && isFriend(m.from, sUser);
+      const cls = isMe ? 'me' : ('them ' + (isFr ? 'friend-msg' : 'random-msg'));
+      const frTag = isFr ? '<span class="fr-pill">★ FRIEND</span>' : '';
+      const whoHtml = !isMe && (activeRoom.type === 'global' || isFr)
+        ? `<div class="msg-who">${UGAccount.badgeHtml(sVer, sVip, sAdm)}<span>${esc(sName)}</span>${frTag}</div>`
         : '';
       return `
-        <div class="msg-row ${isMe ? 'me' : 'them'}">
+        <div class="msg-row ${cls}">
           ${whoHtml}
           <div class="msg-bub">${esc(m.text || '')}</div>
           <div class="msg-time">${esc(formatMsgTime(m.t))}</div>
@@ -360,10 +537,9 @@
 
   function openGlobal() {
     activeRoom = { type: 'global', id: 'global', title: '🌐 Global Chat' };
-    titleEl.innerHTML = '🌐 Global Chat';
-    subEl.textContent = 'Chat live with everyone on UltimateGames';
     showErr('');
     renderMe(UGAccount.getState());
+    renderChatHeader();
     renderSidebar();
     showChatMobile();
     if (msgUnsub) { try { msgUnsub(); } catch (_) {} msgUnsub = null; }
@@ -377,13 +553,10 @@
 
   function openDM(p) {
     const st = UGAccount.getState();
-    const isAdm = !!(p.isAdmin || UGAccount.ADMIN_NAMES.has(nk(p.user || '')));
-    const isOn = UGAccount.isOnline(p.uid, p.user);
     activeRoom = { type: 'dm', uid: p.uid, user: p.user, disp: p.disp || p.user, p };
-    titleEl.innerHTML = `${UGAccount.badgeHtml(p.verified, p.vip, isAdm)}${esc(p.disp || p.user)}${UGAccount.onlineDotHtml(isOn)}`;
-    subEl.textContent = '@' + p.user + (isOn ? ' · Online now' : ' · Offline');
     showErr('');
     renderMe(st);
+    renderChatHeader();
     renderSidebar();
     showChatMobile();
     if (msgUnsub) { try { msgUnsub(); } catch (_) {} msgUnsub = null; }
@@ -437,6 +610,7 @@
       try {
         await db.collection('dms/' + cid + '/msgs').doc().set({
           from: st.uid,
+          fromUser: st.user,
           fromName: st.disp || st.user,
           fromVer: !!st.verified,
           fromVip: !!st.vip,
@@ -454,6 +628,7 @@
 
   UGAccount.onChange(st => {
     renderMe(st);
+    renderChatHeader();
     renderSidebar();
   });
 
@@ -470,16 +645,19 @@
         if (deepDmUid && activeRoom.type === 'dm' && activeRoom.uid === deepDmUid) {
           const full = profiles.find(p => p.uid === deepDmUid);
           if (full) {
-            const isAdm = !!(full.isAdmin || UGAccount.ADMIN_NAMES.has(nk(full.user || '')));
-            const isOn = UGAccount.isOnline(full.uid, full.user);
             activeRoom.user = full.user || activeRoom.user;
             activeRoom.disp = full.disp || full.user || activeRoom.disp;
             activeRoom.p = full;
-            titleEl.innerHTML = `${UGAccount.badgeHtml(full.verified, full.vip, isAdm)}${esc(activeRoom.disp)}${UGAccount.onlineDotHtml(isOn)}`;
-            subEl.textContent = '@' + (full.user || activeRoom.user) + (isOn ? ' · Online now' : ' · Offline');
+            renderChatHeader();
           }
         }
         renderSidebar();
+        renderMessages();
+      }, () => {});
+      db.collection('friends').onSnapshot(snap => {
+        friendDocs = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+        renderSidebar();
+        renderChatHeader();
         renderMessages();
       }, () => {});
       db.collection('deleted').onSnapshot(snap => {
