@@ -132,8 +132,8 @@
 </div>
 
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261219g"></script>
-<script src="./ug-account.js?v=20261219g"></script>
+<script src="./orb-wars-net.js?v=20261219i"></script>
+<script src="./ug-account.js?v=20261219i"></script>
 <script>
 (function () {
   'use strict';
@@ -359,10 +359,10 @@
             ${isSelf ? '<b style="color:#38bdf8;margin-left:5px">(YOU)</b>' : ''}
             ${p.banned ? '<b style="color:#f87171;font-size:11px;margin-left:5px">[BANNED]</b>' : ''}
             <small style="color:#94a3b8;margin-left:6px">@${esc(p.user)}</small>
-            <small style="color:#facc15;font-weight:800;margin-left:8px">◆ ${UGAccount.fmtGP(bal)} GP</small>
+            <small style="color:#5eeeff;font-weight:800;margin-left:8px;display:inline-flex;align-items:center;gap:4px">${UGAccount.gpIconHtml ? UGAccount.gpIconHtml(14) : ''}<span>${UGAccount.fmtGP(bal)} GP</span></small>
           </div>
           <div class="acts">
-            <button class="chip" data-gp="${esc(p.uid)}" style="border-color:rgba(250,204,21,.65);color:#fef08a">Give GP</button>
+            <button class="chip" data-gp="${esc(p.uid)}" style="border-color:rgba(0,255,198,.65);color:#7effd4">Give GP</button>
             <button class="chip" data-v="${esc(p.uid)}">${p.verified ? 'Unverify' : 'Verify'}</button>
             <button class="chip" data-vip="${esc(p.uid)}">${p.vip ? 'Remove VIP' : 'Make VIP'}</button>
             <button class="chip" data-g="${esc(p.uid)}">${p.isAdmin ? 'Remove admin' : 'Make admin'}</button>

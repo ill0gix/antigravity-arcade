@@ -1116,31 +1116,48 @@
     }
   }
 
+  let _gpSvgSeq = 0;
+  function gpIconHtml(size) {
+    const sz = size || 17;
+    const gid = 'uggp_' + (++_gpSvgSeq);
+    return `<span class="ug-gp-ic" style="width:${sz}px;height:${sz}px"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="${gid}" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#38e8ff"/><stop offset="52%" stop-color="#00ffc8"/><stop offset="100%" stop-color="#39ff14"/></linearGradient></defs><polygon points="12,1.2 21.8,9.2 12,22.8 2.2,9.2" fill="url(#${gid})" stroke="#d9fff5" stroke-width="1.15" stroke-linejoin="round"/><polygon points="12,1.2 16.5,9.2 12,14.2 7.5,9.2" fill="#ffffff" opacity="0.34"/><polyline points="2.6,9.2 12,14.2 21.4,9.2" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="0.9"/></svg></span>`;
+  }
+
   function ensureGPHud() {
     if (typeof document === 'undefined' || !document.body) return;
     if (!document.getElementById('ug-gp-css')) {
       const st = document.createElement('style');
       st.id = 'ug-gp-css';
       st.textContent = `
+        @keyframes ugGpGlow {
+          0%, 100% { filter: drop-shadow(0 0 5px rgba(56,232,255,.85)) drop-shadow(0 0 10px rgba(57,255,20,.55)); }
+          50% { filter: drop-shadow(0 0 8px rgba(0,255,200,.95)) drop-shadow(0 0 15px rgba(57,255,20,.85)); }
+        }
+        .ug-gp-ic{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;flex-shrink:0;animation:ugGpGlow 2.4s ease-in-out infinite}
+        .ug-gp-ic svg{width:100%;height:100%;display:block;overflow:visible}
         #ug-gp-hud{
           position:fixed;top:calc(env(safe-area-inset-top, 0px) + 10px);right:12px;z-index:2147483645;
           display:inline-flex;align-items:center;gap:6px;
-          padding:6px 12px;border-radius:999px;cursor:pointer;
-          background:rgba(8,14,30,.9);border:1.5px solid rgba(250,204,21,.68);
-          color:#fef08a;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+          padding:6px 13px;border-radius:999px;cursor:pointer;
+          background:linear-gradient(135deg, rgba(6,16,32,.93), rgba(6,24,24,.92));
+          border:1.5px solid rgba(0,255,198,.72);
+          color:#c8fff4;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
           font-size:13px;font-weight:900;letter-spacing:.01em;
-          box-shadow:0 4px 18px rgba(0,0,0,.45), 0 0 14px rgba(250,204,21,.24);
+          box-shadow:0 4px 18px rgba(0,0,0,.48), 0 0 16px rgba(56,232,255,.28), 0 0 22px rgba(57,255,20,.18);
           backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
           transition:transform .14s, box-shadow .14s;
         }
-        #ug-gp-hud:hover{transform:translateY(-1px);box-shadow:0 6px 22px rgba(0,0,0,.55), 0 0 20px rgba(250,204,21,.45)}
-        #ug-gp-hud .gp-gem{color:#facc15;font-size:14px;line-height:1}
+        #ug-gp-hud:hover{transform:translateY(-1px);box-shadow:0 6px 22px rgba(0,0,0,.55), 0 0 22px rgba(56,232,255,.5), 0 0 28px rgba(57,255,20,.35)}
+        #ug-gp-val{
+          background:linear-gradient(90deg, #5eeeff, #39ff14);
+          -webkit-background-clip:text;background-clip:text;color:transparent;
+        }
         #ug-gp-toast{
-          position:fixed;top:calc(env(safe-area-inset-top, 0px) + 50px);right:12px;z-index:2147483645;
+          position:fixed;top:calc(env(safe-area-inset-top, 0px) + 52px);right:12px;z-index:2147483645;
           padding:7px 12px;border-radius:12px;pointer-events:none;
-          background:rgba(8,14,30,.95);border:1px solid rgba(74,222,128,.65);
-          color:#bbf7d0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-          font-size:12.5px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.5);
+          background:rgba(6,18,32,.95);border:1px solid rgba(0,255,198,.72);
+          color:#c8fff4;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+          font-size:12.5px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.5), 0 0 14px rgba(57,255,20,.22);
           opacity:0;transform:translateY(-6px);transition:opacity .25s, transform .25s;
         }
         #ug-gp-toast.show{opacity:1;transform:translateY(0)}
@@ -1152,26 +1169,35 @@
         #ug-gp-modal.open{display:flex}
         .ug-gp-card{
           width:min(440px,95vw);max-height:88vh;overflow-y:auto;border-radius:20px;padding:20px;
-          background:rgba(10,16,34,.97);border:1.5px solid rgba(250,204,21,.5);color:#f1f5f9;
-          box-shadow:0 18px 56px rgba(0,0,0,.7), 0 0 28px rgba(250,204,21,.18);
+          background:rgba(8,15,32,.97);border:1.5px solid rgba(0,255,198,.55);color:#f1f5f9;
+          box-shadow:0 18px 56px rgba(0,0,0,.7), 0 0 28px rgba(56,232,255,.22), 0 0 36px rgba(57,255,20,.14);
         }
         .ug-gp-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
-        .ug-gp-head h2{margin:0;font-size:20px;font-weight:900;color:#fef08a}
+        .ug-gp-head h2{
+          margin:0;font-size:20px;font-weight:900;display:inline-flex;align-items:center;gap:8px;
+          background:linear-gradient(90deg, #5eeeff, #39ff14);
+          -webkit-background-clip:text;background-clip:text;color:transparent;
+        }
         .ug-gp-x{all:unset;cursor:pointer;font-size:22px;color:#94a3b8;padding:2px 8px;border-radius:8px}
         .ug-gp-x:hover{color:#fff;background:rgba(255,255,255,.1)}
         .ug-gp-bal{
           text-align:center;padding:14px;border-radius:14px;margin-bottom:14px;
-          background:linear-gradient(135deg,rgba(250,204,21,.14),rgba(56,189,248,.1));
-          border:1px solid rgba(250,204,21,.32);
+          background:linear-gradient(135deg,rgba(56,232,255,.14),rgba(57,255,20,.12));
+          border:1px solid rgba(0,255,198,.38);
         }
-        .ug-gp-bal b{display:block;font-size:30px;font-weight:900;color:#facc15}
-        .ug-gp-bal span{font-size:12px;color:#cbd5e1}
+        .ug-gp-bal b{
+          display:inline-flex;align-items:center;justify-content:center;gap:8px;
+          font-size:30px;font-weight:900;
+          background:linear-gradient(90deg, #5eeeff, #00ffc8, #39ff14);
+          -webkit-background-clip:text;background-clip:text;color:transparent;
+        }
+        .ug-gp-bal span{display:block;font-size:12px;color:#cbd5e1;margin-top:2px}
         .ug-gp-lbl{display:block;font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#94a3b8;margin:10px 0 4px}
         .ug-gp-in,.ug-gp-sel{
           width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;
           border:1px solid rgba(255,255,255,.18);background:#070c1c;color:#fff;font:inherit;font-size:14px;outline:none;
         }
-        .ug-gp-in:focus,.ug-gp-sel:focus{border-color:#facc15}
+        .ug-gp-in:focus,.ug-gp-sel:focus{border-color:#00ffc8}
         .ug-gp-tax{
           margin-top:8px;padding:9px 11px;border-radius:10px;font-size:12px;line-height:1.45;
           background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);color:#cbd5e1;
@@ -1179,7 +1205,7 @@
         .ug-gp-btn{
           width:100%;margin-top:10px;padding:11px 14px;border:0;border-radius:11px;cursor:pointer;
           font:inherit;font-weight:900;font-size:14px;
-          background:linear-gradient(90deg,#facc15,#f97316);color:#140c02;
+          background:linear-gradient(90deg,#38e8ff,#39ff14);color:#031510;
         }
         .ug-gp-btn:hover{filter:brightness(1.08)}
         .ug-gp-btn:disabled{opacity:.45;cursor:not-allowed}
@@ -1195,7 +1221,7 @@
       btn.id = 'ug-gp-hud';
       btn.type = 'button';
       btn.title = 'GamePoints Wallet & Send';
-      btn.innerHTML = '<span class="gp-gem">◆</span><span id="ug-gp-val">0</span><span>GP</span>';
+      btn.innerHTML = gpIconHtml(18) + '<span id="ug-gp-val">0</span><span>GP</span>';
       btn.onclick = () => openGPModal();
       document.body.appendChild(btn);
     }
@@ -1228,7 +1254,7 @@
 
     if (!state.user) {
       body.innerHTML = `
-        <div class="ug-gp-head"><h2>◆ GamePoints</h2><button class="ug-gp-x" id="ug-gp-x" type="button">&times;</button></div>
+        <div class="ug-gp-head"><h2>${gpIconHtml(22)}<span>GamePoints</span></h2><button class="ug-gp-x" id="ug-gp-x" type="button">&times;</button></div>
         <p style="color:#cbd5e1;font-size:14px;line-height:1.5;margin:0 0 12px">Sign in to an UltimateGames account to earn, hold, and send GamePoints across all games!</p>
         <a href="./index.html" style="display:block;text-align:center;text-decoration:none" class="ug-gp-btn">Go to UltimateGames Sign In</a>
       `;
@@ -1262,9 +1288,9 @@
       : '<div style="font-size:12px;color:#64748b;text-align:center;padding:8px">No GamePoints activity yet.</div>';
 
     body.innerHTML = `
-      <div class="ug-gp-head"><h2>◆ GamePoints</h2><button class="ug-gp-x" id="ug-gp-x" type="button">&times;</button></div>
+      <div class="ug-gp-head"><h2>${gpIconHtml(22)}<span>GamePoints</span></h2><button class="ug-gp-x" id="ug-gp-x" type="button">&times;</button></div>
       <div class="ug-gp-bal">
-        <b>◆ ${fmtGP(bal)} GP</b>
+        <b>${gpIconHtml(28)}<span>${fmtGP(bal)} GP</span></b>
         <span>@${esc(state.user)} · Main UltimateGames Currency</span>
       </div>
       <div style="font-size:12px;color:#94a3b8;line-height:1.45;margin-bottom:10px">
@@ -1358,6 +1384,7 @@
     onPlaysChange,
     getGP,
     fmtGP,
+    gpIconHtml,
     awardGP,
     adminGrantGP,
     sendGP,

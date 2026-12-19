@@ -352,12 +352,12 @@ window.CLStore=(function(){
 <button class="back" id="sback" data-go="menu">Back</button>
 <h2>Credits</h2>
 <p><strong>Your credits: <span id="credline">0</span></strong></p>
-<div style="margin:12px 0;padding:12px 14px;border-radius:14px;background:rgba(250,204,21,.1);border:1.5px solid rgba(250,204,21,.45);text-align:center">
-  <div style="font-weight:800;color:#fef08a;margin-bottom:6px">◆ Transfer Credits → GamePoints</div>
+<div style="margin:12px 0;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,rgba(56,232,255,.12),rgba(57,255,20,.1));border:1.5px solid rgba(0,255,198,.5);text-align:center">
+  <div style="font-weight:800;color:#7effd4;margin-bottom:6px;display:inline-flex;align-items:center;gap:6px"><svg width="16" height="16" viewBox="0 0 24 24" style="filter:drop-shadow(0 0 5px #38e8ff) drop-shadow(0 0 8px #39ff14)"><defs><linearGradient id="clgp" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#38e8ff"/><stop offset="52%" stop-color="#00ffc8"/><stop offset="100%" stop-color="#39ff14"/></linearGradient></defs><polygon points="12,1.2 21.8,9.2 12,22.8 2.2,9.2" fill="url(#clgp)" stroke="#d9fff5" stroke-width="1.2"/></svg><span>Transfer Credits → GamePoints</span></div>
   <div style="font-size:13px;opacity:.9;margin-bottom:8px">500 Credits = 1 GamePoint</div>
   <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
-    <button type="button" id="conv1gp" style="border-color:#facc15;color:#fef08a">Convert 500 → 1 GP</button>
-    <button type="button" id="convAllGp" style="border-color:#4ade80;color:#bbf7d0">Convert All</button>
+    <button type="button" id="conv1gp" style="border-color:#38e8ff;color:#aef7ff">Convert 500 → 1 GP</button>
+    <button type="button" id="convAllGp" style="border-color:#39ff14;color:#c4ffb8">Convert All</button>
   </div>
   <div id="convMsg" style="font-size:12.5px;margin-top:6px;min-height:16px;font-weight:700"></div>
 </div>
@@ -1996,7 +1996,7 @@ addEventListener('beforeunload',clSaveAllNow);
 </div>
 
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261219f"></script>
-<script src="./ug-account.js?v=20261219f"></script>
+<script src="./orb-wars-net.js?v=20261219i"></script>
+<script src="./ug-account.js?v=20261219i"></script>
 </body>
 </html>
