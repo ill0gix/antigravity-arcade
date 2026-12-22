@@ -338,8 +338,8 @@
 </div>
 
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261222j"></script>
-<script src="./ug-account.js?v=20261222j"></script>
+<script src="./orb-wars-net.js?v=20261222k"></script>
+<script src="./ug-account.js?v=20261222k"></script>
 <script>
 (function () {
   'use strict';
@@ -513,6 +513,11 @@
     const sessEl = document.getElementById('pm-sess');
     const gameEl = document.getElementById('pm-game');
     const totEl = document.getElementById('pm-tot');
+    const onEl = document.getElementById('pm-on-pill');
+    if (onEl) {
+      onEl.className = 'pm-pill' + (pres.online ? ' on' : '');
+      onEl.textContent = pres.online ? '● Online now' : 'Offline';
+    }
     if (gameEl) gameEl.textContent = pres.online ? ('🎮 ' + (pres.game || 'UltimateGames')) : 'Offline';
     if (sessEl) sessEl.textContent = (pres.online && pres.sessionStart) ? fmtSessionDuration(Date.now() - pres.sessionStart) : 'Offline';
     if (totEl) totEl.textContent = fmtTotalHours(pres.totalPlayMs);
@@ -540,7 +545,7 @@
         <div class="pm-name" style="display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px">${badges}<span>${esc(p.disp || p.user || 'Player')}</span></div>
         <div class="pm-handle">@${esc(p.user || p.uid || '')}${isMe ? ' · (You)' : ''}</div>
         <div class="pm-pills">
-          <span class="pm-pill${pres.online ? ' on' : ''}">${pres.online ? '● Online now' : 'Offline'}</span>
+          <span class="pm-pill${pres.online ? ' on' : ''}" id="pm-on-pill">${pres.online ? '● Online now' : 'Offline'}</span>
           ${isAdm ? '<span class="pm-pill adm">Admin</span>' : ''}
           ${p.vip ? '<span class="pm-pill vip">VIP</span>' : ''}
           ${p.verified ? '<span class="pm-pill ver">Verified</span>' : ''}

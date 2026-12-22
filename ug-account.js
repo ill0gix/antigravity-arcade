@@ -7,7 +7,7 @@
   const UKEY = 'orbwars_uchg';
   const CKEY = 'orbwars_ch';
   const UCD = 18000000;
-  const ONLINE_MS = 45000;
+  const ONLINE_MS = 90000;
   const ADMIN_NAMES = new Set(['ultimategames', 'ultimategames2']);
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -301,6 +301,12 @@
     try { localStorage.setItem('ug_totplay_v1__' + (forUid || uid || ''), String(Math.max(0, Math.round(ms || 0)))); } catch (_) {}
   }
 
+  function freshTime(rec) {
+    if (!rec) return 0;
+    if (rec.t === 0) return 0;
+    return (typeof rec._rxAt === 'number' && rec._rxAt > 0) ? rec._rxAt : (rec.t || 0);
+  }
+
   function getPresence(checkUid, checkUser, profileObj) {
     const now = Date.now();
     const profMs = (profileObj && +profileObj.totalPlayMs) || 0;
@@ -318,25 +324,35 @@
     }
     let rec = (checkUid && onlineMap[checkUid]) || null;
     const k = checkUser ? nk(checkUser) : '';
-    if ((!rec || now - (rec.t || 0) >= ONLINE_MS) && k) {
+    if ((!rec || now - freshTime(rec) >= ONLINE_MS) && k) {
       for (const v of Object.values(onlineMap)) {
         if (v && v.user && nk(v.user) === k) {
-          if (!rec || (v.t || 0) > (rec.t || 0)) rec = v;
+          if (!rec || freshTime(v) > freshTime(rec)) rec = v;
         }
       }
     }
     const isOn = isOnline(checkUid, checkUser);
-    const sessStart = isOn ? ((rec && rec.sessionStart) || (rec && rec.t) || 0) : 0;
+    const refT = freshTime(rec);
+    let sessStart = 0;
+    if (isOn) {
+      if (rec && typeof rec.sessionMs === 'number' && rec.sessionMs >= 0 && refT > 0) {
+        sessStart = refT - rec.sessionMs;
+      } else if (rec && rec.sessionStart > 0) {
+        sessStart = rec.sessionStart;
+      } else {
+        sessStart = refT || now;
+      }
+    }
     const sessMs = (isOn && sessStart) ? Math.max(0, now - sessStart) : 0;
     const recMs = (rec && +rec.totalPlayMs) || 0;
-    const liveSinceBeat = (isOn && rec && rec.t) ? Math.max(0, Math.min(60000, now - rec.t)) : 0;
+    const liveSinceBeat = (isOn && refT > 0) ? Math.max(0, Math.min(90000, now - refT)) : 0;
     const liveTot = Math.max(profMs, recMs + liveSinceBeat, sessMs);
     return {
       online: isOn,
       game: isOn ? ((rec && rec.game) || 'UltimateGames') : '',
       sessionStart: sessStart,
       totalPlayMs: liveTot,
-      t: (rec && rec.t) || 0
+      t: refT
     };
   }
 
@@ -348,12 +364,12 @@
   function isOnline(checkUid, checkUser) {
     if (state.user && ((checkUid && checkUid === uid) || (checkUser && nk(checkUser) === nk(state.user)))) return true;
     const now = Date.now();
-    if (checkUid && onlineMap[checkUid] && now - (onlineMap[checkUid].t || 0) < ONLINE_MS) return true;
+    if (checkUid && onlineMap[checkUid] && now - freshTime(onlineMap[checkUid]) < ONLINE_MS) return true;
     const k = checkUser ? nk(checkUser) : '';
     if (k) {
-      if (nameMap[k] && now - (nameMap[k].t || 0) < ONLINE_MS) return true;
+      if (nameMap[k] && now - freshTime(nameMap[k]) < ONLINE_MS) return true;
       for (const v of Object.values(onlineMap)) {
-        if (v && v.user && nk(v.user) === k && now - (v.t || 0) < ONLINE_MS) return true;
+        if (v && v.user && nk(v.user) === k && now - freshTime(v) < ONLINE_MS) return true;
       }
     }
     return false;
@@ -517,7 +533,8 @@
     const k = nk(state.user);
     const game = getCurrentActivity();
     const sessionStart = getSessionStart(uid);
-    const rec = { uid, user: state.user, game, sessionStart, totalPlayMs: state.totalPlayMs || 0, t: now };
+    const sessionMs = Math.max(0, now - sessionStart);
+    const rec = { uid, user: state.user, game, sessionStart, sessionMs, totalPlayMs: state.totalPlayMs || 0, t: now, _rxAt: now };
     onlineMap[uid] = rec;
     nameMap[k] = { uid, name: state.user, t: now };
     db.doc('online/' + uid).set(rec).catch(() => {});
@@ -558,7 +575,7 @@
     }
     if (hbTimer) return;
     hbTimer = setInterval(() => {
-      if (!document.hidden && state.user && !state.banned) beatPresence();
+      if (state.user && !state.banned) beatPresence();
     }, 15000);
   }
 
@@ -1886,6 +1903,7 @@
     isOnline,
     getPresence,
     getCurrentActivity,
+    beatPresence,
     onlineDotHtml,
     avatarHtml,
     getAvatar,

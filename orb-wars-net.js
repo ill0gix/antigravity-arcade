@@ -325,9 +325,27 @@
     for (const [k, v] of Object.entries(store)) {
       if (!v || isPrivatePath(k)) continue;
       if (k.startsWith('lobbies/') && k.split('/').length === 2 && now - (v.t || 0) > 120000) continue;
-      out[k] = v;
+      if (k.startsWith('online/') && v.t > 0) {
+        const refT = v._rxAt || v.t;
+        out[k] = Object.assign({}, v, { _age: Math.max(0, now - refT) });
+      } else {
+        out[k] = v;
+      }
     }
     return out;
+  }
+
+  function stampOnlineRx(k, v, isLiveOp) {
+    if (!k || !k.startsWith('online/') || !v || typeof v !== 'object') return v;
+    const now = Date.now();
+    if (!v.t || v.t <= 0) {
+      v._rxAt = 0;
+    } else if (isLiveOp) {
+      v._rxAt = now;
+    } else if (typeof v._age === 'number' && v._age >= 0) {
+      v._rxAt = now - v._age;
+    }
+    return v;
   }
 
   function getPublicDigest() {
@@ -349,11 +367,11 @@
       const cur = store[k];
       const vt = v.t || 0, ct = cur ? (cur.t || 0) : -1;
       if (!cur || vt > ct) {
-        store[k] = preserveProfileRoles(k, cur, clone(v));
+        store[k] = stampOnlineRx(k, preserveProfileRoles(k, cur, clone(v)), false);
         changedDocs[k] = store[k];
         changed = true;
       } else if (vt === ct) {
-        const next = preserveProfileRoles(k, cur, clone(v));
+        const next = stampOnlineRx(k, preserveProfileRoles(k, cur, clone(v)), false);
         if (JSON.stringify(cur) !== JSON.stringify(next)) {
           store[k] = next;
           changedDocs[k] = store[k];
@@ -436,6 +454,7 @@
     if (msg.kind === 'dbop' && msg.pkt) {
       const p = msg.pkt;
       if (p.opId && rememberId(seenOpIds, p.opId)) return;
+      if (p.op !== 'delete' && p.data) stampOnlineRx(p.path, p.data, true);
       applyOpLocal(p.op, p.path, p.data, true);
       const merged = (p.op === 'delete')
         ? { kind: 'dbop', pkt: p }
