@@ -246,16 +246,21 @@
     } catch (_) { return 'UltimateGames'; }
   }
 
-  function getSessionStart(forUid) {
+  function getSessionInfo(forUid) {
     const id = forUid || uid || state.uid || 'guest';
     const sk = 'ug_sess_v1__' + id;
     const now = Date.now();
+    const curSavedTotal = Math.max(state.totalPlayMs || 0, readLocalTotalPlayMs(id));
     let start = 0;
+    let baseTotal = -1;
     try {
       const sRaw = sessionStorage.getItem(sk);
       if (sRaw) {
         const sObj = JSON.parse(sRaw);
-        if (sObj && sObj.start > 0) start = sObj.start;
+        if (sObj && sObj.start > 0) {
+          start = sObj.start;
+          if (typeof sObj.baseTotal === 'number' && sObj.baseTotal >= 0) baseTotal = sObj.baseTotal;
+        }
       }
     } catch (_) {}
     if (!start) {
@@ -265,15 +270,25 @@
           const lObj = JSON.parse(lRaw);
           if (lObj && lObj.start > 0 && now - (lObj.lastSeen || lObj.start) < 5 * 60 * 1000) {
             start = lObj.start;
+            if (typeof lObj.baseTotal === 'number' && lObj.baseTotal >= 0) baseTotal = lObj.baseTotal;
           }
         }
       } catch (_) {}
     }
-    if (!start) start = now;
-    const rec = JSON.stringify({ start, lastSeen: now });
+    if (!start) {
+      start = now;
+      baseTotal = curSavedTotal;
+    } else if (baseTotal < 0) {
+      baseTotal = Math.max(0, curSavedTotal - Math.max(0, now - start));
+    }
+    const rec = JSON.stringify({ start, baseTotal, lastSeen: now });
     try { sessionStorage.setItem(sk, rec); } catch (_) {}
     try { localStorage.setItem(sk, rec); } catch (_) {}
-    return start;
+    return { start, baseTotal };
+  }
+
+  function getSessionStart(forUid) {
+    return getSessionInfo(forUid).start;
   }
 
   function readLocalTotalPlayMs(forUid) {
@@ -290,12 +305,14 @@
     const now = Date.now();
     const profMs = (profileObj && +profileObj.totalPlayMs) || 0;
     if (state.user && ((checkUid && checkUid === uid) || (checkUser && nk(checkUser) === nk(state.user)))) {
-      const tot = Math.max(state.totalPlayMs || 0, readLocalTotalPlayMs(uid), profMs);
+      const si = getSessionInfo(uid);
+      const sessMs = Math.max(0, now - si.start);
+      const liveTot = Math.max(si.baseTotal + sessMs, state.totalPlayMs || 0, readLocalTotalPlayMs(uid), profMs, sessMs);
       return {
         online: !state.banned,
         game: getCurrentActivity(),
-        sessionStart: getSessionStart(uid),
-        totalPlayMs: tot,
+        sessionStart: si.start,
+        totalPlayMs: liveTot,
         t: now
       };
     }
@@ -309,12 +326,16 @@
       }
     }
     const isOn = isOnline(checkUid, checkUser);
+    const sessStart = isOn ? ((rec && rec.sessionStart) || (rec && rec.t) || 0) : 0;
+    const sessMs = (isOn && sessStart) ? Math.max(0, now - sessStart) : 0;
     const recMs = (rec && +rec.totalPlayMs) || 0;
+    const liveSinceBeat = (isOn && rec && rec.t) ? Math.max(0, Math.min(60000, now - rec.t)) : 0;
+    const liveTot = Math.max(profMs, recMs + liveSinceBeat, sessMs);
     return {
       online: isOn,
       game: isOn ? ((rec && rec.game) || 'UltimateGames') : '',
-      sessionStart: isOn ? ((rec && rec.sessionStart) || (rec && rec.t) || 0) : 0,
-      totalPlayMs: Math.max(profMs, recMs),
+      sessionStart: sessStart,
+      totalPlayMs: liveTot,
       t: (rec && rec.t) || 0
     };
   }
@@ -477,10 +498,11 @@
   function flushPlaytime(forceProfSync) {
     if (!uid || !state.user || state.banned) return;
     const now = Date.now();
-    const delta = Math.max(0, Math.min(60000, now - lastPlayTickAt));
+    const si = getSessionInfo(uid);
+    const sessMs = Math.max(0, now - si.start);
+    const computed = Math.max(si.baseTotal + sessMs, state.totalPlayMs || 0, readLocalTotalPlayMs(uid), sessMs);
     lastPlayTickAt = now;
-    const base = Math.max(state.totalPlayMs || 0, readLocalTotalPlayMs(uid));
-    state.totalPlayMs = base + delta;
+    state.totalPlayMs = computed;
     writeLocalTotalPlayMs(uid, state.totalPlayMs);
     if (db && (forceProfSync || now - lastProfPlaySyncAt >= 30000)) {
       lastProfPlaySyncAt = now;

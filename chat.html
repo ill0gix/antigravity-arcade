@@ -338,8 +338,8 @@
 </div>
 
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261222h"></script>
-<script src="./ug-account.js?v=20261222h"></script>
+<script src="./orb-wars-net.js?v=20261222i"></script>
+<script src="./ug-account.js?v=20261222i"></script>
 <script>
 (function () {
   'use strict';
@@ -487,10 +487,12 @@
   }
 
   function fmtTotalHours(ms) {
-    const m = Math.max(0, Math.floor((ms || 0) / 60000));
-    if (m < 1) return '< 1 min (0.0 hrs)';
+    const s = Math.max(0, Math.floor((ms || 0) / 1000));
+    const m = Math.floor(s / 60);
+    const sec = s % 60;
     const hrs = (ms || 0) / 3600000;
-    if (hrs < 1) return `${hrs.toFixed(2)} hrs (${m}m)`;
+    if (m < 1) return `${sec}s (${hrs.toFixed(2)} hrs)`;
+    if (hrs < 1) return `${m}m ${String(sec).padStart(2, '0')}s (${hrs.toFixed(2)} hrs)`;
     const wholeH = Math.floor(m / 60);
     const remM = m % 60;
     return `${hrs.toFixed(1)} hrs (${wholeH}h ${remM}m)`;

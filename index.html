@@ -823,8 +823,8 @@
   }
 </style>
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261222h"></script>
-<script src="./ug-account.js?v=20261222h"></script>
+<script src="./orb-wars-net.js?v=20261222i"></script>
+<script src="./ug-account.js?v=20261222i"></script>
 </head>
 <body>
 <div class="bg-stage" aria-hidden="true">
@@ -869,7 +869,7 @@
       <div class="header-actions">
         <span class="pill-stat" id="count-pill">8 Playable Games</span>
         <span class="rgb-btn-shell" id="ug-admin-shell" style="display:none">
-          <a class="icon-btn" id="ug-admin-btn" href="./admin.html?v=20261222h" style="text-decoration:none;color:#fca5a5;border-color:rgba(248,113,113,.55)">Admin</a>
+          <a class="icon-btn" id="ug-admin-btn" href="./admin.html?v=20261222i" style="text-decoration:none;color:#fca5a5;border-color:rgba(248,113,113,.55)">Admin</a>
         </span>
         <span class="rgb-btn-shell">
           <button class="ug-acc-btn" id="ug-acc-btn" type="button">Account / Sign In</button>
@@ -1199,7 +1199,7 @@ function renderTrending() {
     const g = item.g;
     const rank = idx + 1;
     const rc = rank === 1 ? 'r1' : (rank === 2 ? 'r2' : (rank === 3 ? 'r3' : ''));
-    const url = './' + g.file + '?v=20261222h';
+    const url = './' + g.file + '?v=20261222i';
     return `
       <div class="trend-row">
         <div class="trend-rank ${rc}">#${rank}</div>
@@ -1237,7 +1237,7 @@ function render() {
   countPill.textContent = gameCount ? `${gameCount} Playable ${gameCount === 1 ? 'Game' : 'Games'}` : 'Chat App';
   grid.innerHTML = '';
   list.forEach((g, idx) => {
-    const soloUrl = './' + g.file + '?v=20261222h';
+    const soloUrl = './' + g.file + '?v=20261222i';
     const ps = getGamePlays(g.id);
     const card = document.createElement('article');
     card.className = 'card';
@@ -1497,10 +1497,11 @@ render();
         return `${sc}s`;
       };
       const fmtTot = ms => {
-        const m = Math.max(0, Math.floor((ms || 0) / 60000));
-        if (m < 1) return '< 1 min (0.0 hrs)';
+        const s = Math.max(0, Math.floor((ms || 0) / 1000));
+        const m = Math.floor(s / 60), sc = s % 60;
         const h = (ms || 0) / 3600000;
-        if (h < 1) return `${h.toFixed(2)} hrs (${m}m)`;
+        if (m < 1) return `${sc}s (${h.toFixed(2)} hrs)`;
+        if (h < 1) return `${m}m ${String(sc).padStart(2, '0')}s (${h.toFixed(2)} hrs)`;
         return `${h.toFixed(1)} hrs (${Math.floor(m / 60)}h ${m % 60}m)`;
       };
       body.innerHTML = `
