@@ -132,8 +132,8 @@
 </div>
 
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261219i"></script>
-<script src="./ug-account.js?v=20261219i"></script>
+<script src="./orb-wars-net.js?v=20261222a"></script>
+<script src="./ug-account.js?v=20261222a"></script>
 <script>
 (function () {
   'use strict';
@@ -345,7 +345,7 @@
       const openGP = gpGrantOpen === p.uid;
       const gpBox = openGP ? `
         <div style="width:100%;display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08)">
-          <input class="in" id="gpi_${esc(p.uid)}" type="number" step="any" placeholder="GamePoints amount (e.g. 50)" style="flex:1;min-width:170px;padding:7px 10px">
+          <input class="in" id="gpi_${esc(p.uid)}" type="number" step="1" placeholder="GamePoints amount (e.g. 50)" style="flex:1;min-width:170px;padding:7px 10px">
           <button class="chip green" data-gpgo="${esc(p.uid)}">Give GP</button>
           <button class="chip" data-gpcancel="${esc(p.uid)}">Cancel</button>
           <span class="err" id="gpe_${esc(p.uid)}"></span>

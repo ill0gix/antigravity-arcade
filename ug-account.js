@@ -973,11 +973,8 @@
   }
 
   // ---- GamePoints (GP) Main Currency Ledger, Top-Right HUD & Wallet/Send Modal ----
-  const round2 = x => Math.round((+x || 0) * 100) / 100;
-  const fmtGP = n => {
-    const v = round2(n);
-    return Number(v.toFixed(2)).toLocaleString(undefined, { maximumFractionDigits: 2 });
-  };
+  const roundGP = x => Math.round(+x || 0);
+  const fmtGP = n => roundGP(n).toLocaleString();
   let gpTxList = [];
   let gpWatched = false;
   const gpListeners = new Set();
@@ -994,7 +991,7 @@
         total += tx.delta;
       }
     }
-    return Math.max(0, round2(total));
+    return Math.max(0, roundGP(total));
   }
 
   function getRecentGP(limit) {
@@ -1028,8 +1025,9 @@
       ensureGPHud();
       const el = document.getElementById('ug-gp-toast');
       if (!el) return;
-      const sign = delta >= 0 ? '+' : '';
-      el.innerHTML = `<b>${sign}${fmtGP(delta)} GP</b>${reason ? ' · ' + esc(reason) : ''}`;
+      const d = roundGP(delta);
+      const sign = d >= 0 ? '+' : '';
+      el.innerHTML = `<b>${sign}${fmtGP(d)} GP</b>${reason ? ' · ' + esc(reason) : ''}`;
       el.classList.add('show');
       clearTimeout(gpToastTimer);
       gpToastTimer = setTimeout(() => el.classList.remove('show'), 3200);
@@ -1037,7 +1035,8 @@
   }
 
   async function writeGPTx(toUid, toUser, delta, reason, fromUser) {
-    if (!db || !delta) return;
+    const d = roundGP(delta);
+    if (!db || !d) return;
     const now = Date.now();
     const id = 'gp_' + now.toString(36) + '_' + Math.random().toString(36).slice(2, 8);
     const tx = {
@@ -1045,7 +1044,7 @@
       toUid: toUid || '',
       toKey: toUser ? nk(toUser) : '',
       toUser: toUser || '',
-      delta: round2(delta),
+      delta: d,
       reason: String(reason || '').slice(0, 80),
       from: fromUser || '',
       t: now
@@ -1058,7 +1057,7 @@
 
   async function awardGP(amount, reason) {
     await init();
-    const amt = round2(amount);
+    const amt = roundGP(amount);
     if (!amt || amt <= 0 || !state.user || state.banned || !db) return false;
     try {
       await writeGPTx(uid, state.user, amt, reason || 'Reward', '');
@@ -1070,7 +1069,7 @@
   async function adminGrantGP(targetUid, targetUser, rawAmount, reason) {
     await init();
     if (!state.user || !isAdminAccount(state) || !db) return { err: 'Admin only.' };
-    const amt = round2(rawAmount);
+    const amt = roundGP(rawAmount);
     if (!amt || isNaN(amt)) return { err: 'Enter a non-zero GamePoints amount.' };
     try {
       await writeGPTx(targetUid || '', targetUser || '', amt, reason || ('Admin grant by @' + state.user), state.user);
@@ -1086,15 +1085,15 @@
     const tKey = nk(targetUser || '');
     if (!tKey) return { err: 'Pick a recipient account.' };
     if (tKey === nk(state.user) || (targetUid && targetUid === uid)) return { err: 'You cannot send GamePoints to yourself.' };
-    const amt = round2(rawAmount);
+    const amt = roundGP(rawAmount);
     if (!amt || isNaN(amt) || amt <= 0) return { err: 'Enter a valid amount greater than 0.' };
     const bal = getGP();
-    if (amt > bal + 0.0001) return { err: 'Not enough GamePoints (you have ' + fmtGP(bal) + ' GP).' };
+    if (amt > bal) return { err: 'Not enough GamePoints (you have ' + fmtGP(bal) + ' GP).' };
 
-    const tax = round2(amt * 0.10);
-    const ug2Share = round2(tax * 0.25);
-    const ug1Share = round2(tax - ug2Share);
-    const net = round2(amt - tax);
+    const tax = roundGP(amt * 0.10);
+    const ug2Share = roundGP(tax * 0.25);
+    const ug1Share = Math.max(0, tax - ug2Share);
+    const net = Math.max(0, amt - tax);
 
     try {
       // 1. Deduct full amount from sender
@@ -1299,7 +1298,7 @@
       <label class="ug-gp-lbl" for="ug-gp-to">Send GamePoints to Account</label>
       <select class="ug-gp-sel" id="ug-gp-to">${optsHtml}</select>
       <label class="ug-gp-lbl" for="ug-gp-amt">Amount (GP)</label>
-      <input class="ug-gp-in" id="ug-gp-amt" type="number" min="0.01" step="any" placeholder="Enter amount to send">
+      <input class="ug-gp-in" id="ug-gp-amt" type="number" min="1" step="1" placeholder="Enter amount to send">
       <div class="ug-gp-tax" id="ug-gp-tax">10% transfer tax applies (7.5% to @UltimateGames · 2.5% to @UltimateGames2).</div>
       <div class="ug-gp-err" id="ug-gp-err">${esc(errMsg || '')}</div>
       <div class="ug-gp-ok" id="ug-gp-ok">${esc(okMsg || '')}</div>
@@ -1311,15 +1310,15 @@
     const amtEl = document.getElementById('ug-gp-amt');
     const taxEl = document.getElementById('ug-gp-tax');
     const updTax = () => {
-      const a = round2(amtEl.value);
+      const a = roundGP(amtEl.value);
       if (!a || a <= 0) {
         taxEl.textContent = '10% transfer tax applies (7.5% to @UltimateGames · 2.5% to @UltimateGames2).';
         return;
       }
-      const tax = round2(a * 0.10);
-      const ug2 = round2(tax * 0.25);
-      const ug1 = round2(tax - ug2);
-      const net = round2(a - tax);
+      const tax = roundGP(a * 0.10);
+      const ug2 = roundGP(tax * 0.25);
+      const ug1 = Math.max(0, tax - ug2);
+      const net = Math.max(0, a - tax);
       taxEl.innerHTML = `Recipient receives <b style="color:#4ade80">${fmtGP(net)} GP</b> · 10% Tax (${fmtGP(tax)} GP): <b>${fmtGP(ug1)} GP</b> → @UltimateGames · <b>${fmtGP(ug2)} GP</b> → @UltimateGames2`;
     };
     amtEl.oninput = updTax;
