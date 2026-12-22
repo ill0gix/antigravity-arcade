@@ -132,8 +132,8 @@
 </div>
 
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261222e"></script>
-<script src="./ug-account.js?v=20261222e"></script>
+<script src="./orb-wars-net.js?v=20261222f"></script>
+<script src="./ug-account.js?v=20261222f"></script>
 <script>
 (function () {
   'use strict';
@@ -153,7 +153,7 @@
 
   function renderMe(st) {
     if (st && st.signedIn) {
-      mePill.innerHTML = `${UGAccount.badgeHtml(st.verified, st.vip, st.admin)}<span>${esc(st.disp || st.user)}</span>${UGAccount.onlineDotHtml(true)}`;
+      mePill.innerHTML = `${UGAccount.badgeHtml(st.verified, st.vip, st.admin)}${UGAccount.avatarHtml(st.avatar, st.disp || st.user, 22)}<span>${esc(st.disp || st.user)}</span>${UGAccount.onlineDotHtml(true)}`;
     } else {
       mePill.textContent = 'Sign in on UltimateGames →';
     }
@@ -491,7 +491,7 @@
       const open = fbReplyOpen === f.id;
       const repHtml = f.reply ? `
         <div class="rep-box">
-          <div style="font-size:12px;color:#38bdf8;font-weight:800">${UGAccount.badgeHtml(f.replyVer, f.replyVip, f.replyAdm !== false)}${esc(f.replyBy || 'Admin')} replied:</div>
+          <div style="font-size:12px;color:#38bdf8;font-weight:800">${UGAccount.badgeHtml(f.replyVer, f.replyVip, f.replyAdm !== false)}${UGAccount.avatarHtml(UGAccount.getAvatar('', f.replyBy || ''), f.replyBy || 'Admin', 18)} ${esc(f.replyBy || 'Admin')} replied:</div>
           <div style="color:#fff;font-size:13.5px;margin-top:3px;word-break:break-word">${esc(f.reply)}</div>
         </div>` : '';
       const boxHtml = open ? `
@@ -506,7 +506,7 @@
       return `
         <div class="row col">
           <div style="display:flex;justify-content:space-between;align-items:center;width:100%;gap:8px;flex-wrap:wrap">
-            <div class="nm">${UGAccount.badgeHtml(f.verified, f.vip, f.isAdmin || UGAccount.ADMIN_NAMES.has(nk(f.user || '')))}<span>${esc(f.name || f.user || 'Unknown')}</span><small style="color:#94a3b8;margin-left:6px">@${esc(f.user || '')}</small></div>
+            <div class="nm">${UGAccount.badgeHtml(f.verified, f.vip, f.isAdmin || UGAccount.ADMIN_NAMES.has(nk(f.user || '')))}${UGAccount.avatarHtml(UGAccount.getAvatar(f.uid || '', f.user || ''), f.name || f.user || 'Unknown', 22)}<span>${esc(f.name || f.user || 'Unknown')}</span><small style="color:#94a3b8;margin-left:6px">@${esc(f.user || '')}</small></div>
             <div class="acts">
               <button class="chip cyan" data-fbrep="${esc(f.id)}">${f.reply ? 'Edit reply' : 'Reply'}</button>
               <button class="chip red" data-fbdel="${esc(f.id)}">Delete</button>
@@ -593,7 +593,7 @@
       <div class="row col">
         <div style="display:flex;justify-content:space-between;align-items:center;width:100%;gap:8px;flex-wrap:wrap">
           <div class="nm">
-            <span style="color:#38bdf8">${UGAccount.badgeHtml(item.ver, item.vip, item.adm)}${esc(item.by || 'Admin')}</span>
+            <span style="color:#38bdf8">${UGAccount.badgeHtml(item.ver, item.vip, item.adm)}${UGAccount.avatarHtml(UGAccount.getAvatar('', item.by || ''), item.by || 'Admin', 18)} ${esc(item.by || 'Admin')}</span>
             <small style="color:#94a3b8;margin-left:8px">${esc(fmtLogTime(item.sentAt || item.t))}</small>
           </div>
           <div class="acts">

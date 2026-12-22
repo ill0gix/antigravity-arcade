@@ -186,7 +186,18 @@
   let hbTimer = null;
   const onlineMap = Object.create(null);
   const nameMap = Object.create(null);
+  const avatarMap = Object.create(null);
   const listeners = new Set();
+
+  function getAvatar(checkUid, checkUser) {
+    if (state.user && ((checkUid && checkUid === uid) || (checkUser && nk(checkUser) === nk(state.user)))) {
+      if (isSafeAvatar(state.avatar)) return state.avatar;
+    }
+    if (checkUid && isSafeAvatar(avatarMap[checkUid])) return avatarMap[checkUid];
+    const k = checkUser ? nk(checkUser) : '';
+    if (k && isSafeAvatar(avatarMap['u:' + k])) return avatarMap['u:' + k];
+    return '';
+  }
 
   const state = {
     ready: false,
@@ -452,6 +463,16 @@
         }, () => {});
         db.collection('names').onSnapshot(snap => {
           snap.docs.forEach(d => { const v = d.data(); if (v && d.id) nameMap[d.id] = v; });
+          notify();
+        }, () => {});
+        db.collection('profiles').onSnapshot(snap => {
+          snap.docs.forEach(d => {
+            const v = d.data();
+            if (!v || !d.id) return;
+            const av = isSafeAvatar(v.avatar) ? v.avatar : '';
+            avatarMap[d.id] = av;
+            if (v.user) avatarMap['u:' + nk(v.user)] = av;
+          });
           notify();
         }, () => {});
       } catch (_) {}
@@ -999,7 +1020,7 @@
     el.innerHTML =
       '<div class="ug-gm-tag">Global Announcement</div>' +
       '<div class="ug-gm-line">' +
-        '<span class="ug-gm-who">' + badgeHtml(d.ver, d.vip, d.adm) + esc(d.by || 'Admin') + ':</span>' +
+        '<span class="ug-gm-who">' + badgeHtml(d.ver, d.vip, d.adm) + avatarHtml(getAvatar(d.uid || '', d.by || ''), d.by || 'Admin', 20) + ' ' + esc(d.by || 'Admin') + ':</span>' +
         '<span class="ug-gm-txt">' + esc(d.text) + '</span>' +
       '</div>';
     void el.offsetWidth;
@@ -1708,6 +1729,7 @@
     isOnline,
     onlineDotHtml,
     avatarHtml,
+    getAvatar,
     isSafeAvatar,
     processAvatarFile,
     makePresetAvatar,

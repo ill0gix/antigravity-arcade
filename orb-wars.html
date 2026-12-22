@@ -76,8 +76,8 @@ body{text-shadow:0 0 8px rgba(120,220,255,.5),0 0 18px rgba(120,220,255,.22)}
 }
  .on-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;box-shadow:0 0 7px rgba(34,197,94,.85);margin-left:6px;vertical-align:middle}
 </style><script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261222e"></script>
-<script src="./ug-account.js?v=20261222e"></script>
+<script src="./orb-wars-net.js?v=20261222f"></script>
+<script src="./ug-account.js?v=20261222f"></script>
 </head><body>
 <div id="app">
 <div id="hud"><span><b id="you" style="color:#0ff">● YOU</b></span><span><span data-ic="clock"></span> <b id="gt">0:00</b></span><span>Territory <b id="h1">1</b>/100</span><span><span id="l2">Rivals</span> <b id="h2">9</b></span><span>Orbs <b id="h3">0</b></span><span id="stg" style="font-weight:700"></span>
@@ -323,7 +323,7 @@ function watchGlobal(){if(gmUn||!netDB)return;gmInit=false;gmUn=netDB.doc('globa
 function showGlobalMsg(text,by,ver,vip,adm){
  if(window.UGAccount&&UGAccount.showGlobalBanner){UGAccount.showGlobalBanner({text,by,ver,vip,adm});return}
  const el=document.getElementById('gmsg');if(!el)return;
- el.innerHTML='<div style="font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#7dd3fc;margin-bottom:4px">Global Announcement</div><span style="color:#38bdf8;font-weight:800;margin-right:6px">'+badge(ver,vip,adm)+esc(by||'Admin')+':</span><span style="color:#ffffff;font-weight:600">'+esc(text)+'</span>';
+ el.innerHTML='<div style="font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#7dd3fc;margin-bottom:4px">Global Announcement</div><span style="color:#38bdf8;font-weight:800;margin-right:6px">'+badge(ver,vip,adm)+owAv('',by||'Admin',18)+esc(by||'Admin')+':</span><span style="color:#ffffff;font-weight:600">'+esc(text)+'</span>';
  el.style.display='block';
  clearTimeout(window._gmT);window._gmT=setTimeout(()=>{el.style.display='none'},6500)}
 function badge(v,vip,adm){
@@ -334,9 +334,14 @@ function badge(v,vip,adm){
  if(v)items.push('<span class="bg-ic" data-badge="verified" title="Verified"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#2d95ff"/><path fill="#fff" d="M9.5 16.5 5 12l1.45-1.45L9.5 13.6 17.55 5.55 19 7z"/></svg></span>');
  return items.length?('<span class="bg-wrap">'+items.join('')+'</span>'):'';
 }
+function owAv(uId,uName,sz,explicitAv){
+ if(!window.UGAccount||!UGAccount.avatarHtml)return '';
+ const av=explicitAv||(UGAccount.getAvatar?UGAccount.getAvatar(uId,uName):'');
+ return '<span style="display:inline-flex;align-items:center;vertical-align:middle;margin:0 5px 0 1px">'+UGAccount.avatarHtml(av,uName||'Player',sz||20)+'</span>';
+}
 const isMeAdmin=()=>!!(netIsAdmin||ADMIN_NAMES.has(nk(netName)));
-const myBadges=()=>badge(netVerified,netVip,isMeAdmin());
-const teamBadges=g=>badge(netVerifieds[g],netVips[g],netAdmins[g]);
+const myBadges=()=>badge(netVerified,netVip,isMeAdmin())+owAv(netUid,netDisp||netName,18);
+const teamBadges=g=>badge(netVerifieds[g],netVips[g],netAdmins[g])+owAv(netUids[g],netNames[g],18);
 const owOnlineMap=Object.create(null),owNameMap=Object.create(null),OW_ONLINE_MS=45000;
 function watchPresence(){if(!netDB||window._owPresW)return;window._owPresW=true;try{netDB.collection('online').onSnapshot(s=>{s.docs.forEach(d=>{const v=d.data();if(v&&d.id)owOnlineMap[d.id]=v});if(ovPage==='vault'||(ovPage==='admin'&&adminTab==='vault'))renderVault(ovPage==='admin')},()=>{});netDB.collection('names').onSnapshot(s=>{s.docs.forEach(d=>{const v=d.data();if(v&&d.id)owNameMap[d.id]=v})},()=>{})}catch(_){}}
 function isUserOnline(uId,uName){if(netName&&((uId&&uId===netUid)||(uName&&nk(uName)===nk(netName))))return true;const now=Date.now();if(uId&&owOnlineMap[uId]&&now-(owOnlineMap[uId].t||0)<OW_ONLINE_MS)return true;const k=uName?nk(uName):'';if(k&&owNameMap[k]&&now-(owNameMap[k].t||0)<OW_ONLINE_MS)return true;return false}
@@ -704,7 +709,7 @@ function showAccount(p,back,backKey){
   <div class="lr"><span class="nm">Orbs Sent</span><b>${(st.sent||0).toLocaleString()}</b></div>
   ${st.fast?`<div class="lr"><span class="nm">Fastest Win</span><b>${fmtLong(st.fast)}</b></div>`:''}
  </div>`:'';
- netShow(`${col?`<div style="width:14px;height:14px;border-radius:50%;background:${col};box-shadow:0 0 12px ${col};margin:0 auto 10px"></div>`:''}<div style="font-size:42px;font-weight:700;line-height:1.1;word-break:break-word;max-width:90vw;text-align:center;margin:0 auto">${badge(p.verified,p.vip,isAdm)}${esc(p.name||p.user)}${onDot(p.uid,p.user)}</div><div class="how" style="font-size:14px;color:#889;margin:4px 0 8px">@${esc(p.user)}${isAdm?' - admin':''}${p.vip?' - vip':''}</div>${p.bio?`<div class="how" style="max-width:320px;margin:0 auto 10px">${esc(p.bio)}</div>`:''}${stHtml}${p.uid&&p.uid!==netUid?`<button class="m" style="border-color:#5ef" id="pmsg">Message</button>`:''}<button class="m" style="border-color:#888" id="pb3">Back</button>`,'account',true);
+ netShow(`${col?`<div style="width:14px;height:14px;border-radius:50%;background:${col};box-shadow:0 0 12px ${col};margin:0 auto 10px"></div>`:''}<div style="font-size:42px;font-weight:700;line-height:1.1;word-break:break-word;max-width:90vw;text-align:center;margin:0 auto">${badge(p.verified,p.vip,isAdm)}${owAv(p.uid,p.name||p.user,42,p.avatar)}${esc(p.name||p.user)}${onDot(p.uid,p.user)}</div><div class="how" style="font-size:14px;color:#889;margin:4px 0 8px">@${esc(p.user)}${isAdm?' - admin':''}${p.vip?' - vip':''}</div>${p.bio?`<div class="how" style="max-width:320px;margin:0 auto 10px">${esc(p.bio)}</div>`:''}${stHtml}${p.uid&&p.uid!==netUid?`<button class="m" style="border-color:#5ef" id="pmsg">Message</button>`:''}<button class="m" style="border-color:#888" id="pb3">Back</button>`,'account',true);
  const pm=document.getElementById('pmsg');if(pm)pm.onclick=()=>openDM(p.uid,p.name||p.user,p.verified,p.vip,isAdm);
  document.getElementById('pb3').onclick=back||menu}
 function dedupeOwProfiles(list){
@@ -715,8 +720,8 @@ function dedupeOwProfiles(list){
   const prev=byKey.get(k);
   if(!prev){byKey.set(k,{...p});continue}
   const m={...prev};
-  if((p.t||0)>=(prev.t||0)){if(p.disp)m.disp=p.disp;if(p.bio)m.bio=p.bio;m.t=p.t||prev.t||0}
-  else{if(!m.disp&&p.disp)m.disp=p.disp;if(!m.bio&&p.bio)m.bio=p.bio}
+  if((p.t||0)>=(prev.t||0)){if(p.disp)m.disp=p.disp;if(p.bio)m.bio=p.bio;if(p.avatar!==undefined)m.avatar=p.avatar;m.t=p.t||prev.t||0}
+  else{if(!m.disp&&p.disp)m.disp=p.disp;if(!m.bio&&p.bio)m.bio=p.bio;if(!m.avatar&&p.avatar)m.avatar=p.avatar}
   if((p.roleT||0)>(prev.roleT||0)){m.verified=!!p.verified;m.vip=!!p.vip;m.isAdmin=!!p.isAdmin;m.roleT=p.roleT}
   else if((p.roleT||0)===(prev.roleT||0)){m.verified=!!(prev.verified||p.verified);m.vip=!!(prev.vip||p.vip);m.isAdmin=!!(prev.isAdmin||p.isAdmin)}
   if((p.t||0)>=(prev.t||0)&&p.banned!==undefined)m.banned=!!p.banned;
@@ -775,13 +780,13 @@ function renderVault(forAdmin){const q=adminQ.toLowerCase();const list=(adminPro
   if(bs!==as)return bs-as;
   return (a.disp||a.user||'').toLowerCase().localeCompare((b.disp||b.user||'').toLowerCase());
  });
- const rows=list.slice(0,60).map(p=>{const isAdm=!!(p.isAdmin||ADMIN_NAMES.has(nk(p.user||'')));const isSelf=p.uid===netUid;return `<div class="lr" style="flex-wrap:wrap"><span class="nm" style="cursor:pointer" data-open="${esc(p.uid)}">${badge(p.verified,p.vip,isAdm)}${esc(p.disp||p.user)}${p.banned?'':onDot(p.uid,p.user)}${isSelf?' <b style="color:#5ef">(YOU)</b>':''}${p.banned?' <b style="color:#f55;font-size:11px">[BANNED]</b>':''} <small style="color:#889">@${esc(p.user)}</small></span>${forAdmin?`<span style="display:flex;gap:4px;flex-wrap:wrap"><button class="btn chip" data-v="${esc(p.uid)}">${p.verified?'Unverify':'Verify'}</button><button class="btn chip" data-vip="${esc(p.uid)}">${p.vip?'Remove VIP':'Make VIP'}</button><button class="btn chip" data-g="${esc(p.uid)}">${p.isAdmin?'Remove admin':'Make admin'}</button><button class="btn chip" data-ru="${esc(p.uid)}">Reset username</button><button class="btn chip" data-rc="${esc(p.uid)}">Reset code</button>${!isSelf?`<button class="btn chip" data-ban="${esc(p.uid)}" style="border-color:${p.banned?'#6f6':'#f66'};color:${p.banned?'#6f6':'#f88'}">${p.banned?'Unban':'Ban'}</button><button class="btn chip" data-delacc="${esc(p.uid)}" style="border-color:#f44;color:#f88">Delete account</button>`:''}</span>`:''}</div>`}).join('');
+ const rows=list.slice(0,60).map(p=>{const isAdm=!!(p.isAdmin||ADMIN_NAMES.has(nk(p.user||'')));const isSelf=p.uid===netUid;return `<div class="lr" style="flex-wrap:wrap"><span class="nm" style="cursor:pointer" data-open="${esc(p.uid)}">${badge(p.verified,p.vip,isAdm)}${owAv(p.uid,p.disp||p.user,22,p.avatar)}${esc(p.disp||p.user)}${p.banned?'':onDot(p.uid,p.user)}${isSelf?' <b style="color:#5ef">(YOU)</b>':''}${p.banned?' <b style="color:#f55;font-size:11px">[BANNED]</b>':''} <small style="color:#889">@${esc(p.user)}</small></span>${forAdmin?`<span style="display:flex;gap:4px;flex-wrap:wrap"><button class="btn chip" data-v="${esc(p.uid)}">${p.verified?'Unverify':'Verify'}</button><button class="btn chip" data-vip="${esc(p.uid)}">${p.vip?'Remove VIP':'Make VIP'}</button><button class="btn chip" data-g="${esc(p.uid)}">${p.isAdmin?'Remove admin':'Make admin'}</button><button class="btn chip" data-ru="${esc(p.uid)}">Reset username</button><button class="btn chip" data-rc="${esc(p.uid)}">Reset code</button>${!isSelf?`<button class="btn chip" data-ban="${esc(p.uid)}" style="border-color:${p.banned?'#6f6':'#f66'};color:${p.banned?'#6f6':'#f88'}">${p.banned?'Unban':'Ban'}</button><button class="btn chip" data-delacc="${esc(p.uid)}" style="border-color:#f44;color:#f88">Delete account</button>`:''}</span>`:''}</div>`}).join('');
  const head=forAdmin?`<h1 style="font-size:30px">ADMIN</h1>${adminTabs()}`:`<h1 style="font-size:30px">PLAYERS</h1>`;
  netShow(`${head}<input type="text" id="aq" placeholder="Search players" value="${esc(adminQ)}" style="margin-bottom:8px"><div class="lb">${rows||'<div class="how">No accounts found.</div>'}</div><button class="m" style="border-color:#888" id="ab2">Back</button>`,forAdmin?'admin':'vault',true);
  const aq=document.getElementById('aq');aq.oninput=()=>{adminQ=aq.value;renderVault(forAdmin)};aq.focus();aq.selectionStart=aq.selectionEnd=aq.value.length;
  if(forAdmin)ov.querySelectorAll('[data-at]').forEach(b=>b.onclick=()=>{adminTab=b.dataset.at;showAdmin()});
  document.getElementById('ab2').onclick=menu;
- ov.querySelectorAll('[data-open]').forEach(el=>el.onclick=()=>{const p=adminProfiles.find(x=>x.uid===el.dataset.open);if(p)showAccount({name:p.disp||p.user,user:p.user,bio:p.bio,verified:p.verified,vip:p.vip,isAdmin:p.isAdmin,uid:p.uid,stats:p.stats},()=>renderVault(forAdmin),forAdmin?'admin':'vault')});
+ ov.querySelectorAll('[data-open]').forEach(el=>el.onclick=()=>{const p=adminProfiles.find(x=>x.uid===el.dataset.open);if(p)showAccount({name:p.disp||p.user,user:p.user,bio:p.bio,avatar:p.avatar,verified:p.verified,vip:p.vip,isAdmin:p.isAdmin,uid:p.uid,stats:p.stats},()=>renderVault(forAdmin),forAdmin?'admin':'vault')});
  if(forAdmin)wireVaultBtns(forAdmin)}
 function wireVaultBtns(){
  ov.querySelectorAll('[data-v]').forEach(b=>b.onclick=async()=>{const uid=b.dataset.v,p=adminProfiles.find(x=>x.uid===uid);if(!p)return;const nv=!p.verified,now=Date.now();if(uid===netUid){netVerified=nv;netRoleT=now}await netDB.doc('profiles/'+uid).update({verified:nv,roleT:now,t:now}).catch(()=>{});await loadVault(true);renderVault(true)});
@@ -861,7 +866,7 @@ async function sendDM(){const v=(document.getElementById('dmI').value||'').trim(
  try{const p=await netDB.doc('profiles/'+dmUid).get();if(p.exists&&p.data().chatOn===false){de.textContent='This player has chat turned off.';return}}catch(e){}
  const cid=dmConvId(netUid,dmUid);document.getElementById('dmI').value='';de.textContent='';
  try{await netDB.collection('dms/'+cid+'/msgs').doc().set({from:netUid,text:v,t:Date.now()})}catch(e){de.textContent='Could not send. Try again.'}}
-function showProf(){const p=wProf,c=PCs(p.color|0),isAdm=!!(p.isAdmin||ADMIN_NAMES.has(nk(p.user||'')));netShow(`<div style="width:14px;height:14px;border-radius:50%;background:${c};box-shadow:0 0 12px ${c}"></div><div style="font-size:42px;font-weight:700;line-height:1.1;margin-top:10px;word-break:break-word;max-width:90vw;text-align:center">${badge(p.verified,p.vip,isAdm)}${esc(p.name)}</div><div class="how" style="font-size:14px;color:#889;margin:4px 0 8px">@${esc(p.user||p.name)}${p.id===wm.host?' - host':''}${p.id===netSid?' - you':''}</div>${p.uid&&p.uid!==netUid?`<button class="m" style="border-color:#5ef" id="pmsg2">Message</button>`:''}<button class="m" style="border-color:#888" id="pb2">Back</button>`,'wait',true);const pm2=document.getElementById('pmsg2');if(pm2)pm2.onclick=()=>openDM(p.uid,p.name,p.verified,p.vip,isAdm);document.getElementById('pb2').onclick=()=>{wProf=null;renderWait()}}
+function showProf(){const p=wProf,c=PCs(p.color|0),isAdm=!!(p.isAdmin||ADMIN_NAMES.has(nk(p.user||'')));netShow(`<div style="width:14px;height:14px;border-radius:50%;background:${c};box-shadow:0 0 12px ${c}"></div><div style="font-size:42px;font-weight:700;line-height:1.1;margin-top:10px;word-break:break-word;max-width:90vw;text-align:center">${badge(p.verified,p.vip,isAdm)}${owAv(p.uid,p.name||p.user,42)}${esc(p.name)}</div><div class="how" style="font-size:14px;color:#889;margin:4px 0 8px">@${esc(p.user||p.name)}${p.id===wm.host?' - host':''}${p.id===netSid?' - you':''}</div>${p.uid&&p.uid!==netUid?`<button class="m" style="border-color:#5ef" id="pmsg2">Message</button>`:''}<button class="m" style="border-color:#888" id="pb2">Back</button>`,'wait',true);const pm2=document.getElementById('pmsg2');if(pm2)pm2.onclick=()=>openDM(p.uid,p.name,p.verified,p.vip,isAdm);document.getElementById('pb2').onclick=()=>{wProf=null;renderWait()}}
 let cPrivate=false,cCode='',joinCodeDraft='';
 async function showOnline(msg){running=false;stopLobby();ovPage='lobby';
  if(!await netInit()){netShow(`<h1 style="font-size:34px">ONLINE</h1><div class="how">Online connection unavailable right now.</div><button class="m" style="border-color:#888" id="ob">Back</button>`,'lobby');document.getElementById('ob').onclick=menu;return}
@@ -877,7 +882,7 @@ function showName(err){if(unDraft===null)unDraft=netName;netShow(`<h1 style="fon
  un.oninput=()=>{unDraft=un.value};uc.oninput=()=>{uc.value=uc.value.replace(/[^0-9]/g,'');ucDraft=uc.value;showCode()};showCode();
  document.getElementById('ub').onclick=()=>{unDraft=null;ucDraft='';menu()};
  document.getElementById('us').onclick=async()=>{unDraft=un.value;ucDraft=uc.value;const r=await claimName(un.value,uc.value);if(r)showName(r);else{unDraft=null;ucDraft='';showOnline()}}}
-function renderLobby(msg){const rows=lobList.map(m=>{const full=(m.count||1)>=m.max;return `<div class="lr"><span class="nm">${esc(m.name)}${m.code?` <small style="color:#5ef;font-family:monospace">[${esc(m.code)}]</small>`:''}<br><small style="color:#889">by ${badge(m.hostVerified,m.hostVip,m.hostAdmin||ADMIN_NAMES.has(nk(m.hostUser||'')))}${esc(m.hostName)} · ${m.count||1}/${m.max} players · Public</small></span><button class="btn" data-j="${esc(m.id)}"${full?' disabled':''}>${full?'Full':'Join'}</button></div>`}).join('');
+function renderLobby(msg){const rows=lobList.map(m=>{const full=(m.count||1)>=m.max;return `<div class="lr"><span class="nm">${esc(m.name)}${m.code?` <small style="color:#5ef;font-family:monospace">[${esc(m.code)}]</small>`:''}<br><small style="color:#889">by ${badge(m.hostVerified,m.hostVip,m.hostAdmin||ADMIN_NAMES.has(nk(m.hostUser||'')))}${owAv('',m.hostUser||m.hostName,16)}${esc(m.hostName)} · ${m.count||1}/${m.max} players · Public</small></span><button class="btn" data-j="${esc(m.id)}"${full?' disabled':''}>${full?'Full':'Join'}</button></div>`}).join('');
  netShow(`<h1 style="font-size:34px">ONLINE</h1><div style="text-align:center;margin:4px 0"><div style="font-size:30px;font-weight:700;color:#5ef;line-height:1.1;word-break:break-word">${myBadges()}${esc(netDisp||netName)}</div><div class="how" style="font-size:13px;color:#889;margin:2px 0 8px">@${esc(netName)}</div><button class="btn chip" id="oacc">My account</button> <button class="btn chip" id="od">Display name</button> <button class="btn chip" id="oc">Username</button> <button class="btn chip" id="ochat">Chat: ${netChatOn!==false?'On':'Off'}</button></div>
  <div style="display:flex;gap:8px;align-items:center;justify-content:center;width:min(380px,90vw)"><input type="text" id="jcode" maxlength="8" placeholder="Join by room code" value="${esc(joinCodeDraft)}" style="flex:1;text-transform:uppercase;letter-spacing:2px;font-weight:700"><button class="btn" id="jcodeB" style="border-color:#5ef;color:#5ef;white-space:nowrap">Join Code</button></div>
  ${msg?`<div class="how" style="color:#f88">${esc(msg)}</div>`:''}
@@ -997,7 +1002,7 @@ function renderWait(){if(ovPage!=='wait'||!wm)return;if(wProf){showProf();return
  netShow(`<h1 style="font-size:30px">${esc(wm.name)}</h1>
  <div class="how">${visTag} · Players ${plist().length} / ${wm.max}</div>
  ${wm.code?`<div class="br" style="justify-content:center;gap:10px"><span>Room Code: <b style="color:#5ef;font-family:monospace;font-size:20px;letter-spacing:3px">${esc(wm.code)}</b></span><button class="btn chip" id="cpCode">Copy Code</button><button class="btn chip" id="cpLink">Copy Link</button></div><input type="text" id="cpBox" readonly value="${esc(roomUrl)}" style="width:min(380px,90vw);font-size:12px;padding:6px 10px;color:#9cf;background:#0a0d16;border:1px solid #2b3a55;border-radius:8px;text-align:center;margin-top:2px;user-select:text;-webkit-user-select:text" title="Click to select invite link">`:''}
- <div class="lb">${plist().map(p=>`<div class="lr" data-p="${esc(p.id)}" style="cursor:pointer"><i class="dot" style="background:${PCs(p.color|0)}"></i><span class="nm">${badge(p.verified,p.vip,p.isAdmin||ADMIN_NAMES.has(nk(p.user||'')))}${esc(p.name)}${p.id===netSid?' (you)':''}${p.id===wm.host?' - host':''}<br><small style="color:#889">@${esc(p.user||p.name)}</small></span></div>`).join('')}</div>${colorRow(taken)}${wHost?`<button class="m" style="border-color:#6f6" id="st"${plist().length<2?' disabled':''}>Start match${plist().length<2?' (need 2+ players)':''}</button>`:'<div class="how">Waiting for the host to start…</div>'}<button class="m" style="border-color:#888" id="lv">Leave</button>`,'wait',true);
+ <div class="lb">${plist().map(p=>`<div class="lr" data-p="${esc(p.id)}" style="cursor:pointer"><i class="dot" style="background:${PCs(p.color|0)}"></i><span class="nm">${badge(p.verified,p.vip,p.isAdmin||ADMIN_NAMES.has(nk(p.user||'')))}${owAv(p.uid,p.name||p.user,20)}${esc(p.name)}${p.id===netSid?' (you)':''}${p.id===wm.host?' - host':''}<br><small style="color:#889">@${esc(p.user||p.name)}</small></span></div>`).join('')}</div>${colorRow(taken)}${wHost?`<button class="m" style="border-color:#6f6" id="st"${plist().length<2?' disabled':''}>Start match${plist().length<2?' (need 2+ players)':''}</button>`:'<div class="how">Waiting for the host to start…</div>'}<button class="m" style="border-color:#888" id="lv">Leave</button>`,'wait',true);
  const cpB=document.getElementById('cpBox');if(cpB)cpB.onclick=()=>{cpB.focus();cpB.select();cpB.setSelectionRange(0,cpB.value.length)};
  const cpC=document.getElementById('cpCode');if(cpC)cpC.onclick=()=>copyMatchText(wm.code,cpC,'Copy Code');
  const cpL=document.getElementById('cpLink');if(cpL)cpL.onclick=()=>copyMatchText(roomUrl,cpL,'Copy Link');
