@@ -63,10 +63,41 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
 .gr-ol-acts{display:flex;gap:.3em;flex-wrap:wrap}
 .gr-ol-acts button{width:auto;flex:1;margin:0;padding:.38em .5em;font-size:.74em;justify-content:center}
 .ug-on-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 6px rgba(34,197,94,.85);margin-left:5px;vertical-align:middle}
+.gr-lv-row{display:flex;gap:.35em;width:78%;align-items:stretch}
+.gr-lv-row .gr-lv-main{width:auto;flex:1;min-width:0;align-items:center;gap:.4em;text-align:left}
+.gr-lv-row .gr-lv-main>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gr-lv-row .gr-lv-main>span:last-child{flex-shrink:0}
+.gr-lv-row .gr-lv-song{width:auto;flex:0 0 2.5em;padding:.5em .2em;justify-content:center;align-items:center;font-size:.95em}
+#mlib{z-index:30;justify-content:flex-start;padding:3.2em .8em .8em;gap:.45em;overflow:hidden;background:rgba(4,7,18,.94)}
+.ml-head{display:flex;align-items:center;justify-content:space-between;width:94%;gap:.4em}
+.ml-head h2{font-size:1.1em;color:#00e5ff;letter-spacing:.08em;text-align:left;margin:0}
+.ml-head button{width:auto;padding:.3em .65em;font-size:.82em;border-color:#ff4455;color:#ff8899}
+.ml-bar{display:flex;gap:.35em;width:94%;align-items:center}
+.ml-bar input,.ml-bar select{flex:1;min-width:0;font:inherit;font-size:.8em;padding:.45em .6em;background:rgba(12,18,34,.95);color:#fff;border:1px solid rgba(0,229,255,.45);border-radius:6px;outline:none}
+.ml-bar input:focus,.ml-bar select:focus{border-color:#00e5ff;box-shadow:0 0 10px rgba(0,229,255,.3)}
+.ml-bar button{width:auto;flex:0 0 auto;padding:.45em .6em;font-size:.74em;justify-content:center;border-radius:6px}
+.ml-cats{display:flex;gap:.3em;width:94%;flex-wrap:wrap}
+.ml-cats button{flex:1;width:auto;padding:.36em .3em;font-size:.72em;justify-content:center;border-radius:6px;border-color:rgba(255,255,255,.22);background:rgba(12,18,34,.85)}
+.ml-cats button.on{border-color:#00e5ff;color:#00e5ff;background:rgba(0,229,255,.16);box-shadow:0 0 10px rgba(0,229,255,.25)}
+.ml-list{width:94%;flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:.32em;padding-right:2px}
+.ml-row{display:flex;align-items:center;gap:.35em;padding:.42em .5em;border-radius:8px;background:rgba(10,16,32,.88);border:1px solid rgba(255,255,255,.13);text-align:left}
+.ml-row.act{border-color:#2ee66b;background:rgba(46,230,107,.12);box-shadow:0 0 12px rgba(46,230,107,.18)}
+.ml-row.pving{border-color:#00e5ff;box-shadow:0 0 12px rgba(0,229,255,.25)}
+.ml-info{flex:1;min-width:0}
+.ml-name{font-size:.82em;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ml-sub{font-size:.66em;color:#9bb0cf;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.ml-tag{display:inline-block;padding:0 4px;border-radius:4px;font-size:.9em;margin-right:4px;font-weight:700}
+.ml-tag.main{background:rgba(184,77,255,.24);color:#d896ff}
+.ml-tag.classical{background:rgba(255,212,0,.2);color:#ffd84d}
+.ml-tag.original{background:rgba(0,229,255,.2);color:#5ceeff}
+.ml-row button{width:auto;flex:0 0 auto;padding:.34em .52em;font-size:.74em;justify-content:center;border-radius:6px}
+.ml-row button.ml-pv{min-width:2.3em;border-color:#00e5ff;color:#00e5ff}
+.ml-row button.ml-use{min-width:3.6em;border-color:#2ee66b;color:#2ee66b}
+.ml-row.act button.ml-use{background:#2ee66b;color:#000}
 </style>
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261222n"></script>
-<script src="./ug-account.js?v=20261222n"></script>
+<script src="./orb-wars-net.js?v=20261222o"></script>
+<script src="./ug-account.js?v=20261222o"></script>
 </head><body>
 <div class="bg-stage" aria-hidden="true">
   <div class="bg-orb a"></div>
@@ -85,10 +116,10 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
 <div id="stage"><canvas id="c" width="500" height="750"></canvas>
 <button id="mb" data-a="menu">MENU</button><button id="pb" data-a="pause">PAUSE</button>
 <div id="tb" class="hide"><button data-t="b">SPIKE</button><button data-t="s">SOLID</button><button data-t="e">ERASE</button><button data-t="1">1×</button><button data-t="1.25">1.25×</button><button data-t="1.5">1.5×</button><button data-t="2">2×</button><button data-t="3">3×</button><button data-t="4">4×</button><button data-t="5">5×</button><button data-t="6">6×</button><button data-t="7">7×</button><button data-t="8">8×</button><button data-t="9">9×</button><button data-t="10">10×</button><button data-t="m">MOVE</button><button data-t="t">TEXT</button><input id="ni" maxlength="24" placeholder="level name"><input id="ti" maxlength="60" placeholder="words to show on screen (then pick TEXT and tap a row)"><button data-a="up">▲</button><button data-a="down">▼</button><button data-a="base" style="display:none">BASE 4</button><button data-a="music">♪ MUSIC</button><button data-a="ear">👂</button><input id="fi" type="file" accept="audio/*" style="display:none"><button data-a="play">▶ PLAY</button><button data-a="upload" style="border-color:#00e5ff;color:#00e5ff">↑ UPLOAD</button><button data-a="admsave" style="display:none;border-color:#ffd400;color:#ffd400">💾 SAVE ONLINE</button><button data-a="admapprove" style="display:none;border-color:#2ee66b;color:#2ee66b">✓ ACCEPT</button><button data-a="tips">TIPS</button><button data-a="clear">CLEAR</button></div>
-<div id="menu" class="ov"></div><div id="over" class="ov hide"></div></div>
+<div id="menu" class="ov"></div><div id="over" class="ov hide"></div><div id="mlib" class="ov hide"></div></div>
 <script>
 const W=500,H=750,C=50,COLS=10,NP=92,GX=.1,DT=.1/4.2,RV=.42,RP=.33;
-const cv=document.getElementById('c'),x=cv.getContext('2d'),stage=document.getElementById('stage'),menu=document.getElementById('menu'),over=document.getElementById('over');
+const cv=document.getElementById('c'),x=cv.getContext('2d'),stage=document.getElementById('stage'),menu=document.getElementById('menu'),over=document.getElementById('over'),mlib=document.getElementById('mlib');
 const LV=[
 {n:'EASY',v:2.5,col:'#2ee66b',song:'Ode to Joy - Beethoven',bpm:108,t:48,r:55,pr:[0,0,7,0],mel:'9-9-a-c-c-a-9-7-5-5-7-9-9--77---9-9-a-c-c-a-9-7-5-5-7-9-7--55---7-7-9-5-7-9a9-5-7-9a9-7-5-7-0---9-9-a-c-c-a-9-7-5-5-7-9-7--55---',sec:[[8,1,'gates'],[8,1,'scatter'],[8,1.25,'corridor'],[8,1.5,'lattice'],[8,1,'stairs'],[8,1.25,'mix']],pool:['gates','scatter','corridor','lattice','stairs'],ph:['gates','scatter','corridor','lattice','stairs','mix']},
 {n:'NORMAL',v:3.2,col:'#c8f03a',song:'Fur Elise - Beethoven',bpm:126,t:45,r:60,pr:[0,7,0,7,0,7],mel:'gfgfgbec9-049b-.48bc-...gfgfgbec9-049b-.4cb9-...',sec:[[8,1,'gates'],[8,1.25,'corridor'],[8,1,'slalom'],[8,1.5,'lattice'],[8,1.25,'bricks'],[8,1.5,'mix']],pool:['gates','corridor','slalom','lattice','bricks','stairs'],ph:['gates','corridor','slalom','lattice','bricks','mix']},
@@ -98,6 +129,72 @@ const LV=[
 {n:'VERITY',v:4.2,col:'#b84dff',hand:1,song:'Verity (own file or synth)',bpm:150,t:45,r:62,pr:[0,-4,3,-2],mel:'7-a-c-a-7-5-3-5-7-a-c-f-e-c-a-7-'},
 {n:'FINAL CHALLENGE',v:4.2,col:'#ff1e38',hand:2,song:'Final Limit · 185 BPM (10× MAX)',bpm:185,t:41,r:64,pr:[0,1,3,1,0,-2,1,5],mel:'0367a7630369c963047af7400147a741'},
 {n:'KINETIC',v:4.2,col:'#00e5ff',hand:3,song:'Kinetic Pulse · 156 BPM (100% Moving)',bpm:156,t:43,r:62,pr:[0,-2,3,5,0,-2,5,7],mel:'0-3-7-a-c-a-7-3-2-5-9-c-e-c-9-5-0-3-7-c-f-c-7-3-5-7-a-c-e-c-a-7-'}];
+const MUSIC_LIB=[
+ ...LV.map((l,i)=>({id:'main_'+i,name:l.song.split(' - ')[0],artist:(l.song.split(' - ')[1]||(l.n+' Theme')),cat:'main',bpm:l.bpm,t:l.t,r:l.r,pr:l.pr,mel:l.mel})),
+ // ---- 24 Classical Masterpieces ----
+ {id:'cl_1',name:'Moonlight Sonata',artist:'Beethoven',cat:'classical',bpm:96,t:37,r:56,pr:[0,0,-2,-4],mel:'058058058058058058058058158158159159258258148148'},
+ {id:'cl_2',name:'Symphony No. 5',artist:'Beethoven',cat:'classical',bpm:124,t:48,r:60,pr:[0,0,-4,-5],mel:'7773----5552----77738887f---c---77735552777c----'},
+ {id:'cl_3',name:'Canon in D',artist:'Pachelbel',cat:'classical',bpm:102,t:50,r:62,pr:[0,-5,-3,-8,-7,-12,-7,-5],mel:'4---2---0---b---9---7---9---b---4-7-6-4-2-0-2-4-0-2-4-7-9-7-6-4-'},
+ {id:'cl_4',name:'Four Seasons: Spring',artist:'Vivaldi',cat:'classical',bpm:132,t:52,r:64,pr:[0,7,0,7],mel:'0-4-4-4-207---754-4-4-207---754-575-4-2---0---..'},
+ {id:'cl_5',name:'Four Seasons: Winter',artist:'Vivaldi',cat:'classical',bpm:144,t:41,r:65,pr:[0,0,5,7],mel:'000011113333111155553333777788887531013578a87531'},
+ {id:'cl_6',name:'Flight of the Bumblebee',artist:'Rimsky-Korsakov',cat:'classical',bpm:168,t:45,r:69,pr:[0,7,0,5],mel:'cba9876543210123456789abcba98765432123456789abcd'},
+ {id:'cl_7',name:'Eine kleine Nachtmusik',artist:'Mozart',cat:'classical',bpm:136,t:43,r:62,pr:[0,0,7,0],mel:'5-.05-.05059c---a-.7a-.7a7370---5-5-79b-a-753-0-'},
+ {id:'cl_8',name:'Symphony No. 40',artist:'Mozart',cat:'classical',bpm:142,t:43,r:67,pr:[0,5,7,0],mel:'322-322-322-a---a87-753-320-----200-200-200-8---'},
+ {id:'cl_9',name:'Swan Lake Theme',artist:'Tchaikovsky',cat:'classical',bpm:112,t:47,r:66,pr:[0,5,7,0],mel:'7---02357--37--37--0370-5---32--7---02357--3a--9'},
+ {id:'cl_10',name:'Sugar Plum Fairy',artist:'Tchaikovsky',cat:'classical',bpm:118,t:40,r:64,pr:[0,7,5,7],mel:'7-a-7---6-3-6---7-7-7---6-6-6---5-5-5---4-2-0---'},
+ {id:'cl_11',name:'1812 Overture Finale',artist:'Tchaikovsky',cat:'classical',bpm:140,t:46,r:63,pr:[0,5,7,0],mel:'7-7-7-9-a---7---a-a-a-c-e---c---f-e-c-a-9-7-5-3-0---0---'},
+ {id:'cl_12',name:'Ride of the Valkyries',artist:'Wagner',cat:'classical',bpm:138,t:47,r:59,pr:[0,0,3,7],mel:'0--30-3-7---3---7--a7-a-c---a---7--30-3-7---c---'},
+ {id:'cl_13',name:'William Tell Overture',artist:'Rossini',cat:'classical',bpm:154,t:40,r:64,pr:[0,0,7,0],mel:'000-000-005-7-9-000-000-005-9-7-500-000-5-7-9-c-a-9-7-5-'},
+ {id:'cl_14',name:'Carmen: Habanera',artist:'Bizet',cat:'classical',bpm:114,t:50,r:62,pr:[0,0,7,0],mel:'c--ba-9-8-7-7-6-5--54-3-2-0-0---c--ba-9-8-7-6-5-4--32-0-'},
+ {id:'cl_15',name:'Carmen: Toreador Song',artist:'Bizet',cat:'classical',bpm:126,t:41,r:65,pr:[0,7,0,5],mel:'7--9a---7--53-5-7-9-a-7-5---3---2--35---3--20---'},
+ {id:'cl_16',name:'Hungarian Dance No. 5',artist:'Brahms',cat:'classical',bpm:146,t:43,r:67,pr:[0,7,0,7],mel:'0--37---8--75-3-2-3-5-3-2-0-----7-a-c-a-7-5-3-0-'},
+ {id:'cl_17',name:'Nocturne Op. 9 No. 2',artist:'Chopin',cat:'classical',bpm:92,t:39,r:63,pr:[0,5,7,0],mel:'7---c---a-9-a-7---5---7---8-7-5-3---0---5---7---3---'},
+ {id:'cl_18',name:'Minuet in G',artist:'Bach',cat:'classical',bpm:116,t:43,r:67,pr:[0,5,7,0],mel:'7-02457-0-0-9-579bc-0-0-5-75424-54202-420b0---'},
+ {id:'cl_19',name:'Prelude in C Major',artist:'Bach',cat:'classical',bpm:106,t:48,r:60,pr:[0,2,7,0],mel:'047ce7ce047ce7ce029df9df029df9dfb27df7dfb27df7df'},
+ {id:'cl_20',name:'Clair de Lune',artist:'Debussy',cat:'classical',bpm:88,t:49,r:61,pr:[0,5,3,-2],mel:'9---7---5---3---5-7-5---3---0---3-5-3---0---....'},
+ {id:'cl_21',name:'The Entertainer',artist:'Scott Joplin',cat:'classical',bpm:128,t:48,r:60,pr:[0,5,7,0],mel:'234c-4c-4c---cdefecdf-e-c---234c-4c-4c---agfec---'},
+ {id:'cl_22',name:'Can-Can (Infernal Galop)',artist:'Offenbach',cat:'classical',bpm:162,t:50,r:62,pr:[0,7,0,7],mel:'0-0-2-5-4-2-7-7-7-9-4-5-2-2-2-4-2-0-b-9-7-5-4-2-0---'},
+ {id:'cl_23',name:'The Blue Danube',artist:'Strauss',cat:'classical',bpm:122,t:50,r:62,pr:[0,0,7,7],mel:'0-4-7-7---c-c---9-9---0-4-7-7---e-e---c-c---2-5-9-9---'},
+ {id:'cl_24',name:'Danse Macabre',artist:'Saint-Saens',cat:'classical',bpm:140,t:43,r:67,pr:[0,6,0,7],mel:'0-6-0-6-7-5-3-2-0-3-7-a-c-a-7-3-6-0-6-0-7-3-2-0-'},
+ // ---- 24 Original UltimateGames Arcade Tracks ----
+ {id:'orig_1',name:'Neon Horizon',artist:'UltimateGames',cat:'original',bpm:134,t:45,r:64,pr:[0,-4,3,-2],mel:'0-3-7-a-c-a-7-3-5-7-a-c-e-c-a-7-0-3-7-c-a-7-5-3-2-5-7-a-7-5-3-0-'},
+ {id:'orig_2',name:'Cyber Drift',artist:'UltimateGames',cat:'original',bpm:144,t:40,r:64,pr:[0,3,5,7],mel:'007-00a-00c-a-7-337-33a-55c-77e-007-00a-c-e-f-e-c-a-7-5-3-2-0---'},
+ {id:'orig_3',name:'Hyperdrive 160',artist:'UltimateGames',cat:'original',bpm:160,t:43,r:67,pr:[0,5,7,10],mel:'037ac730058ce85007adfda7037acfe7037ac730259ce952'},
+ {id:'orig_4',name:'Starlight Run',artist:'UltimateGames',cat:'original',bpm:128,t:48,r:67,pr:[0,-3,-7,-5],mel:'7-9-c---e-c-9-7-5-7-9---c-9-7-5-4-7-c---e-g-e-c-9-7-5-4-0-------'},
+ {id:'orig_5',name:'Laser Grid',artist:'UltimateGames',cat:'original',bpm:150,t:41,r:65,pr:[0,1,3,1],mel:'0-0-c-0-a-0-7-6-0-0-c-0-f-e-c-a-1-1-d-1-c-1-8-7-0-3-6-7-a-c-f-c-'},
+ {id:'orig_6',name:'Midnight Arcade',artist:'UltimateGames',cat:'original',bpm:118,t:45,r:60,pr:[0,-2,-4,-5],mel:'9---c-e-c-9-7---5-7-9-c-9-7-5---4---7-9-7-5-4-2-0-------4-7-9---'},
+ {id:'orig_7',name:'Boss Rush Omega',artist:'UltimateGames',cat:'original',bpm:172,t:38,r:62,pr:[0,1,6,1],mel:'01030607a76310100103060ac96310100367acfeecaf7630'},
+ {id:'orig_8',name:'Pixel Pulse',artist:'UltimateGames',cat:'original',bpm:136,t:48,r:64,pr:[0,7,9,5],mel:'0-4-7-c-7-4-0-4-2-5-9-e-9-5-2-5-4-7-c-g-c-7-4-7-5-9-c-e-c-9-7-4-'},
+ {id:'orig_9',name:'Velocity X',artist:'UltimateGames',cat:'original',bpm:164,t:45,r:69,pr:[0,-2,3,5],mel:'0-7-a-c-0-7-a-e-2-9-c-e-2-9-c-g-3-a-c-f-3-a-c-e-5-c-e-g-e-c-a-7-'},
+ {id:'orig_10',name:'Prism Cascade',artist:'UltimateGames',cat:'original',bpm:130,t:47,r:66,pr:[0,4,7,2],mel:'c974202479ce9742e974202479cg9742a7420-2-4-7-9-c-e---c---9---7---'},
+ {id:'orig_11',name:'Void Walker',artist:'UltimateGames',cat:'original',bpm:122,t:36,r:60,pr:[0,3,-2,-4],mel:'0---3-2-0---7---6---3-2-0-------3---7-6-3---a---9---7-3-0-------'},
+ {id:'orig_12',name:'Solar Flare',artist:'UltimateGames',cat:'original',bpm:148,t:43,r:67,pr:[0,2,4,7],mel:'0-2-4-7-9-7-4-2-4-7-9-c-e-c-9-7-7-9-c-e-g-e-c-9-e-c-9-7-4-2-0---'},
+ {id:'orig_13',name:'Quantum Leap',artist:'UltimateGames',cat:'original',bpm:156,t:42,r:66,pr:[0,5,3,7],mel:'07c707e707f7e7c73ac73ae73af7e7c75ce75cg75cf7e7c7'},
+ {id:'orig_14',name:'Turbo Overdrive',artist:'UltimateGames',cat:'original',bpm:176,t:40,r:64,pr:[0,0,3,5],mel:'003377aa0033ccaa5577aacc77aaccee0077aaccffcca730'},
+ {id:'orig_15',name:'Crystal Cavern',artist:'UltimateGames',cat:'original',bpm:114,t:45,r:69,pr:[0,3,7,5],mel:'0-7-3-a-7-c-a-e-c-a-7-3-0-3-7---2-9-5-c-9-e-c-g-e-c-9-5-2-------'},
+ {id:'orig_16',name:'Electric Storm',artist:'UltimateGames',cat:'original',bpm:158,t:41,r:65,pr:[0,3,6,5],mel:'0-3-6-9-c-9-6-3-0-3-7-a-e-a-7-3-6-9-c-f-c-9-6-3-5-8-c-e-c-8-5-0-'},
+ {id:'orig_17',name:'Synthwave Sunset',artist:'UltimateGames',cat:'original',bpm:116,t:48,r:60,pr:[0,-4,-7,-5],mel:'7---9-c-e---c-9-7---5-4-0-------5---7-9-c---9-7-5---4-2-0-------'},
+ {id:'orig_18',name:'Neon Labyrinth',artist:'UltimateGames',cat:'original',bpm:142,t:46,r:65,pr:[0,-2,1,-4],mel:'035787530358a8531468a8640357a7530357c7532579c975'},
+ {id:'orig_19',name:'Gravity Shift',artist:'UltimateGames',cat:'original',bpm:138,t:43,r:62,pr:[0,7,3,10],mel:'c---7-3-0-3-7-c-e---a-5-2-5-a-e-g---c-7-3-7-c-g-f---c-a-7-5-3-0-'},
+ {id:'orig_20',name:'Apex Circuit',artist:'UltimateGames',cat:'original',bpm:166,t:45,r:64,pr:[0,5,7,12],mel:'0-0-7-a-c-a-7-5-0-0-a-c-e-c-a-7-5-5-c-e-g-e-c-a-7-7-e-g-i-g-e-c-'},
+ {id:'orig_21',name:'Shadow Runner',artist:'UltimateGames',cat:'original',bpm:146,t:39,r:63,pr:[0,1,3,0],mel:'0-1-3-7-6-3-1-0-0-1-3-a-8-7-3-1-3-6-7-a-c-a-7-6-3-1-0-1-3-6-7---'},
+ {id:'orig_22',name:'Chromatic Rush',artist:'UltimateGames',cat:'original',bpm:152,t:48,r:64,pr:[0,1,2,3],mel:'0123456789abcdefedcba98765432100024579abcegfedcb'},
+ {id:'orig_23',name:'Cosmo Bounce',artist:'UltimateGames',cat:'original',bpm:132,t:50,r:62,pr:[0,4,7,9],mel:'0-4-7-4-c-7-4-0-2-5-9-5-e-9-5-2-4-7-c-7-g-c-7-4-7-9-c-e-c-9-7-4-'},
+ {id:'orig_24',name:'Ultimate Finale',artist:'UltimateGames',cat:'original',bpm:180,t:45,r:64,pr:[0,-4,3,7,0,-2,5,7],mel:'037ac-a7358ce-c857adf-da758ce-ec8037acfeecaf76307acfeghgfeca730-'}
+];
+window.MUSIC_LIB=MUSIC_LIB;
+const MAIN_SONG_KEY='gr-main-songs-v1';
+let mainSongs={};
+try{mainSongs=JSON.parse(localStorage.getItem(MAIN_SONG_KEY)||'{}')||{}}catch(e){mainSongs={}}
+const getSongById=id=>MUSIC_LIB.find(s=>s.id===id)||null;
+const getMainSong=i=>getSongById(mainSongs[i])||MUSIC_LIB[i]||MUSIC_LIB[0];
+const isMainSongCustom=i=>!!(mainSongs[i]&&mainSongs[i]!=='main_'+i&&getSongById(mainSongs[i]));
+function setMainSong(i,songId){
+ if(!songId||songId==='main_'+i)delete mainSongs[i];
+ else mainSongs[i]=songId;
+ try{localStorage.setItem(MAIN_SONG_KEY,JSON.stringify(mainSongs))}catch(e){}
+ if(st==='menu')renderMenu();
+}
 const LABEL={gates:'GATES',scatter:'SCATTER',corridor:'TUNNEL',lattice:'PILLARS',diagonal:'DIAGONAL',slalom:'SLALOM',bricks:'BRICKS',stairs:'STAIRS',pinch:'PINCH',weave:'WEAVE',mix:'GAUNTLET'};const PC={1:'#4da3ff',1.25:'#b6ff3a',1.5:'#ffb020',2:'#ff2bd6',3:'#27f0ff',4:'#ffffff',5:'#a66bff',6:'#ffe600',7:'#ff8ad8',8:'#8affb0',9:'#ffa86b',10:'#ff3030'};const mAt=(p,y)=>{let m=1;for(const q of p)if(q.y<=y)m=q.m;return m};
 const PAT=['gates','scatter','corridor','lattice','diagonal','slalom','bricks'];
 const E=()=>new Uint8Array(10),rowF=f=>{const a=E();for(let c=0;c<10;c++)a[c]=f(c)?1:0;return a},cl=(a,lo,hi)=>Math.max(lo,Math.min(hi,a));
@@ -147,21 +244,22 @@ const save=()=>{try{localStorage.setItem(bestKey(),JSON.stringify(best))}catch(e
 let st='menu',Li=0,G=null,t=0,px=5,py=.5,rt=3,kd=0,td=0,dT=0,shown=0,cp=0,pt=0,pct=0,last=0;
 let cs=0,tn=0,cS='',cT=9,ec=-3,tool='b',CL;const NR=1300,tb=document.getElementById('tb'),ti=document.getElementById('ti');
 const TIPS='<h2>BUILDER TIPS</h2>'+['SPIKE (red) kills on any touch. SOLID (blue-grey) is safe to scrape along from the side but kills head-on. ERASE removes. Tap or drag on the grid to paint.','SPEED PORTALS: pick 1×, 1.25×, 1.5×, 2×, 3×, 4×, 5×, 6×, 7×, 8×, 9× or 10× (3× and up are builder only), then tap a row. Forward and sideways speed change from that row on. Tap the same row again to remove it.','TEXT: type words in the box, pick TEXT, tap a row. Players see the words for 3 seconds when they reach it. Tap a marked row with an empty box to delete it.','MOVE: pick MOVE and drag a block to another square. The block stays put in the editor (a dashed outline shows where it will go). In the game it slides there when you get within 8 rows of it and arrives 4 rows before you reach it. Only distance ahead counts, not sideways.','SCROLL: mouse wheel, the ▲ ▼ buttons or the up/down arrow keys. Bottom is the start, top is the finish.','TIMELINE: blue lines mark every 10 seconds. The gold FINISH line sits right after the last block you place, so the level ends there.','MUSIC: import an audio file (mp3, wav, ogg...) to use as the song. It starts with the level and is remembered on this device. With no file you get a built-in beat that follows your speed portals.','Leave the first rows empty as a runway and keep gaps at least 2 blocks wide: you move sideways as fast as you move forward.','EAR (👂): press it to preview. A white line starts at the bottom of the screen and travels at the real speed of that part of the level, portals included, while the song plays from there. Press it again to stop.','Press PLAY to test. Your level saves automatically on this device.'].map(s=>'<p style="text-align:left;width:84%">• '+s+'</p>').join('')+'<button data-a="close" style="--c:#4da3ff">CLOSE</button>';
-function newCL(){CL={buf:null,fn:'',rows:Array.from({length:NR},E),por:[],txt:[],mv:[],v:3}}
-function saveCL(){try{localStorage.setItem(lk(cs),JSON.stringify({v:CL.v,por:CL.por,txt:CL.txt,rows:CL.rows.map(a=>Array.from(a).join('')).join('|'),mv:CL.mv}))}catch(e){}push(cs)}
-function loadCL(){newCL();try{const d=JSON.parse(localStorage.getItem(lk(cs)));if(d){CL.v=3;CL.por=d.por||[];CL.txt=d.txt||[];CL.mv=d.mv||[];d.rows.split('|').forEach((s,i)=>{if(i<NR)for(let c=0;c<10;c++)CL.rows[i][c]=+s[c]||0})}}catch(e){}}
+function newCL(){CL={buf:null,fn:'',songId:'',rows:Array.from({length:NR},E),por:[],txt:[],mv:[],v:3}}
+function saveCL(){try{localStorage.setItem(lk(cs),JSON.stringify({v:CL.v,songId:CL.songId||'',por:CL.por,txt:CL.txt,rows:CL.rows.map(a=>Array.from(a).join('')).join('|'),mv:CL.mv}))}catch(e){}push(cs)}
+function loadCL(){newCL();try{const d=JSON.parse(localStorage.getItem(lk(cs)));if(d){CL.v=3;CL.songId=d.songId||'';CL.por=d.por||[];CL.txt=d.txt||[];CL.mv=d.mv||[];d.rows.split('|').forEach((s,i)=>{if(i<NR)for(let c=0;c<10;c++)CL.rows[i][c]=+s[c]||0})}}catch(e){}}
 loadCL();addEventListener('pagehide',()=>{if(st=='edit')saveCL()});
 const hasCL=()=>CL.rows.some(a=>a.some(v=>v));
 function lay(){const por=[{y:0,m:1},...CL.por.map(p=>({y:p.row+.5,m:p.m})).sort((a,b)=>a.y-b.y)];let L=-1;for(let r=NR-1;r>=0;r--)if(CL.rows[r].some(v=>v)){L=r;break}for(const m of CL.mv)L=Math.max(L,m.tr);const ye=Math.max(L+3,10);let y=.5,t=0,nx=10;const mk=[];while(y<ye){y+=CL.v*mAt(por,y)*.02;t+=.02;if(t>=nx-1e-6){mk.push(y);nx+=10}}return{por,ye,mk,T:t}}
-function buildCustom(){const l=lay(),rw=CL.rows.map(a=>a.slice()),mv=CL.mv.filter(m=>rw[m.r][m.c]).map(m=>({r:m.r,c:m.c,tr:m.tr,tc:m.tc,q:rw[m.r][m.c]}));mv.forEach(m=>rw[m.r][m.c]=0);return{mv,rows:rw,v:CL.v,ph:[{row:0,label:'CUSTOM',m:1}],lv:{n:((LS.find(q=>q.id==cs)||{}).n||'CUSTOM'),col:'#4da3ff'},por:l.por,ye:l.ye,T:l.T,txt:CL.txt.slice().sort((a,b)=>a.row-b.row),buf:CL.buf}}
+function buildCustom(){const l=lay(),rw=CL.rows.map(a=>a.slice()),mv=CL.mv.filter(m=>rw[m.r][m.c]).map(m=>({r:m.r,c:m.c,tr:m.tr,tc:m.tc,q:rw[m.r][m.c]}));mv.forEach(m=>rw[m.r][m.c]=0);const sp=getSongById(CL.songId);const songLbl=CL.buf?CL.fn:(sp?sp.name+' - '+sp.artist:'');return{mv,rows:rw,v:CL.v,ph:[{row:0,label:'CUSTOM',m:1}],lv:{n:((LS.find(q=>q.id==cs)||{}).n||'CUSTOM'),col:'#4da3ff',song:songLbl},por:l.por,ye:l.ye,T:l.T,txt:CL.txt.slice().sort((a,b)=>a.row-b.row),buf:CL.buf,songSpec:sp}}
+function updateMusicBtn(){const b=tb.querySelector('[data-a=music]');if(!b)return;if(CL.buf)b.textContent='♪ '+CL.fn.slice(0,10);else{const sp=getSongById(CL.songId);b.textContent=sp?'♪ '+sp.name.slice(0,10):'♪ MUSIC'}}
 function hl(){tb.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t==tool))}
-function openEd(){ni.value=adminEditDoc?(adminEditDoc.name||''):((LS.find(q=>q.id==cs)||{}).n||'');if(badY!=null)ec=Math.max(-3,badY-8);st='edit';menu.classList.add('hide');over.classList.add('hide');tb.classList.remove('hide');tb.querySelector('[data-a=base]').textContent='BASE '+CL.v;tb.querySelector('[data-a=music]').textContent=CL.buf?'♪ '+CL.fn.slice(0,10):'♪ MUSIC';tb.querySelector('[data-a=upload]').style.display=adminEditDoc?'none':'';tb.querySelector('[data-a=admsave]').style.display=adminEditDoc?'':'none';tb.querySelector('[data-a=admapprove]').style.display=(adminEditDoc&&adminEditDoc.status!=='approved')?'':'none';hl()}
+function openEd(){ni.value=adminEditDoc?(adminEditDoc.name||''):((LS.find(q=>q.id==cs)||{}).n||'');if(badY!=null)ec=Math.max(-3,badY-8);st='edit';menu.classList.add('hide');over.classList.add('hide');closeMusicLib();tb.classList.remove('hide');tb.querySelector('[data-a=base]').textContent='BASE '+CL.v;updateMusicBtn();tb.querySelector('[data-a=upload]').style.display=adminEditDoc?'none':'';tb.querySelector('[data-a=admsave]').style.display=adminEditDoc?'':'none';tb.querySelector('[data-a=admapprove]').style.display=(adminEditDoc&&adminEditDoc.status!=='approved')?'':'none';hl()}
 function edAct(e){const b=cv.getBoundingClientRect(),c=Math.floor((e.clientX-b.left)/b.width*10),r=Math.floor(ec+(H-(e.clientY-b.top)/b.height*H)/C);if(c<0||c>9||r<0||r>=NR)return;
  if('bsem'.includes(tool))badY=null;if(tool=='m')md=CL.rows[r][c]?{r,c}:null;if(tool=='e')CL.mv=CL.mv.filter(q=>!(q.r==r&&q.c==c));if(tool=='b')CL.rows[r][c]=1;else if(tool=='s')CL.rows[r][c]=2;else if(tool=='e')CL.rows[r][c]=0;
  else if(+tool>0){const m=+tool,i=CL.por.findIndex(p=>p.row==r);if(i>=0){if(CL.por[i].m==m)CL.por.splice(i,1);else CL.por[i].m=m}else CL.por.push({row:r,m})}
  else if(tool=='t'){const s=ti.value.trim().slice(0,60),i=CL.txt.findIndex(p=>p.row==r);if(i>=0)CL.txt.splice(i,1);if(s)CL.txt.push({row:r,s})}}
 function edBtn(b){const a=b.dataset.a;
- if(a=='pause'){if(st=='play'&&!lg)pause()}else if(a=='bot')botBtn();else if(a=='nc'){nc=!nc;b.textContent=ncl()}else if(a=='resume')resume();else if(a=='ear')ear(b);else if(a=='music')fi.click();else if(a=='del'){if(b.dataset.s)delLv(b.dataset.k);else{b.dataset.s=1;b.textContent='SURE?';setTimeout(()=>{delete b.dataset.s;b.textContent='\u{1f5d1}'},2500)}}else if(a=='vsong'){vl=1;fi.click()}else if(a=='new'){adminEditDoc=null;newLv2()}else if(a=='edit'||a=='mine'){if(a=='edit'&&b.dataset.k==null&&adminEditDoc){openEd();return}adminEditDoc=null;if(b.dataset.k!=null)selLv2(b.dataset.k);if(a=='edit')openEd();else start(99)}
+ if(a=='pause'){if(st=='play'&&!lg)pause()}else if(a=='bot')botBtn();else if(a=='nc'){nc=!nc;b.textContent=ncl()}else if(a=='resume')resume();else if(a=='ear')ear(b);else if(a=='music')openMusicLib('custom');else if(a=='msong')openMusicLib('main',+b.dataset.li);else if(a=='mlib')openMusicLib('browse',0);else if(a=='mlclose')closeMusicLib();else if(a=='mlcat'){mlCat=b.dataset.cat||'all';renderMusicLib()}else if(a=='mlpv'){const s=getSongById(b.dataset.sid);if(s)previewSong(s)}else if(a=='mluse'){selectLibSong(b.dataset.sid)}else if(a=='mlreset'){if(mlMode==='main'){setMainSong(mlLi,'');renderMusicLib()}else if(mlMode==='browse'){setMainSong(mlLi,'');renderMusicLib()}}else if(a=='mlfile'){closeMusicLib();fi.click()}else if(a=='del'){if(b.dataset.s)delLv(b.dataset.k);else{b.dataset.s=1;b.textContent='SURE?';setTimeout(()=>{delete b.dataset.s;b.textContent='\u{1f5d1}'},2500)}}else if(a=='vsong'){vl=1;fi.click()}else if(a=='new'){adminEditDoc=null;newLv2()}else if(a=='edit'||a=='mine'){if(a=='edit'&&b.dataset.k==null&&adminEditDoc){openEd();return}adminEditDoc=null;if(b.dataset.k!=null)selLv2(b.dataset.k);if(a=='edit')openEd();else start(99)}
  else if(a=='tab'){menuTab=b.dataset.tab||'levels';renderMenu()}
  else if(a=='upload'){uploadCurrentLevel(false)}
  else if(a=='uploadgo'){uploadCurrentLevel(true)}
@@ -175,7 +273,7 @@ function edBtn(b){const a=b.dataset.a;
  else if(a=='base'){CL.v=CL.v==3?4:CL.v==4?5:3;b.textContent='BASE '+CL.v}
  else if(a=='play'){if(!adminEditDoc)saveCL();start(99)}
  else if(a=='tips')showOver(TIPS);else if(a=='close')over.classList.add('hide');
- else if(a=='clear'){if(b.dataset.s){newCL();if(!adminEditDoc)idb(null);delete b.dataset.s;b.textContent='CLEAR';tb.querySelector('[data-a=base]').textContent='BASE 4';tb.querySelector('[data-a=music]').textContent='♪ MUSIC'}else{b.dataset.s=1;b.textContent='SURE?';setTimeout(()=>{delete b.dataset.s;b.textContent='CLEAR'},2500)}}}
+ else if(a=='clear'){if(b.dataset.s){newCL();if(!adminEditDoc)idb(null);delete b.dataset.s;b.textContent='CLEAR';tb.querySelector('[data-a=base]').textContent='BASE 4';updateMusicBtn()}else{b.dataset.s=1;b.textContent='SURE?';setTimeout(()=>{delete b.dataset.s;b.textContent='CLEAR'},2500)}}}
 function drawEdit(){const l=lay(),sy=y=>H-(y-ec)*C,vis=H/C;
  x.strokeStyle='rgba(255,255,255,.55)';x.lineWidth=1;x.beginPath();for(let i=0;i<=10;i++){x.moveTo(i*C+.5,0);x.lineTo(i*C+.5,H)}for(let k=Math.ceil(ec);k<ec+vis+1;k++){const y=Math.round(sy(k))+.5;x.moveTo(0,y);x.lineTo(W,y)}x.stroke();
  x.fillStyle='#ff2d2d';for(let r=Math.max(0,Math.floor(ec));r<ec+vis+1&&r<NR;r++)for(let c=0;c<10;c++)if(CL.rows[r][c]){x.fillStyle=CL.rows[r][c]==2?'#8d9bd6':'#ff2d2d';x.fillRect(c*C+2,sy(r+1)+2,C-4,C-4)}
@@ -192,8 +290,9 @@ function drawEdit(){const l=lay(),sy=y=>H-(y-ec)*C,vis=H/C;
  x.textAlign='right';x.fillStyle='#4da3ff';x.font='bold 15px monospace';x.fillText('LEVEL BUILDER',W-10,24)}
 function drawTxt(){if(cT<3&&cS){x.globalAlpha=Math.min(1,3-cT);x.font=`bold ${Math.min(32,Math.floor(470/(cS.length*.62)))}px monospace`;x.textAlign='center';x.fillStyle='#fff';x.strokeStyle='#000';x.lineWidth=4;x.strokeText(cS,W/2,H*.3);x.fillText(cS,W/2,H*.3);x.globalAlpha=1}}
 cv.addEventListener('wheel',e=>{if(st=='edit'){e.preventDefault();ec=cl(ec+(e.deltaY<0?3:-3),-3,NR-12)}},{passive:false});
-let nc=false,ac,mg,nb,mI=0,mN=0,mT=0,mS=null,mE=-1;const tp={},tpd=()=>{const v=Object.values(tp);return(v.includes(1)?1:0)-(v.includes(-1)?1:0)},dk=()=>((keys.ArrowRight||keys.KeyD)?1:0)-((keys.ArrowLeft||keys.KeyA)?1:0),fi=document.getElementById('fi');
+let nc=false,ac,mg,nb,mI=0,mN=0,mT=0,mS=null,mE=-1,pvSong=null;const tp={},tpd=()=>{const v=Object.values(tp);return(v.includes(1)?1:0)-(v.includes(-1)?1:0)},dk=()=>((keys.ArrowRight||keys.KeyD)?1:0)-((keys.ArrowLeft||keys.KeyA)?1:0),fi=document.getElementById('fi');
 const DS={bpm:120,r:57,sc:[0,3,5,7,10]},ncl=()=>'NOCLIP: '+(nc?'ON':'OFF'),fq=n=>440*2**((n-69)/12);
+function activeSong(){if(pvSong)return pvSong;if(G&&G.songSpec)return G.songSpec;if(G&&G.lv&&G.lv.mel)return G.lv;return LV[0]}
 function AC(){if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();mg=ac.createGain();mg.gain.value=.4;mg.connect(ac.destination);nb=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}if(ac.state=='suspended')ac.resume();return ac}
 function osc(f,t,d,ty,v,lp){const o=ac.createOscillator(),g=ac.createGain(),l=ac.createBiquadFilter();o.type=ty;o.frequency.value=f;l.type='lowpass';l.frequency.value=lp;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(l);l.connect(g);g.connect(mg);o.start(t);o.stop(t+d+.05)}
 function nz(t,d,v,hp){const s=ac.createBufferSource(),g=ac.createGain(),f=ac.createBiquadFilter();s.buffer=nb;f.type='highpass';f.frequency.value=hp;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(f);f.connect(g);g.connect(mg);s.start(t);s.stop(t+d+.02)}
@@ -207,10 +306,15 @@ function stepMus(i,t0,sd){const S=G.lv.s||DS,m=mAt(G.por,py),e=m>=2?3:m>=1.5?2:m
  if(e!=mE){if(e>=2&&mE>=0&&e>mE)nz(t0,1,.35,2500);mE=e}}
 function tick(){const S=G.lv.s||DS,m=mAt(G.por,py),sd=60/(S.bpm*(1+(m-1)*.4))/4;while(mN<ac.currentTime+.15){stepMus(mI,mN,sd);mI++;mN+=sd}}
 function musicStop(){clearInterval(mT);mT=0;if(mS){try{mS.stop()}catch(e){}mS=null}}
-function musicStart(off){musicStop();AC();if(G.buf){mS=ac.createBufferSource();mS.buffer=G.buf;mS.connect(ac.destination);mS.start(0,off||0)}else{mI=0;mN=ac.currentTime+.05;mE=-1;mT=setInterval(tick2,25)}}
+function stopPreviewSong(){if(pvSong){pvSong=null;musicStop()}}
+function previewSong(s){
+ if(pvSong&&pvSong.id===s.id){stopPreviewSong();renderMusicLib();return}
+ musicStop();AC();pvSong=s;mI=0;mN=ac.currentTime+.05;mE=-1;mT=setInterval(tick2,25);renderMusicLib();
+}
+function musicStart(off){pvSong=null;musicStop();AC();if(G&&G.buf){mS=ac.createBufferSource();mS.buffer=G.buf;mS.connect(ac.destination);mS.start(0,off||0)}else{mI=0;mN=ac.currentTime+.05;mE=-1;mT=setInterval(tick2,25)}}
 function pause(){if(st!='play')return;st='pause';if(ac)ac.suspend();if(document.activeElement)document.activeElement.blur();showOver('<h2>PAUSED</h2><p>press SPACE to resume</p><button data-a="resume" style="--c:#2ee66b">RESUME</button><button data-a="retry" style="--c:'+G.lv.col+'">RETRY</button><button data-a="menu">MENU</button>')}
 function resume(){if(st!='pause')return;st='play';over.classList.add('hide');if(ac)ac.resume()}
-fi.onchange=async()=>{const f=fi.files[0];if(!f)return;if(vl){vl=0;try{AC();const ab=await f.arrayBuffer();idbK('v',{n:f.name,d:ab.slice(0)});VB=await ac.decodeAudioData(ab);GC[5]=null}catch(e){}fi.value='';return}const bt=tb.querySelector('[data-a=music]');bt.textContent='LOADING...';try{AC();const ab=await f.arrayBuffer();idb({n:f.name,d:ab.slice(0)});CL.buf=await ac.decodeAudioData(ab);CL.fn=f.name;bt.textContent='♪ '+f.name.slice(0,10)}catch(e){CL.buf=null;bt.textContent='♪ BAD FILE'}fi.value=''};
+fi.onchange=async()=>{const f=fi.files[0];if(!f)return;if(vl){vl=0;try{AC();const ab=await f.arrayBuffer();idbK('v',{n:f.name,d:ab.slice(0)});VB=await ac.decodeAudioData(ab);GC[5]=null}catch(e){}fi.value='';return}const bt=tb.querySelector('[data-a=music]');bt.textContent='LOADING...';try{AC();const ab=await f.arrayBuffer();idb({n:f.name,d:ab.slice(0)});CL.buf=await ac.decodeAudioData(ab);CL.fn=f.name;CL.songId='';if(!adminEditDoc)saveCL();updateMusicBtn()}catch(e){CL.buf=null;bt.textContent='♪ BAD FILE'}fi.value=''};
 let pv=null;
 function pvStop(){pv=null;musicStop();const b=tb.querySelector('[data-a=ear]');if(b)b.classList.remove('on')}
 function pvUpd(dt){pv.y+=G.v*mAt(G.por,pv.y)*dt;py=pv.y;if(pv.y>ec+13)ec=Math.min(NR-12,pv.y-13);if(pv.y>=G.ye||st!='edit')pvStop()}
@@ -219,7 +323,7 @@ let botOn=false,lg=0,cheated=0,lh='';const GC={},DY=.1176,pcur=()=>cl(Math.floor
 const idbo=()=>new Promise(r=>{const q=indexedDB.open('gr',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)});
 async function idb(v){try{const d=await idbo();if(d)d.transaction('f','readwrite').objectStore('f').put(v,'a'+(cs==0?'':cs))}catch(e){}}
 async function idbGet(){try{const d=await idbo();return await new Promise(r=>{const q=d.transaction('f').objectStore('f').get('a'+(cs==0?'':cs));q.onsuccess=()=>r(q.result);q.onerror=()=>r()})}catch(e){}}
-idbGet().then(async o=>{if(o&&o.d){try{AC();CL.buf=await ac.decodeAudioData(o.d.slice(0));CL.fn=o.n;const b=tb.querySelector('[data-a=music]');if(b)b.textContent='♪ '+o.n.slice(0,10)}catch(e){}}});
+idbGet().then(async o=>{if(o&&o.d){try{AC();CL.buf=await ac.decodeAudioData(o.d.slice(0));CL.fn=o.n;updateMusicBtn()}catch(e){}}});
 function coll(){const R=RP;for(let r=Math.floor(py-R);r<=Math.floor(py+R);r++){const row=G.rows[r];if(!row)continue;for(let c=Math.floor(px-R);c<=Math.floor(px+R);c++){const q=row[c];if(!q||c<0||c>9)continue;const dx=Math.max(c-px,0,px-c-1),dy=Math.max(r-py,0,py-r-1);if(dx*dx+dy*dy>=R*R)continue;if(q==1||(px>c&&px<c+1))return 1;px=px<c+.5?c-R:c+1+R}}return 0}
 function build2(Li){const lv=LV[Li],v=lv.v,L=Li+1,r=mul(9100+Li*131),rows=[],ph=[],por=[],bt=60/lv.bpm,bd=bt*4;
  for(let i=0;i<8;i++)rows.push(E());
@@ -234,15 +338,17 @@ function build2(Li){const lv=LV[Li],v=lv.v,L=Li+1,r=mul(9100+Li*131),rows=[],ph=
   while(tt()<Te)rows.push(E());ye=r0+(Te-Ts)*ev;Ts=Te});
  const c2=rows.map(a=>a.slice());for(let q=0;q<rows.length;q++)for(let c=0;c<10;c++)if(rows[q][c]){const nb=(c>0&&c2[q][c-1])||(c<9&&c2[q][c+1])||(c2[q-1]&&c2[q-1][c])||(c2[q+1]&&c2[q+1][c]);rows[q][c]=nb?2:1}
  for(let i=0;i<14;i++)rows.push(E());const g={rows,v,ph,lv,por,ye,T:Ts,mv:[]};addMv(g,L);return g}
-function stepMus2(i,t0){const has=!!G.lv.song,S=has?G.lv:LV[0],sd=60/S.bpm/4,tm=i*sd,k=i&15,bar=i>>4;let p=0;if(has)for(let q=0;q<G.ph.length;q++)if(G.ph[q].t<=tm+.01)p=q;
- const m=has?G.ph[p].m:mAt(G.por,py),e=m>=2?3:m>=1.5?2:m>1?1:0,nx=has?G.ph[p+1]:G.por.find(q=>q.y>py),rs=nx&&nx.m>m&&(has?nx.t-tm<sd*16:(nx.y-py)/(G.v*m)<3)?1:0,b=S.t+S.pr[bar%S.pr.length];
+function stepMus2(i,t0){const S=activeSong(),sd=60/S.bpm/4,tm=i*sd,k=i&15,bar=i>>4;let e=1,rs=0;
+ if(!pvSong&&G){const hasPh=!!(G.ph&&G.ph.length&&G.ph[0].t!=null);let p=0;if(hasPh)for(let q=0;q<G.ph.length;q++)if(G.ph[q].t<=tm+.01)p=q;
+  const m=hasPh?G.ph[p].m:mAt(G.por,py);e=m>=2?3:m>=1.5?2:m>1?1:0;const nx=hasPh?G.ph[p+1]:G.por.find(q=>q.y>py);rs=nx&&nx.m>m&&(hasPh?nx.t-tm<sd*16:(nx.y-py)/(G.v*m)<3)?1:0}
+ const b=S.t+S.pr[bar%S.pr.length];
  if(!(i&1)){const M=S.mel,j=i>>1,c=M[j%M.length];if(c!='-'&&c!='.'){let n=1;while(M[(j+n)%M.length]=='-'&&n<8)n++;osc(fq(S.r+parseInt(c,36)),t0,n*sd*2*.95,e>=2?'sawtooth':'triangle',e>=2?.1:.2,e>=2?3200:2400)}}
  if(k==0||(e>0&&(k==6||k==10)))osc(fq(b),t0,sd*(k?2:4),'sawtooth',.2,e>1?900:500);
  if(e>0||rs){if(k%4==0)kick(t0,.55);if(k%2==0||e>2||rs)nz(t0,.04,.06,7000)}else if(k%4==2)nz(t0,.04,.04,8000);
  if(e>=2&&(k==4||k==12))nz(t0,.16,.26,1500);
  if(rs)osc(300+(i%32)*40,t0,sd,'sawtooth',.05,5000);
  if(e!=mE){if(e>=2&&mE>=0&&e>mE)nz(t0,1,.35,2500);mE=e}}
-function tick2(){while(mN<ac.currentTime+.15){stepMus2(mI,mN);mI++;mN+=60/(G.lv.song?G.lv:LV[0]).bpm/4}}
+function tick2(){const S=activeSong();while(mN<ac.currentTime+.15){stepMus2(mI,mN);mI++;mN+=60/S.bpm/4}}
 function learn(cb,pass){pass=pass||0;const R=[.42,.37][pass],dy=[.1176,.105][pass],g=G,N=Math.floor((g.ye-.5)/dy)+1,sf=new Uint8Array((N+1)*NP);let n=N;
  (function ch(){const lim=Math.max(0,n-250);for(;n>=lim;n--){const y=.5+n*dy,r0=Math.floor(y-R),r1=Math.floor(y+R),o=n*NP,q=(n+1)*NP;for(let i=0;i<NP;i++)if(!hitAt(g.rows,.45+i*GX,y,R,r0,r1)&&(n==N||(i>0&&sf[q+i-1])||sf[q+i]||(i<NP-1&&sf[q+i+1])))sf[o+i]=1}
   const l=document.getElementById('lp');if(l)l.textContent=Math.min(100,Math.floor((N-n)/N*100))+'%';
@@ -263,7 +369,7 @@ function botD3(s,mm){const P=G.plan,n=cl(Math.floor((py-.5)/P.dy),0,P.N-1),i=cl(
  return cl((X0+j*GX2-px)/(G.v*mm*s),-1,1)}
 const cnt=()=>{try{return +localStorage.getItem('gr-n')||(localStorage.getItem('gr-cl')?1:0)}catch(e){return 0}};
 const myL=()=>Array.from({length:cnt()},(_,k)=>'<div style="display:flex;gap:.4em;width:78%"><button data-a="mine" data-k="'+k+'" style="--c:#4da3ff;width:auto;flex:1"><span>▶ MY LEVEL '+(k+1)+'</span></button><button data-a="edit" data-k="'+k+'" style="--c:#4da3ff;width:auto;flex:0 0 30%"><span>✎ EDIT</span></button></div>').join('');
-function lA(){idbGet().then(async o=>{if(o&&o.d){try{AC();CL.buf=await ac.decodeAudioData(o.d.slice(0));CL.fn=o.n;const b=tb.querySelector('[data-a=music]');if(b)b.textContent='♪ '+o.n.slice(0,10)}catch(e){}}})}
+function lA(){idbGet().then(async o=>{if(o&&o.d){try{AC();CL.buf=await ac.decodeAudioData(o.d.slice(0));CL.fn=o.n;updateMusicBtn()}catch(e){}}else updateMusicBtn()})}
 function selLv(k){if(k==cs)return;cs=k;loadCL();lA()}
 function newLv(){const n=cnt();cs=n;try{localStorage.setItem('gr-n',n+1)}catch(e){}newCL();idb(null);saveCL();openEd()}
 let LS=[],cdb=null,md=null;const ni=document.getElementById('ni');
@@ -493,11 +599,11 @@ function packCL(){
  for(let r=NR-1;r>=0;r--)if(CL.rows[r].some(v=>v)){lastR=r;break}
  for(const m of CL.mv)lastR=Math.max(lastR,m.r,m.tr);
  const rows=[];for(let r=0;r<=Math.max(lastR,0);r++)rows.push(Array.from(CL.rows[r]).join(''));
- return{v:CL.v||3,por:(CL.por||[]).slice(),txt:(CL.txt||[]).slice(),mv:(CL.mv||[]).slice(),rows:rows.join('|')};
+ return{v:CL.v||3,songId:CL.songId||'',por:(CL.por||[]).slice(),txt:(CL.txt||[]).slice(),mv:(CL.mv||[]).slice(),rows:rows.join('|')};
 }
 function loadDataIntoCL(d){
  newCL();if(!d)return;
- CL.v=d.v||3;CL.por=(d.por||[]).map(p=>({...p}));CL.txt=(d.txt||[]).map(p=>({...p}));CL.mv=(d.mv||[]).map(m=>({...m}));
+ CL.v=d.v||3;CL.songId=d.songId||'';CL.por=(d.por||[]).map(p=>({...p}));CL.txt=(d.txt||[]).map(p=>({...p}));CL.mv=(d.mv||[]).map(m=>({...m}));
  if(typeof d.rows==='string'&&d.rows.length){
   d.rows.split('|').forEach((s,i)=>{if(i<NR)for(let c=0;c<10;c++)CL.rows[i][c]=+s[c]||0});
  }
@@ -514,7 +620,87 @@ function buildFromOnlineDoc(doc){
  for(const m of rawMv)L=Math.max(L,m.r,m.tr);
  const ye=Math.max(L+3,10),v=d.v||3;
  let y=.5,T=0;while(y<ye){y+=v*mAt(por,y)*.02;T+=.02}
- return{mv:rawMv,rows:rw,v,ph:[{row:0,label:(doc.name||'ONLINE').toUpperCase().slice(0,18),m:1}],lv:{n:doc.name||'ONLINE LEVEL',col:'#00e5ff'},por,ye,T,txt:(d.txt||[]).slice().sort((a,b)=>a.row-b.row),buf:null};
+ const sp=getSongById(d.songId);
+ return{mv:rawMv,rows:rw,v,ph:[{row:0,label:(doc.name||'ONLINE').toUpperCase().slice(0,18),m:1}],lv:{n:doc.name||'ONLINE LEVEL',col:'#00e5ff',song:sp?(sp.name+' - '+sp.artist):''},por,ye,T,txt:(d.txt||[]).slice().sort((a,b)=>a.row-b.row),buf:null,songSpec:sp};
+}
+let mlMode='browse',mlLi=0,mlCat='all',mlQ='';
+function openMusicLib(mode,li){
+ stopPreviewSong();
+ mlMode=mode||'browse';
+ mlLi=(typeof li==='number'&&li>=0&&li<LV.length)?li:0;
+ mlCat='all';mlQ='';
+ mlib.classList.remove('hide');
+ renderMusicLib(true);
+}
+function closeMusicLib(){
+ stopPreviewSong();
+ mlib.classList.add('hide');
+}
+function selectLibSong(songId){
+ const s=getSongById(songId);if(!s)return;
+ if(mlMode==='custom'){
+  CL.songId=s.id;CL.buf=null;CL.fn='';
+  if(!adminEditDoc){idb(null);saveCL();}
+  updateMusicBtn();
+  closeMusicLib();
+ }else{
+  setMainSong(mlLi,s.id);
+  if(mlMode==='main'){closeMusicLib();}
+  else renderMusicLib(false);
+ }
+}
+function renderMusicLib(rebuildShell){
+ if(mlib.classList.contains('hide'))return;
+ const cntAll=MUSIC_LIB.length;
+ const cntMain=MUSIC_LIB.filter(s=>s.cat==='main').length;
+ const cntCl=MUSIC_LIB.filter(s=>s.cat==='classical').length;
+ const cntOrig=MUSIC_LIB.filter(s=>s.cat==='original').length;
+ const curId=mlMode==='custom'?(CL.buf?'':CL.songId):getMainSong(mlLi).id;
+ const title=mlMode==='main'?`♪ SONG FOR ${LV[mlLi].n}`:(mlMode==='custom'?'♪ LEVEL MUSIC LIBRARY':`♪ MUSIC LIBRARY (${cntAll})`);
+ if(rebuildShell||!mlib.querySelector('.ml-list')){
+  const extraBar=mlMode==='custom'
+   ? `<button data-a="mlfile" style="--c:#b84dff">📁 AUDIO FILE</button>`
+   : (mlMode==='browse'
+      ? `<select id="ml-tgt" aria-label="Target main level">${LV.map((l,i)=>`<option value="${i}"${i===mlLi?' selected':''}>Assign: ${i+1} · ${grEsc(l.n)}</option>`).join('')}</select><button data-a="mlreset" id="ml-rst" style="--c:#ffb020">↺ DEFAULT</button>`
+      : `<button data-a="mlreset" id="ml-rst" style="--c:#ffb020">↺ DEFAULT</button>`);
+  mlib.innerHTML=`<div class="ml-head"><h2 id="ml-title">${grEsc(title)}</h2><button data-a="mlclose">✕</button></div>`
+   +`<div class="ml-bar"><input id="ml-q" type="search" placeholder="Search ${cntAll} songs (classical, synth, BPM)..." value="${grEsc(mlQ)}"></div>`
+   +`<div class="ml-bar">${extraBar}</div>`
+   +`<div class="ml-cats">`
+   +`<button data-a="mlcat" data-cat="all" class="${mlCat==='all'?'on':''}">All (${cntAll})</button>`
+   +`<button data-a="mlcat" data-cat="main" class="${mlCat==='main'?'on':''}">Main (${cntMain})</button>`
+   +`<button data-a="mlcat" data-cat="classical" class="${mlCat==='classical'?'on':''}">Classical (${cntCl})</button>`
+   +`<button data-a="mlcat" data-cat="original" class="${mlCat==='original'?'on':''}">Original (${cntOrig})</button>`
+   +`</div><div class="ml-list" id="ml-list"></div>`;
+  const qi=document.getElementById('ml-q');
+  if(qi)qi.addEventListener('input',()=>{mlQ=qi.value;renderMusicLib(false)});
+  const tg=document.getElementById('ml-tgt');
+  if(tg)tg.addEventListener('change',()=>{mlLi=+tg.value||0;renderMusicLib(false)});
+ }else{
+  const ht=document.getElementById('ml-title');if(ht)ht.textContent=title;
+  mlib.querySelectorAll('.ml-cats button').forEach(b=>b.classList.toggle('on',b.dataset.cat===mlCat));
+ }
+ const rst=document.getElementById('ml-rst');
+ if(rst)rst.style.display=isMainSongCustom(mlLi)?'':'none';
+ const q=mlQ.trim().toLowerCase();
+ const list=MUSIC_LIB.filter(s=>{
+  if(mlCat!=='all'&&s.cat!==mlCat)return false;
+  if(!q)return true;
+  return (s.name+' '+s.artist+' '+s.cat+' '+s.bpm).toLowerCase().includes(q);
+ });
+ const box=document.getElementById('ml-list');
+ if(!box)return;
+ box.innerHTML=list.length?list.map(s=>{
+  const isAct=s.id===curId;
+  const isPv=!!(pvSong&&pvSong.id===s.id);
+  const tagLbl=s.cat==='main'?'MAIN':(s.cat==='classical'?'CLASSICAL':'ORIGINAL');
+  return `<div class="ml-row${isAct?' act':''}${isPv?' pving':''}">`
+   +`<div class="ml-info"><div class="ml-name">${grEsc(s.name)}</div>`
+   +`<div class="ml-sub"><span class="ml-tag ${s.cat}">${tagLbl}</span>${grEsc(s.artist)} · ${s.bpm} BPM</div></div>`
+   +`<button class="ml-pv" data-a="mlpv" data-sid="${s.id}" title="Preview">${isPv?'■':'▶'}</button>`
+   +`<button class="ml-use" data-a="mluse" data-sid="${s.id}">${isAct?'✓ ON':'USE'}</button>`
+   +`</div>`;
+ }).join(''):'<p style="margin:1.2em 0;opacity:.7">No matching songs found.</p>';
 }
 function initOnlineLevels(){
  if(!window.UGAccount)return;
@@ -628,7 +814,13 @@ function renderMenu(){
  const grAv=l=>window.UGAccount&&UGAccount.avatarHtml?(UGAccount.avatarHtml(UGAccount.getAvatar?UGAccount.getAvatar(l.authorUid,l.authorUser):'',l.authorDisp||l.authorUser||'Player',18)+' '):'';
  let bodyHtml='';
  if(menuTab==='levels'){
-  bodyHtml=LV.map((l,i)=>`<button style="--c:${l.col}" data-i="${i}"><span>${i+1} · ${l.n} <small style="opacity:.6">${l.song}</small></span><span>${best[i]!=null?(best[i]>=100?'CLEARED':'best '+best[i]+'%'):'—'}</span></button>`).join('')+myL2()+'<button data-a="new" style="--c:#4da3ff"><span>＋ NEW LEVEL</span><span>build</span></button>'+'<button data-a="vsong" style="--c:#b84dff"><span>♪ VERITY SONG FILE</span><span>load</span></button>';
+  bodyHtml=LV.map((l,i)=>{
+   const sp=getMainSong(i),cust=isMainSongCustom(i);
+   const sTxt=cust?(sp.name+' - '+sp.artist):l.song;
+   return `<div class="gr-lv-row"><button class="gr-lv-main" style="--c:${l.col}" data-i="${i}"><span>${i+1} · ${l.n} <small style="opacity:${cust?.9:.6};color:${cust?'#5ceeff':'inherit'}">${cust?'♪ ':''}${grEsc(sTxt)}</small></span><span>${best[i]!=null?(best[i]>=100?'CLEARED':'best '+best[i]+'%'):'—'}</span></button><button class="gr-lv-song" style="--c:${cust?'#00e5ff':l.col}" data-a="msong" data-li="${i}" title="Choose song for ${grEsc(l.n)}">♪</button></div>`;
+  }).join('')
+  +`<button data-a="mlib" style="--c:#00e5ff"><span>♪ MUSIC LIBRARY (${MUSIC_LIB.length} SONGS)</span><span>browse</span></button>`
+  +myL2()+'<button data-a="new" style="--c:#4da3ff"><span>＋ NEW LEVEL</span><span>build</span></button>'+'<button data-a="vsong" style="--c:#b84dff"><span>♪ VERITY SONG FILE</span><span>load</span></button>';
  }else if(menuTab==='online'){
   bodyHtml=approved.length
    ? approved.map(l=>`<div class="gr-ol-row">
@@ -655,11 +847,12 @@ function renderMenu(){
  menu.innerHTML='<h1>GRID RUNNER</h1>'+accBar+tabs+bodyHtml;
  menu.classList.remove('hide');over.classList.add('hide');
 }
-function start(i){pvStop();musicStop();Li=i;tb.classList.add('hide');tn=0;cS='';cT=9;
+function start(i){pvStop();stopPreviewSong();closeMusicLib();musicStop();Li=i;tb.classList.add('hide');tn=0;cS='';cT=9;
  if(i===200&&curOnlineDoc){G=buildFromOnlineDoc(curOnlineDoc)}
- else{curOnlineDoc=null;G=i>50?buildCustom():(GC[i]||(GC[i]=(LV[i].hand==3?buildKinetic():LV[i].hand==2?buildFinalChallenge():LV[i].hand?buildVerity():build2(i))))}
+ else if(i>50){curOnlineDoc=null;G=buildCustom()}
+ else{curOnlineDoc=null;G=GC[i]||(GC[i]=(LV[i].hand==3?buildKinetic():LV[i].hand==2?buildFinalChallenge():LV[i].hand?buildVerity():build2(i)));G.songSpec=getMainSong(i);if(i===5)G.buf=isMainSongCustom(5)?null:VB}
  if(i>50&&i!==200){const sg=csg();if(CPL.sg==sg&&CPL.plan)G.plan=CPL.plan}bs.n=-1;cheated=0;if(!G.plan)botOn=false;t=0;px=5;py=.5;rt=3;dT=0;shown=0;cp=0;pt=0;st='ready';menu.classList.add('hide');over.classList.add('hide')}
-function toMenu(){pvStop();musicStop();nc=false;botOn=false;if(st=='edit'){if(adminEditDoc){adminEditDoc=null;loadCL()}else saveCL()}st='menu';tb.classList.add('hide');renderMenu()}
+function toMenu(){pvStop();stopPreviewSong();closeMusicLib();musicStop();nc=false;botOn=false;if(st=='edit'){if(adminEditDoc){adminEditDoc=null;loadCL()}else saveCL()}st='menu';tb.classList.add('hide');renderMenu()}
 function die(){musicStop();st='dead';dT=0;shown=0;pct=Math.min(99,Math.floor((py-.5)/(G.ye-.5)*100));if(!cheated&&Li<200){best[Li]=Math.max(best[Li]||0,pct);save()}}
 function win(){musicStop();st='win';t=60;let gpMsg='';if(!cheated&&Li<200){best[Li]=100;save();if(Li>=0&&Li<=4&&window.UGAccount&&UGAccount.awardGP){const gp=Li+1;UGAccount.awardGP(gp,'Grid Runner '+G.lv.n+' clear');gpMsg=` <b style="color:#facc15">+${gp} GP!</b>`}}showOver(`<h2 style="color:${G.lv.col}">LEVEL COMPLETE</h2><p>${grEsc(G.lv.n)} cleared${cheated?' (cheated run, not saved)':''}${gpMsg}</p>`+(Li<LV.length-1?'<button data-a="next" style="--c:#2ee66b">NEXT LEVEL</button>':'')+'<button data-a="retry">REPLAY</button><button data-a="menu">MENU</button>')}
 function showOver(h){lh=h;const g=st=='dead'||st=='win'||st=='pause',lb=g&&G?(Li===200?('<p>CURRENT '+(st=='win'?100:pcur())+'%</p>'):('<p>CURRENT '+(st=='win'?100:pcur())+'% · BEST '+(best[Li]||0)+'%</p>')):'';const isAdm=!!(window.UGAccount&&UGAccount.getState().admin);over.innerHTML=(g?h.replace('</h2>','</h2>'+lb):h)+(g?'<button data-a="bot" style="--c:#7cf">PATHFINDER: '+(botOn?'ON':'OFF')+'</button><button data-a="nc" style="--c:#ffd400">'+ncl()+'</button>':'')+(g&&Li>50&&Li!==200?'<button data-a="edit" style="--c:#4da3ff">BACK TO EDITOR</button>':'')+(g&&Li===200&&isAdm&&curOnlineDoc?'<button data-a="oledit" data-id="'+grEsc(curOnlineDoc.id)+'" style="--c:#4da3ff">✎ EDIT THIS LEVEL</button>':'');over.classList.remove('hide')}
@@ -686,18 +879,18 @@ function draw(){x.clearRect(0,0,W,H);x.fillStyle='rgba(4,7,16,.34)';x.fillRect(0
  x.fillStyle=lv.col;x.fillRect(0,0,W*Math.min((py-.5)/(G.ye-.5),1),4);
  x.font='bold 15px monospace';x.textAlign='right';x.fillStyle='#fff';const rem=Math.max(0,Math.ceil((G.T||60)-t));x.fillText(mAt(G.por,py)+'× · '+Math.floor(rem/60)+':'+String(rem%60).padStart(2,'0'),W-10,24);x.fillText(pcur()+'%',W-10,44);
  x.textAlign='center';x.fillStyle=lv.col;x.fillText((Li>50?lv.n:`LEVEL ${Li+1} · ${lv.n}`),W/2,24);
- if(st=='ready'){x.font='bold 90px monospace';x.fillStyle='#fff';x.fillText(Math.ceil(rt),W/2,H/2-40);x.font='bold 22px monospace';x.fillStyle=lv.col;x.fillText(G.ph[0].label,W/2,H/2);if(lv.song){x.font='15px monospace';x.fillStyle='#bbb';x.fillText('♪ '+lv.song,W/2,H/2+30)}}
+ if(st=='ready'){x.font='bold 90px monospace';x.fillStyle='#fff';x.fillText(Math.ceil(rt),W/2,H/2-40);x.font='bold 22px monospace';x.fillStyle=lv.col;x.fillText(G.ph[0].label,W/2,H/2);const sn=G.buf?lv.song:(G.songSpec?(G.songSpec.name+' - '+G.songSpec.artist):lv.song);if(sn){x.font='15px monospace';x.fillStyle='#bbb';x.fillText('♪ '+sn,W/2,H/2+30)}}
  else if(st=='play'&&pt<2.2){x.globalAlpha=Math.min(1,2.2-pt);x.font='bold 28px monospace';x.fillStyle=lv.col;x.fillText(G.ph[cp].label+' · '+G.ph[cp].m+'×',W/2,110);x.globalAlpha=1}}
 function loop(ts){const dt=Math.min((ts-last)/1000||0,.05);last=ts;upd(dt);draw();if(st=='play'||st=='dead')drawTxt();requestAnimationFrame(loop)}
 // ---- input
 const keys={};
-addEventListener('keydown',e=>{if(e.target==ti||e.target==ni)return;const k=e.key;if(['ArrowLeft','ArrowRight',' '].includes(k))e.preventDefault();keys[e.code]=1;if(k==' '&&!lg){if(st=='play')pause();else if(st=='pause')resume()}
+addEventListener('keydown',e=>{if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||e.target.tagName==='TEXTAREA')){if(e.key==='Escape'&&!mlib.classList.contains('hide'))closeMusicLib();return}const k=e.key;if(k==='Escape'&&!mlib.classList.contains('hide')){closeMusicLib();return}if(['ArrowLeft','ArrowRight',' '].includes(k))e.preventDefault();keys[e.code]=1;if(k==' '&&!lg){if(st=='play')pause();else if(st=='pause')resume()}
  if(k=='Escape')toMenu();if(st=='edit'){if(k=='ArrowUp'){e.preventDefault();ec=Math.min(NR-12,ec+3)}if(k=='ArrowDown'){e.preventDefault();ec=Math.max(-3,ec-3)}}if((k=='r'||k=='R')&&(st=='dead'||st=='win'))start(Li)});
 addEventListener('keyup',e=>{keys[e.code]=0});addEventListener('blur',()=>{for(const q in keys)keys[q]=0;for(const q in tp)delete tp[q];td=0});
 const tset=e=>{tp[e.pointerId]=e.clientX<window.innerWidth/2?-1:1;td=tpd()};
 cv.addEventListener('pointerdown',e=>{if(st=='edit'){cv.setPointerCapture(e.pointerId);edAct(e)}});
 cv.addEventListener('pointermove',e=>{if(st=='edit'&&e.buttons&&/^[bes]$/.test(tool))edAct(e)});
-addEventListener('pointerdown',e=>{if(st!='play'&&st!='ready')return;if(e.target&&e.target.closest&&e.target.closest('button,input,a,#menu,#over,#tb,#ag-arcade-nav'))return;tset(e)});
+addEventListener('pointerdown',e=>{if(st!='play'&&st!='ready')return;if(e.target&&e.target.closest&&e.target.closest('button,input,select,a,#menu,#over,#mlib,#tb,#ag-arcade-nav'))return;tset(e)});
 addEventListener('pointermove',e=>{if(tp[e.pointerId]!==undefined)tset(e)});
 ['pointerup','pointercancel'].forEach(n=>addEventListener(n,e=>{if(tp[e.pointerId]!==undefined){delete tp[e.pointerId];td=tpd()}}));
 stage.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
