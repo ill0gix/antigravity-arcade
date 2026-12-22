@@ -424,9 +424,15 @@
     return [...byKey.values()];
   }
 
+  let _notifyPending = false;
   function notify() {
-    const snap = getState();
-    listeners.forEach(fn => { try { fn(snap); } catch (e) { console.error(e); } });
+    if (_notifyPending) return;
+    _notifyPending = true;
+    setTimeout(() => {
+      _notifyPending = false;
+      const snap = getState();
+      listeners.forEach(fn => { try { fn(snap); } catch (e) { console.error(e); } });
+    }, 0);
   }
 
   function getState() {
@@ -1900,10 +1906,76 @@
     });
   };
 
+  function installMobileOpt() {
+    if (typeof document === 'undefined' || document.getElementById('ug-mobile-opt')) return;
+    try {
+      const st = document.createElement('style');
+      st.id = 'ug-mobile-opt';
+      st.textContent = `
+        html, body, button, a, input, select, textarea, label, [role="button"] {
+          touch-action: manipulation;
+          -webkit-tap-highlight-color: transparent;
+        }
+        html, body, body *:not(input):not(textarea):not([contenteditable="true"]) {
+          -webkit-user-select: none;
+          user-select: none;
+          -webkit-touch-callout: none;
+        }
+        input, textarea, [contenteditable="true"] {
+          -webkit-user-select: text;
+          user-select: text;
+          -webkit-touch-callout: default;
+        }
+        @media (max-width: 820px), (hover: none) and (pointer: coarse) {
+          .bg-orb, .screen-rgb-glow, #bg-fx, #bg3d {
+            display: none !important;
+            animation: none !important;
+          }
+          .bg-grid, .screen-rgb-edge, .brand-title, .card, .card::before, .card::after, .pill, .ug-gp-ic {
+            animation: none !important;
+          }
+          .brand-title {
+            filter: none !important;
+          }
+          .card {
+            content-visibility: auto;
+            contain-intrinsic-size: 240px;
+          }
+          .card, .card-inner, .ov, #ug-modal, #ug-gp-hud, #ug-gp-modal, .ug-gp-sheet,
+          .ug-sheet, .ug-adm-banner, .ug-dm-toast, .header-bar, .trend-card, .topbar,
+          .pill, .tab-btn, .ug-acc-btn, .search-wrap, .modal, .panel, .hud {
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+          }
+          button, a, .card, .ug-btn, .ug-acc-btn, .tab-btn, .pill {
+            transition-duration: 0.06s !important;
+          }
+        }
+      `;
+      (document.head || document.documentElement).appendChild(st);
+    } catch (_) {}
+
+    // Prevent iOS Safari pinch/double-tap gesture zoom and long-press text magnifier on non-inputs
+    const isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) ||
+      (window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches);
+    if (isTouch) {
+      const stopGesture = (e) => { try { e.preventDefault(); } catch (_) {} };
+      document.addEventListener('gesturestart', stopGesture, { passive: false });
+      document.addEventListener('gesturechange', stopGesture, { passive: false });
+      document.addEventListener('gestureend', stopGesture, { passive: false });
+      document.addEventListener('contextmenu', (e) => {
+        const t = e.target;
+        if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+        e.preventDefault();
+      }, { passive: false });
+    }
+  }
+
   onChange(() => updateGPHud());
 
   if (typeof document !== 'undefined') {
-    const boot = () => { ensureGPHud(); setTimeout(() => { init().catch(() => {}); }, 80); };
+    installMobileOpt();
+    const boot = () => { installMobileOpt(); ensureGPHud(); setTimeout(() => { init().catch(() => {}); }, 80); };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
     else boot();
   }
