@@ -12,7 +12,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);overflow:hid
 #g{display:flex;height:100%;gap:6px;padding:6px}
 #cw{flex:1;position:relative;min-width:0;display:flex;align-items:center}
 canvas{width:100%;max-height:100%;border:4px solid var(--ln);border-radius:14px;background:#000;touch-action:none}
-#hud{position:absolute;top:10px;left:10px;display:flex;gap:6px;flex-wrap:wrap}
+#hud{position:absolute;top:10px;left:10px;right:130px;display:flex;gap:6px;flex-wrap:wrap}
 .chip,button{background:var(--pn);border:3px solid var(--ln);border-radius:12px;color:#fff;padding:5px 10px;font-weight:bold;font-size:15px;box-shadow:0 3px 0 var(--ln)}
 button{cursor:pointer}button:active{transform:translateY(2px);box-shadow:none}button:disabled{opacity:.4}
 .go{background:#3fb950}.rd{background:#d9453d}
@@ -33,7 +33,7 @@ h1{font-size:clamp(34px,7vw,76px);margin:0;color:var(--ac);-webkit-text-stroke:3
 @keyframes walk{from{left:3%}to{left:88%}}
 .ch.f{transform:translateY(120vh) rotate(540deg);opacity:0;animation-play-state:paused}
 .bub{position:fixed;background:#fff;color:#111;border:3px solid #111;border-radius:14px;padding:6px 10px;font-size:14px;z-index:7;pointer-events:none;max-width:200px}
-#ts{position:fixed;top:12px;right:12px;z-index:9;display:flex;flex-direction:column;gap:6px}
+#ts{position:fixed;top:56px;right:12px;z-index:9;display:flex;flex-direction:column;gap:6px}
 @media(max-width:700px){#g{flex-direction:column}#side{width:100%;height:34%}#pal{grid-template-columns:repeat(4,1fr)}}
 </style></head><body>
 <div id="g"><div id="cw"><canvas id="c" width="960" height="600"></canvas>
@@ -255,6 +255,6 @@ drawMenu();requestAnimationFrame(loop);
 </div>
 
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261222m"></script>
-<script src="./ug-account.js?v=20261222m"></script>
+<script src="./orb-wars-net.js?v=20261222n"></script>
+<script src="./ug-account.js?v=20261222n"></script>
 </body></html>

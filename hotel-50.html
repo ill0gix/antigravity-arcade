@@ -130,7 +130,7 @@ if(k=='m'&&state=='play'){mapBig=!mapBig;mapZ=1;mapOff={x:0,y:0}}if(k=='escape')
 if(state=='title'&&k=='h')help=!help;else if(state=='title'&&(k=='enter'||k==' '))reset();else if((state=='dead'||state=='win')&&k=='r')reset();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault()});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 // ---- map ----
-function mbox(){return mapBig?(W<H?{x:W*.05,y:8,w:W*.9,h:H*.5}:{x:W*.4,y:8,w:W*.6-8,h:H*.62}):{x:W-158,y:8,w:150,h:150}}
+function mbox(){return mapBig?(W<H?{x:W*.05,y:54,w:W*.9,h:H*.5}:{x:W*.4,y:54,w:W*.6-8,h:H*.62}):{x:W-158,y:54,w:150,h:150}}
 const XB=()=>{const b=mbox();return{x:b.x+b.w-26,y:b.y+26,r:16}},ZB=k=>{const b=mbox();return{x:b.x+b.w-30-k*44,y:b.y+b.h-30,r:16}};
 function mapDown(x,y,id){const b=mbox();if(x<b.x||x>b.x+b.w||y<b.y||y>b.y+b.h)return false;
 if(!mapBig){mapBig=true;mapZ=1;mapOff={x:0,y:0};return true}
@@ -186,7 +186,7 @@ function drawShop(){if(!shopOpen)return;const bt=shopBtns(),w=bt[0].w;ctx.save()
 ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#ffd447';ctx.font='bold 18px sans-serif';ctx.fillText("JEFF'S SHOP   ⭐ "+stars,W/2,bt[0].y-36);
 for(const b of bt){ctx.fillStyle=b.c&&stars<b.c?'#3a3a3a':'#4a2a5a';ctx.fillRect(b.x,b.y,b.w,b.h);ctx.fillStyle='#fff';ctx.font='15px sans-serif';ctx.fillText(b.l,b.x+b.w/2,b.y+b.h/2)}ctx.restore()}
 function drawToast(){if(!toast)return;ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';const w=Math.min(420,W-20),x=W/2-w/2;ctx.fillStyle='rgba(30,24,0,.92)';ctx.fillRect(x,10,w,58);ctx.strokeStyle='#ffd447';ctx.strokeRect(x,10,w,58);ctx.fillStyle='#ffd447';ctx.font='bold 17px sans-serif';ctx.fillText('🏆 Achievement: '+toast.n,W/2,30);ctx.fillStyle='#ddd';ctx.font='13px sans-serif';ctx.fillText(toast.t,W/2,52);ctx.restore()}
-function drawTitleStats(){ctx.save();ctx.textAlign='right';ctx.textBaseline='top';ctx.fillStyle='#ffd447';ctx.font='bold 20px sans-serif';ctx.fillText('⭐ '+stars+'   🌟 '+megas,W-14,14);ctx.font='13px sans-serif';ctx.fillStyle='#bbb';let y=44;for(const k in ach){ctx.fillText('🏆 '+({sub:'subrooooooooooms',super:'Super star',void:'Space Tourist'}[k]||k),W-14,y);y+=18}ctx.restore()}
+function drawTitleStats(){ctx.save();ctx.textAlign='right';ctx.textBaseline='top';ctx.fillStyle='#ffd447';ctx.font='bold 20px sans-serif';ctx.fillText('⭐ '+stars+'   🌟 '+megas,W-14,58);ctx.font='13px sans-serif';ctx.fillStyle='#bbb';let y=88;for(const k in ach){ctx.fillText('🏆 '+({sub:'subrooooooooooms',super:'Super star',void:'Space Tourist'}[k]||k),W-14,y);y+=18}ctx.restore()}
 const TIPS={Rush:"Rush's light reaches 50 cubics and is blocked by walls, closed doors, closets and beds. When the lights flicker, hide in a closet or under a bed.",Ambush:"Ambush comes back several times. Stay hidden for every pass, but a closet only holds you for 5 seconds, so leave before the screen flashes red.",Seek:"Seek never stops and ignores hiding spots. Keep running with Shift and avoid long detours.",Figure:"Figure can't see you, it only hears. Stand still or hide in a closet, never run, and watch your sound circle.",Halt:"When the warning flashes, turn around and run the other way. Never try to run past Halt.",Spikes:"Watch the floor in the second Seek hall and weave between the spike strips.",Eyes:"Point your flashlight away from Eyes. Looking at them hurts, so turn away and keep moving.",Hide:"Closets only hold you for 5 seconds. Leave before the screen flashes red.",Damage:"Heal with bandages (B) and keep your flashlight off Eyes."};
 function wrapT(t,w){const o=[];let l='';for(const x of t.split(' ')){if(ctx.measureText(l+x).width>w&&l){o.push(l);l=''}l+=x+' '}o.push(l);return o}
 function endBtns(){const w=Math.min(200,W*.42);return[{x:W/2-w-10,y:H*.84,w,h:46,l:'Main menu'},{x:W/2+10,y:H*.84,w,h:46,l:(admin||startIdx>0)?'Restart with modifiers':'Restart'}]}
@@ -881,6 +881,6 @@ requestAnimationFrame(loop);
 </div>
 
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261222m"></script>
-<script src="./ug-account.js?v=20261222m"></script>
+<script src="./orb-wars-net.js?v=20261222n"></script>
+<script src="./ug-account.js?v=20261222n"></script>
 </body></html>
