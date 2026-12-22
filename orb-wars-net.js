@@ -253,8 +253,8 @@
     persistAllLocal(fromRemote ? null : diskOp, null);
     notifyAll();
 
+    if (bcDB) { try { bcDB.postMessage({ tabId, op, path, data: store[path] }); } catch (_) {} }
     if (!fromRemote) {
-      if (bcDB) { try { bcDB.postMessage({ tabId, op, path, data: store[path] }); } catch (_) {} }
       if (!isPrivatePath(path)) sendHubOp({ op, path, data: store[path] });
       const lm = /^lobbies\/([^/]+)/.exec(path);
       if (lm) sendMatchDbOp(lm[1], { op, path, data: store[path] });
@@ -268,6 +268,10 @@
     bcDB.onmessage = (ev) => {
       const m = ev.data;
       if (!m || m.tabId === tabId) return;
+      if (m.kind === 'snap' && m.snap) {
+        mergeSnapshot(m.snap, true);
+        return;
+      }
       if (m.op === 'delete') delete store[m.path];
       else if (m.op === 'set' || m.op === 'update') store[m.path] = preserveProfileRoles(m.path, store[m.path], clone(m.data));
       notifyAll();
@@ -277,9 +281,44 @@
     if (ev.key === DB_KEY) { store = lsGetJson(DB_KEY, store); notifyAll(); }
   });
 
-  // ---------------- Public Directory Hub (Zero-Setup PeerJS) ----------------
-  let hubPeer = null, isHub = false, hubConn = null, hubRetryT = null;
-  const hubClients = new Set();
+  // ---------------- Resilient Multi-Slot Public Mesh Hub (Zero-Setup PeerJS) ----------------
+  const HUB_SLOTS = [HUB_ID, 'ag-orbwars-pub-hub-v2', 'ag-orbwars-pub-hub-v3'];
+  let clientPeer = null;
+  let hostPeer = null, myHubSlot = null;
+  const hubOutConns = new Map(); // slotId -> DataConnection
+  const hubClients = new Set();  // inbound DataConnections when hosting a slot
+  const pendingHubOps = [];
+  const seenOpIds = new Set();
+  const seenSyncIds = new Set();
+  const hubConnectCbs = new Set();
+  let opSeq = 0, syncSeq = 0, hubWatchTimer = null, hubClaimTimer = null;
+
+  function onHubConnect(fn) {
+    hubConnectCbs.add(fn);
+    if (allOpenHubConns().length > 0 || myHubSlot) { try { fn(); } catch (_) {} }
+    return () => hubConnectCbs.delete(fn);
+  }
+  function fireHubConnect() {
+    hubConnectCbs.forEach(fn => { try { fn(); } catch (_) {} });
+  }
+
+  function rememberId(set, id) {
+    if (!id) return false;
+    if (set.has(id)) return true;
+    set.add(id);
+    if (set.size > 1200) {
+      let n = 0;
+      for (const k of set) { set.delete(k); if (++n >= 400) break; }
+    }
+    return false;
+  }
+
+  function allOpenHubConns() {
+    const out = [];
+    for (const c of hubClients) { if (c && c.open) out.push(c); }
+    for (const c of hubOutConns.values()) { if (c && c.open) out.push(c); }
+    return out;
+  }
 
   function getPublicSnapshot() {
     const out = {}, now = Date.now();
@@ -291,106 +330,269 @@
     return out;
   }
 
-  function mergeSnapshot(snap) {
-    if (!snap || typeof snap !== 'object') return;
+  function getPublicDigest() {
+    const map = {}, now = Date.now();
+    for (const [k, v] of Object.entries(store)) {
+      if (!v || isPrivatePath(k)) continue;
+      if (k.startsWith('lobbies/') && k.split('/').length === 2 && now - (v.t || 0) > 120000) continue;
+      map[k] = v.t || 0;
+    }
+    return map;
+  }
+
+  function mergeSnapshot(snap, fromBC) {
+    if (!snap || typeof snap !== 'object') return false;
+    const changedDocs = {};
     let changed = false;
     for (const [k, v] of Object.entries(snap)) {
-      if (isPrivatePath(k)) continue;
+      if (!v || isPrivatePath(k)) continue;
       const cur = store[k];
-      if (!cur || (v && (v.t || 0) >= (cur.t || 0))) {
+      const vt = v.t || 0, ct = cur ? (cur.t || 0) : -1;
+      if (!cur || vt > ct) {
         store[k] = preserveProfileRoles(k, cur, clone(v));
+        changedDocs[k] = store[k];
         changed = true;
-      } else if (k.startsWith('profiles/') && cur && v && (v.roleT || 0) > (cur.roleT || 0)) {
+      } else if (vt === ct) {
+        const next = preserveProfileRoles(k, cur, clone(v));
+        if (JSON.stringify(cur) !== JSON.stringify(next)) {
+          store[k] = next;
+          changedDocs[k] = store[k];
+          changed = true;
+        }
+      } else if (k.startsWith('profiles/') && cur && (v.roleT || 0) > (cur.roleT || 0)) {
         store[k] = Object.assign({}, cur, { verified: !!v.verified, vip: !!v.vip, isAdmin: !!v.isAdmin, roleT: v.roleT, t: Math.max(cur.t || 0, v.t || 0) });
+        changedDocs[k] = store[k];
         changed = true;
       }
     }
-    if (changed) { persistAllLocal(null, null); notifyAll(); }
+    if (changed) {
+      persistAllLocal(null, null);
+      notifyAll();
+      if (!fromBC && bcDB) { try { bcDB.postMessage({ tabId, kind: 'snap', snap: changedDocs }); } catch (_) {} }
+    }
+    return changed;
   }
 
-  function sendHubOp(pkt) {
-    if (isHub) {
-      for (const c of hubClients) { try { if (c.open) c.send({ kind: 'dbop', pkt }); } catch (_) {} }
-    } else if (hubConn && hubConn.open) {
-      try { hubConn.send({ kind: 'dbop', pkt }); } catch (_) {}
+  function flushPendingHubOps(conn) {
+    if (!pendingHubOps.length || !conn || !conn.open) return;
+    const copy = pendingHubOps.splice(0, pendingHubOps.length);
+    for (const pkt of copy) {
+      try { conn.send({ kind: 'dbop', pkt }); } catch (_) {}
     }
   }
 
-  function scheduleHubReconnect(delayMs) {
-    if (hubRetryT) clearTimeout(hubRetryT);
-    hubRetryT = setTimeout(() => {
-      hubRetryT = null;
-      if (isHub || (hubConn && hubConn.open)) return;
-      if (hubPeer) { try { hubPeer.destroy(); } catch (_) {} hubPeer = null; }
+  function sendHubOp(pkt) {
+    if (!pkt) return;
+    if (!pkt.opId) pkt.opId = tabId + '_' + (++opSeq) + '_' + Date.now().toString(36);
+    rememberId(seenOpIds, pkt.opId);
+    const conns = allOpenHubConns();
+    if (!conns.length) {
+      pendingHubOps.push(pkt);
+      if (pendingHubOps.length > 200) pendingHubOps.shift();
+      ensureHubConnected();
+      return;
+    }
+    for (const c of conns) {
+      try { c.send({ kind: 'dbop', pkt }); } catch (_) {}
+    }
+  }
+
+  function handleHubData(conn, msg) {
+    if (!msg) return;
+    conn._lastSeen = Date.now();
+    if (msg.kind === 'ping') {
+      try { if (conn.open) conn.send({ kind: 'pong', t: msg.t }); } catch (_) {}
+      return;
+    }
+    if (msg.kind === 'pong') return;
+    if (msg.kind === 'digest' && msg.map && typeof msg.map === 'object') {
+      const pub = getPublicSnapshot();
+      const missing = {};
+      let count = 0;
+      for (const [k, v] of Object.entries(pub)) {
+        const remoteT = msg.map[k];
+        if (remoteT === undefined || (v.t || 0) > remoteT) {
+          missing[k] = v;
+          count++;
+        }
+      }
+      if (count > 0 && conn.open) {
+        const sid = tabId + '_s' + (++syncSeq);
+        rememberId(seenSyncIds, sid);
+        try { conn.send({ kind: 'sync', sid, snap: missing }); } catch (_) {}
+      }
+      return;
+    }
+    if (msg.kind === 'sync' && msg.snap) {
+      if (msg.sid && rememberId(seenSyncIds, msg.sid)) return;
+      mergeSnapshot(msg.snap, false);
+      const relaySid = msg.sid || (tabId + '_s' + (++syncSeq));
+      rememberId(seenSyncIds, relaySid);
+      for (const c of allOpenHubConns()) {
+        if (c !== conn && c.open) try { c.send({ kind: 'sync', sid: relaySid, snap: msg.snap }); } catch (_) {}
+      }
+      return;
+    }
+    if (msg.kind === 'dbop' && msg.pkt) {
+      const p = msg.pkt;
+      if (p.opId && rememberId(seenOpIds, p.opId)) return;
+      applyOpLocal(p.op, p.path, p.data, true);
+      const merged = (p.op === 'delete')
+        ? { kind: 'dbop', pkt: p }
+        : { kind: 'dbop', pkt: { op: p.op, path: p.path, data: store[p.path], opId: p.opId } };
+      for (const c of allOpenHubConns()) {
+        if (c !== conn && c.open) try { c.send(merged); } catch (_) {}
+      }
+      if (p.path && p.path.startsWith('profiles/') && store[p.path] && p.data && (store[p.path].roleT || 0) > (p.data.roleT || 0) && conn.open) {
+        try { conn.send(merged); } catch (_) {}
+      }
+    }
+  }
+
+  function wireHubConn(conn, slotId) {
+    conn._lastSeen = Date.now();
+    const onOpen = () => {
+      if (conn._agOpened) return;
+      conn._agOpened = true;
+      conn._lastSeen = Date.now();
+      if (!slotId) hubClients.add(conn);
+      const sid = tabId + '_s' + (++syncSeq);
+      rememberId(seenSyncIds, sid);
+      try { conn.send({ kind: 'sync', sid, snap: getPublicSnapshot() }); } catch (_) {}
+      flushPendingHubOps(conn);
+      fireHubConnect();
+    };
+    conn.on('open', onOpen);
+    if (conn.open) onOpen();
+    conn.on('data', (msg) => handleHubData(conn, msg));
+    const cleanup = () => {
+      if (slotId) {
+        if (hubOutConns.get(slotId) === conn) hubOutConns.delete(slotId);
+      } else {
+        hubClients.delete(conn);
+      }
+      if (allOpenHubConns().length === 0 && !myHubSlot) scheduleClaimCheck(900);
+    };
+    conn.on('close', cleanup);
+    conn.on('error', cleanup);
+  }
+
+  function connectToAllSlots() {
+    if (!clientPeer || clientPeer.destroyed || !clientPeer.open) return;
+    for (const slot of HUB_SLOTS) {
+      if (slot === myHubSlot) continue;
+      const existing = hubOutConns.get(slot);
+      if (existing && (existing.open || Date.now() - (existing._createdAt || 0) < 6000)) continue;
+      try {
+        const c = clientPeer.connect(slot, { reliable: true });
+        c._createdAt = Date.now();
+        hubOutConns.set(slot, c);
+        wireHubConn(c, slot);
+      } catch (_) {}
+    }
+  }
+
+  function scheduleClaimCheck(delayMs) {
+    if (hubClaimTimer) clearTimeout(hubClaimTimer);
+    hubClaimTimer = setTimeout(() => {
+      hubClaimTimer = null;
+      if (myHubSlot || allOpenHubConns().length > 0) return;
+      claimFreeHubSlot(0);
+    }, delayMs || 1500);
+  }
+
+  function claimFreeHubSlot(idx) {
+    if (typeof global.Peer === 'undefined' || myHubSlot || idx >= HUB_SLOTS.length) return;
+    const slot = HUB_SLOTS[idx];
+    try {
+      if (hostPeer) { try { hostPeer.destroy(); } catch (_) {} hostPeer = null; }
+      const hp = new global.Peer(slot, ICE_CFG);
+      hostPeer = hp;
+      hp.on('open', () => {
+        if (hp !== hostPeer) return;
+        myHubSlot = slot;
+        // Drop any self-connection to our own slot, and bridge to other slots
+        const selfConn = hubOutConns.get(slot);
+        if (selfConn) { try { selfConn.close(); } catch (_) {} hubOutConns.delete(slot); }
+        connectToAllSlots();
+        fireHubConnect();
+      });
+      hp.on('disconnected', () => {
+        if (hp === hostPeer && !hp.destroyed) { try { hp.reconnect(); } catch (_) {} }
+      });
+      hp.on('connection', (conn) => wireHubConn(conn, null));
+      hp.on('error', (err) => {
+        if (hp !== hostPeer) return;
+        myHubSlot = null;
+        try { hp.destroy(); } catch (_) {}
+        hostPeer = null;
+        if (err && err.type === 'unavailable-id') {
+          // Slot already owned — connect to it and try claiming next backup slot if still isolated
+          connectToAllSlots();
+          if (idx + 1 < HUB_SLOTS.length) {
+            setTimeout(() => { if (!myHubSlot && allOpenHubConns().length === 0) claimFreeHubSlot(idx + 1); }, 350);
+          }
+        }
+      });
+    } catch (_) {}
+  }
+
+  function ensureHubConnected() {
+    if (typeof global.Peer === 'undefined') return;
+    if (!clientPeer || clientPeer.destroyed) {
       startPublicHub();
-    }, delayMs || 2500);
+      return;
+    }
+    if (clientPeer.disconnected) {
+      try { clientPeer.reconnect(); } catch (_) {}
+    } else if (clientPeer.open) {
+      connectToAllSlots();
+      if (!myHubSlot && allOpenHubConns().length === 0) scheduleClaimCheck(1500);
+    }
   }
 
   function startPublicHub() {
-    if (typeof global.Peer === 'undefined' || hubPeer) return;
+    if (typeof global.Peer === 'undefined') return;
+    if (clientPeer && !clientPeer.destroyed) { ensureHubConnected(); return; }
     try {
       const p = new global.Peer(undefined, ICE_CFG);
-      hubPeer = p;
+      clientPeer = p;
       p.on('open', () => {
-        if (p !== hubPeer) return;
-        const c = p.connect(HUB_ID, { reliable: true });
-        let opened = false;
-        const fallbackT = setTimeout(() => { if (!opened && p === hubPeer) becomeHub(); }, 2200);
-        c.on('open', () => {
-          opened = true; clearTimeout(fallbackT); hubConn = c; isHub = false;
-          c.send({ kind: 'sync', snap: getPublicSnapshot() });
-        });
-        c.on('data', (msg) => {
-          if (!msg) return;
-          if (msg.kind === 'sync') mergeSnapshot(msg.snap);
-          else if (msg.kind === 'dbop' && msg.pkt) applyOpLocal(msg.pkt.op, msg.pkt.path, msg.pkt.data, true);
-        });
-        c.on('close', () => {
-          if (hubConn === c) hubConn = null;
-          if (!isHub) setTimeout(() => { if (!isHub && (!hubConn || !hubConn.open)) becomeHub(); }, 900);
-        });
-        c.on('error', () => { clearTimeout(fallbackT); if (!opened && p === hubPeer) becomeHub(); });
+        if (p !== clientPeer) return;
+        connectToAllSlots();
+        scheduleClaimCheck(1500);
       });
-      p.on('error', () => { if (!isHub && (!hubConn || !hubConn.open)) scheduleHubReconnect(3000); });
+      p.on('disconnected', () => {
+        if (p === clientPeer && !p.destroyed) { try { p.reconnect(); } catch (_) {} }
+      });
+      p.on('error', () => {
+        if (p === clientPeer && allOpenHubConns().length === 0 && !myHubSlot) scheduleClaimCheck(2000);
+      });
     } catch (_) {}
-  }
 
-  function becomeHub() {
-    if (typeof global.Peer === 'undefined' || isHub) return;
-    try {
-      if (hubPeer) { try { hubPeer.destroy(); } catch (_) {} hubPeer = null; }
-      hubConn = null;
-      const hp = new global.Peer(HUB_ID, ICE_CFG);
-      hubPeer = hp;
-      hp.on('open', () => { if (hp === hubPeer) isHub = true; });
-      hp.on('connection', (conn) => {
-        conn.on('open', () => { hubClients.add(conn); conn.send({ kind: 'sync', snap: getPublicSnapshot() }); });
-        conn.on('data', (msg) => {
-          if (!msg) return;
-          if (msg.kind === 'sync') {
-            mergeSnapshot(msg.snap);
-            for (const c of hubClients) { if (c !== conn && c.open) try { c.send({ kind: 'sync', snap: msg.snap }); } catch (_) {} }
-          } else if (msg.kind === 'dbop' && msg.pkt) {
-            const p = msg.pkt;
-            applyOpLocal(p.op, p.path, p.data, true);
-            const merged = (p.op === 'delete') ? msg : { kind: 'dbop', pkt: { op: p.op, path: p.path, data: store[p.path] } };
-            for (const c of hubClients) { if (c !== conn && c.open) try { c.send(merged); } catch (_) {} }
-            if (p.path && p.path.startsWith('profiles/') && store[p.path] && p.data && (store[p.path].roleT || 0) > (p.data.roleT || 0) && conn.open) {
-              try { conn.send(merged); } catch (_) {}
-            }
+    if (!hubWatchTimer) {
+      hubWatchTimer = setInterval(() => {
+        const now = Date.now();
+        // Keepalive ping & stale-connection pruning
+        for (const c of allOpenHubConns()) {
+          if (now - (c._lastSeen || 0) > 26000) {
+            try { c.close(); } catch (_) {}
+            continue;
           }
-        });
-        conn.on('close', () => hubClients.delete(conn));
-        conn.on('error', () => hubClients.delete(conn));
-      });
-      hp.on('error', (err) => {
-        if (hp !== hubPeer) return;
-        isHub = false;
-        // Another peer already owns HUB_ID — reconnect as a hub client!
-        if (err && err.type === 'unavailable-id') scheduleHubReconnect(600);
-        else scheduleHubReconnect(3000);
-      });
-    } catch (_) {}
+          try { c.send({ kind: 'ping', t: now }); } catch (_) {}
+        }
+        // Lightweight digest sync so no account, online status, message, or GP is ever missed
+        const conns = allOpenHubConns();
+        if (conns.length > 0) {
+          const map = getPublicDigest();
+          for (const c of conns) {
+            try { c.send({ kind: 'digest', map }); } catch (_) {}
+          }
+        }
+        // Reconnect to any open slots or claim a free slot if isolated
+        ensureHubConnected();
+      }, 10000);
+    }
   }
 
   // ---------------- Direct Match Room (Public & Private Room Codes + Live Game Packets) ----------------
@@ -830,6 +1032,26 @@
     setKV(UID_KEY, uid, false);
   }
 
+  function requestSync() {
+    ensureHubConnected();
+    const conns = allOpenHubConns();
+    if (!conns.length) return;
+    const map = getPublicDigest();
+    const snap = getPublicSnapshot();
+    const sid = tabId + '_s' + (++syncSeq);
+    rememberId(seenSyncIds, sid);
+    for (const c of conns) {
+      try { c.send({ kind: 'digest', map }); } catch (_) {}
+      try { c.send({ kind: 'sync', sid, snap }); } catch (_) {}
+    }
+  }
+
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) requestSync();
+    });
+  }
+
   global.AGOrbNet = {
     init,
     db,
@@ -839,6 +1061,8 @@
     promoteToHost,
     reconnectToHost,
     onHostDrop,
+    onHubConnect,
+    requestSync,
     connectMatchByCode,
     attachClientMatchRoom,
     joinLiveRoom,

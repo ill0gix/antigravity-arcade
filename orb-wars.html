@@ -76,8 +76,8 @@ body{text-shadow:0 0 8px rgba(120,220,255,.5),0 0 18px rgba(120,220,255,.22)}
 }
  .on-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;box-shadow:0 0 7px rgba(34,197,94,.85);margin-left:6px;vertical-align:middle}
 </style><script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261222a"></script>
-<script src="./ug-account.js?v=20261222a"></script>
+<script src="./orb-wars-net.js?v=20261222b"></script>
+<script src="./ug-account.js?v=20261222b"></script>
 </head><body>
 <div id="app">
 <div id="hud"><span><b id="you" style="color:#0ff">● YOU</b></span><span><span data-ic="clock"></span> <b id="gt">0:00</b></span><span>Territory <b id="h1">1</b>/100</span><span><span id="l2">Rivals</span> <b id="h2">9</b></span><span>Orbs <b id="h3">0</b></span><span id="stg" style="font-weight:700"></span>
@@ -1046,6 +1046,12 @@ function handleHostMigrate(d){
  if(Number.isInteger(d.oldHost))netLeft.add(d.oldHost);
  if(d.o&&d.n){
   for(let i=0;i<100;i++){const ch=d.o[i],c=cells[i];c.o=ch==='x'?-1:toL(+ch);c.n=d.n[i];c.q=[]}
+  if(Array.isArray(d.qs)){
+   for(const q of d.qs){
+    const c=cells[q[0]];
+    if(c&&c.o>=0)c.q.push({to:q[1],n:q[2],t:0,o:c.o});
+   }
+  }
  }
  if(Number.isInteger(d.oldHost)){const oldL=toL(d.oldHost);if(oldL>=0)cells.forEach(c=>{if(c.o===oldL)c.q=[]})}
  if(d.tm!==undefined)clock=d.tm;
@@ -1062,17 +1068,15 @@ function handleHostMigrate(d){
    for(let L=0;L<netNT;L++){const a=tsSrc[toG(L)];if(a){TS[L].dmg=a[0]||0;TS[L].taken=a[1]||0;TS[L].gain=a[2]||0;TS[L].kills=a[3]||0;TS[L].lost=a[4]||0;TS[L].claims=a[5]||0;TS[L].sent=a[6]||0}}
   }
   TS[0].pkc=Math.max(TS[0].pkc||0,netPk[0]);TS[0].pko=Math.max(TS[0].pko||0,netPk[1]);
-  bombsFly=bombsFly.filter(b=>!b.cl);
-  grow=0;emit=0;netAcc=999;netTickC=0;netHost=true;netGot=true;
+  // Convert client-rendered in-flight bombs into live bombs seamlessly so none vanish
+  bombsFly.forEach(b=>{delete b.cl});
+  netAcc=999;netTickC=0;netHost=true;netGot=true;
   if(ovPage==='wait'){ov.className='hide';ovPage=''}
-  AGOrbNet.promoteToHost(netMid,netCode,netGen,false);
-  if(netDB&&netMid)netDB.doc('lobbies/'+netMid).update({host:netSid,hostGen:netGen,t:Date.now()}).catch(()=>{});
-  netToast('Host left — you are now the host!');
+  try{AGOrbNet.promoteToHost(netMid,netCode,netGen,false)}catch(_){}
   hostTick(200);
  }else{
   netHost=false;
-  AGOrbNet.reconnectToHost(netMid,netCode,netGen);
-  netToast('Host left — '+(netNames[d.newHost]||'another player')+' is now the host!');
+  try{AGOrbNet.reconnectToHost(netMid,netCode,netGen)}catch(_){}
  }
 }
 async function startOnline(host,info,resumeData){stopLobby();const n=info.order.length,me=resumeData&&Number.isInteger(resumeData.me)?resumeData.me:(host?0:info.order.indexOf(netSid));if(me<0){showOnline('The match started without you.');return}
@@ -1171,8 +1175,9 @@ function netCleanup(){clearResumeMatch();const host=netHost,mid=netMid,r=netRoom
      const aliveRem=rem.filter(g=>cells.some(c=>c.o===toL(g)));
      const newHost=(aliveRem.length?aliveRem:rem)[0];
      cells.forEach(c=>{if(c.o===0)c.q=[]});
-     const o=cells.map(c=>c.o<0?'x':toG(c.o)).join(''),n=cells.map(c=>c.n);
-     r.emit('migrate',{newHost,oldHost:myIdx,gen:netGen+1,left:[...netLeft],o,n,tm:Math.round(clock),bt:Math.round(bombT),pbs:packGlobalPB(),ts:packGlobalTS()}).catch(()=>{});
+     const o=cells.map(c=>c.o<0?'x':toG(c.o)).join(''),n=cells.map(c=>c.n),qs=[];
+     cells.forEach((c,i)=>{if(c.o>0&&c.q&&c.q.length)c.q.forEach(q=>{if(q&&Number.isInteger(q.to))qs.push([i,q.to,q.n||0])})});
+     r.emit('migrate',{newHost,oldHost:myIdx,gen:netGen+1,left:[...netLeft],o,n,qs,tm:Math.round(clock),bt:Math.round(bombT),pbs:packGlobalPB(),ts:packGlobalTS()}).catch(()=>{});
      handedOff=true;
     }
    }else{

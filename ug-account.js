@@ -103,7 +103,12 @@
     const now = Date.now();
     if (checkUid && onlineMap[checkUid] && now - (onlineMap[checkUid].t || 0) < ONLINE_MS) return true;
     const k = checkUser ? nk(checkUser) : '';
-    if (k && nameMap[k] && now - (nameMap[k].t || 0) < ONLINE_MS) return true;
+    if (k) {
+      if (nameMap[k] && now - (nameMap[k].t || 0) < ONLINE_MS) return true;
+      for (const v of Object.values(onlineMap)) {
+        if (v && v.user && nk(v.user) === k && now - (v.t || 0) < ONLINE_MS) return true;
+      }
+    }
     return false;
   }
 
@@ -248,12 +253,26 @@
     db.doc('names/' + k).set({ uid, sid, name: state.user, t: now }).catch(() => {});
   }
 
+  let hbWired = false;
   function startPresenceHB() {
     beatPresence();
+    if (!hbWired) {
+      hbWired = true;
+      if (global.AGOrbNet && global.AGOrbNet.onHubConnect) {
+        global.AGOrbNet.onHubConnect(() => {
+          if (state.user && !state.banned) beatPresence();
+        });
+      }
+      if (typeof document !== 'undefined') {
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden && state.user && !state.banned) beatPresence();
+        });
+      }
+    }
     if (hbTimer) return;
     hbTimer = setInterval(() => {
       if (!document.hidden && state.user && !state.banned) beatPresence();
-    }, 20000);
+    }, 15000);
   }
 
   function watchProfile() {
@@ -604,6 +623,7 @@
       try { await db.doc('names/' + nk(oldUser)).delete(); } catch (_) {}
     }
     watchProfile();
+    if (global.AGOrbNet && global.AGOrbNet.requestSync) global.AGOrbNet.requestSync();
     return '';
   }
 
