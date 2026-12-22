@@ -1357,11 +1357,197 @@
     return () => gpListeners.delete(fn);
   }
 
-  // Hook global announcements + auto play tracking + GamePoints HUD right after init()
+  // ---- Private Message (DM) Notifications (excludes Global Chat & Global Announcements) ----
+  let dmWatched = false;
+  let dmWatchStartedAt = 0;
+  let dmFirstSnap = true;
+  const seenDmPaths = new Set();
+  let dmNotifTimer = null;
+  let dmPermWired = false;
+
+  function wireBrowserNotifPermission() {
+    if (dmPermWired || typeof window === 'undefined' || typeof Notification === 'undefined') return;
+    dmPermWired = true;
+    const ask = () => {
+      try {
+        if (Notification.permission === 'default') Notification.requestPermission().catch(() => {});
+      } catch (_) {}
+      window.removeEventListener('pointerdown', ask);
+      window.removeEventListener('keydown', ask);
+    };
+    if (Notification.permission === 'default') {
+      window.addEventListener('pointerdown', ask, { once: true, passive: true });
+      window.addEventListener('keydown', ask, { once: true, passive: true });
+    }
+  }
+
+  function playDmChime() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ac = new AC();
+      const now = ac.currentTime;
+      const g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.16, now + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+      g.connect(ac.destination);
+      const o1 = ac.createOscillator();
+      o1.type = 'sine';
+      o1.frequency.setValueAtTime(660, now);
+      o1.frequency.setValueAtTime(880, now + 0.09);
+      o1.connect(g);
+      o1.start(now);
+      o1.stop(now + 0.44);
+      setTimeout(() => { try { ac.close(); } catch (_) {} }, 600);
+    } catch (_) {}
+  }
+
+  function ensureDmNotifUI() {
+    if (typeof document === 'undefined' || !document.body) return null;
+    if (!document.getElementById('ug-dm-notif-css')) {
+      const st = document.createElement('style');
+      st.id = 'ug-dm-notif-css';
+      st.textContent = `
+        #ug-dm-notif{
+          position:fixed;top:calc(env(safe-area-inset-top, 0px) + 56px);right:12px;z-index:2147483646;
+          width:min(340px, calc(100vw - 24px));
+          padding:12px 14px;border-radius:16px;
+          background:linear-gradient(135deg, rgba(10,18,36,.97), rgba(14,26,52,.96));
+          border:1.5px solid rgba(56,189,248,.65);
+          box-shadow:0 12px 34px rgba(0,0,0,.62), 0 0 22px rgba(56,189,248,.22);
+          color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+          cursor:pointer;display:none;
+          backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+          transition:transform .2s ease, opacity .2s ease;
+        }
+        #ug-dm-notif.show{display:block;animation:ugDmPop .22s ease-out}
+        @keyframes ugDmPop{from{opacity:0;transform:translateY(-10px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+        .ug-dm-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+        .ug-dm-app{font-size:11px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#38bdf8}
+        .ug-dm-x{all:unset;cursor:pointer;color:#94a3b8;font-size:16px;line-height:1;padding:0 4px;border-radius:6px}
+        .ug-dm-x:hover{color:#fff;background:rgba(255,255,255,.12)}
+        .ug-dm-who{font-size:14px;font-weight:800;color:#fff;margin-bottom:3px;display:flex;align-items:center;gap:4px}
+        .ug-dm-msg{font-size:13.5px;color:#e2e8f0;line-height:1.38;word-break:break-word;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+      `;
+      (document.head || document.documentElement).appendChild(st);
+    }
+    let box = document.getElementById('ug-dm-notif');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'ug-dm-notif';
+      box.setAttribute('role', 'status');
+      box.setAttribute('aria-live', 'polite');
+      document.body.appendChild(box);
+    }
+    return box;
+  }
+
+  function showDmNotification(senderUid, senderName, text, badges) {
+    const cleanName = String(senderName || 'Player').trim() || 'Player';
+    const cleanText = String(text || '').trim();
+    if (!cleanText) return;
+    const targetUrl = './chat.html?dm=' + encodeURIComponent(senderUid || '') + '&name=' + encodeURIComponent(cleanName);
+
+    playDmChime();
+
+    // Browser / OS Notification ("UltimateGames" -> sender & message)
+    try {
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        const n = new Notification('UltimateGames', {
+          body: cleanName + ': ' + cleanText,
+          tag: 'ug-dm-' + (senderUid || cleanName)
+        });
+        n.onclick = () => {
+          try { window.focus(); } catch (_) {}
+          window.location.href = targetUrl;
+          n.close();
+        };
+      }
+    } catch (_) {}
+
+    // Always show sleek in-app notification too
+    const box = ensureDmNotifUI();
+    if (!box) return;
+    const bHtml = badges ? badgeHtml(badges.v, badges.vip, badges.adm) : '';
+    box.innerHTML = `
+      <div class="ug-dm-top">
+        <span class="ug-dm-app">UltimateGames</span>
+        <button type="button" class="ug-dm-x" aria-label="Dismiss">&times;</button>
+      </div>
+      <div class="ug-dm-who">${bHtml}<span>${esc(cleanName)}</span></div>
+      <div class="ug-dm-msg">${esc(cleanText)}</div>
+    `;
+    box.onclick = (e) => {
+      if (e.target && e.target.closest && e.target.closest('.ug-dm-x')) {
+        box.classList.remove('show');
+        return;
+      }
+      window.location.href = targetUrl;
+    };
+    box.classList.add('show');
+    clearTimeout(dmNotifTimer);
+    dmNotifTimer = setTimeout(() => box.classList.remove('show'), 7000);
+  }
+
+  function watchDirectMessages() {
+    if (!db || !db.onPrefix || dmWatched) return;
+    dmWatched = true;
+    dmWatchStartedAt = Date.now();
+    dmFirstSnap = true;
+    wireBrowserNotifPermission();
+    try {
+      db.onPrefix('dms/', docs => {
+        if (dmFirstSnap) {
+          docs.forEach(d => seenDmPaths.add(d.path));
+          dmFirstSnap = false;
+          return;
+        }
+        const myUid = uid || state.uid || '';
+        const myKey = nk(state.user || '');
+        for (const d of docs) {
+          if (!d || !d.path || seenDmPaths.has(d.path)) continue;
+          seenDmPaths.add(d.path);
+          // Only match private DM message docs: dms/<cid>/msgs/<msgId>
+          const parts = d.path.split('/');
+          if (parts.length !== 4 || parts[0] !== 'dms' || parts[2] !== 'msgs') continue;
+          const cid = parts[1];
+          const msg = d.data;
+          if (!msg || !msg.text) continue;
+          if (!state.user || !myUid) continue;
+          // Must belong to a conversation involving the signed-in user
+          if (!(cid.startsWith(myUid + '_') || cid.endsWith('_' + myUid))) continue;
+          // Never notify for messages sent by yourself
+          if (msg.from === myUid || (msg.fromUser && nk(msg.fromUser) === myKey)) continue;
+          // Only notify for live messages received after page load (allow 15s clock skew)
+          if ((msg.t || 0) < dmWatchStartedAt - 15000) continue;
+
+          const fromUid = msg.from || '';
+          const badges = { v: !!msg.fromVer, vip: !!msg.fromVip, adm: !!msg.fromAdm };
+          const directName = msg.fromName || msg.fromUser || '';
+          if (directName) {
+            showDmNotification(fromUid, directName, msg.text, badges);
+          } else if (fromUid) {
+            db.doc('profiles/' + fromUid).get().then(ps => {
+              const pd = ps && ps.exists ? ps.data() : null;
+              const nm = (pd && (pd.disp || pd.user)) || 'Player';
+              const b2 = pd ? { v: !!pd.verified, vip: !!pd.vip, adm: isAdminAccount(pd) } : badges;
+              showDmNotification(fromUid, nm, msg.text, b2);
+            }).catch(() => showDmNotification(fromUid, 'Player', msg.text, badges));
+          } else {
+            showDmNotification('', 'Player', msg.text, badges);
+          }
+        }
+      });
+    } catch (_) {}
+  }
+
+  // Hook global announcements + DM notifications + auto play tracking + GamePoints HUD right after init()
   const _origInit = init;
   init = function () {
     return _origInit().then(res => {
       watchGlobalAnnounce();
+      watchDirectMessages();
       watchPlays();
       watchGP();
       updateGPHud();

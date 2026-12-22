@@ -992,7 +992,22 @@
 
   const db = {
     doc: (p) => makeDocRef(p.replace(/^\/+|\/+$/g, '')),
-    collection: (p) => makeColRef(p.replace(/^\/+|\/+$/g, ''))
+    collection: (p) => makeColRef(p.replace(/^\/+|\/+$/g, '')),
+    onPrefix(prefix, cb) {
+      let lastJson = null;
+      const fire = () => {
+        const docs = [];
+        for (const [k, v] of Object.entries(store)) {
+          if (k.startsWith(prefix) && v !== undefined && v !== null) {
+            docs.push({ path: k, id: k.split('/').pop(), data: clone(v) });
+          }
+        }
+        const j = JSON.stringify(docs);
+        if (j !== lastJson) { lastJson = j; cb(docs); }
+      };
+      listeners.add(fire); setTimeout(fire, 0);
+      return () => listeners.delete(fire);
+    }
   };
 
   let initPromise = null;
