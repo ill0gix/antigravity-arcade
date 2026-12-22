@@ -823,8 +823,8 @@
   }
 </style>
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261222g"></script>
-<script src="./ug-account.js?v=20261222g"></script>
+<script src="./orb-wars-net.js?v=20261222h"></script>
+<script src="./ug-account.js?v=20261222h"></script>
 </head>
 <body>
 <div class="bg-stage" aria-hidden="true">
@@ -869,7 +869,7 @@
       <div class="header-actions">
         <span class="pill-stat" id="count-pill">8 Playable Games</span>
         <span class="rgb-btn-shell" id="ug-admin-shell" style="display:none">
-          <a class="icon-btn" id="ug-admin-btn" href="./admin.html?v=20261222g" style="text-decoration:none;color:#fca5a5;border-color:rgba(248,113,113,.55)">Admin</a>
+          <a class="icon-btn" id="ug-admin-btn" href="./admin.html?v=20261222h" style="text-decoration:none;color:#fca5a5;border-color:rgba(248,113,113,.55)">Admin</a>
         </span>
         <span class="rgb-btn-shell">
           <button class="ug-acc-btn" id="ug-acc-btn" type="button">Account / Sign In</button>
@@ -1199,7 +1199,7 @@ function renderTrending() {
     const g = item.g;
     const rank = idx + 1;
     const rc = rank === 1 ? 'r1' : (rank === 2 ? 'r2' : (rank === 3 ? 'r3' : ''));
-    const url = './' + g.file + '?v=20261222g';
+    const url = './' + g.file + '?v=20261222h';
     return `
       <div class="trend-row">
         <div class="trend-rank ${rc}">#${rank}</div>
@@ -1237,7 +1237,7 @@ function render() {
   countPill.textContent = gameCount ? `${gameCount} Playable ${gameCount === 1 ? 'Game' : 'Games'}` : 'Chat App';
   grid.innerHTML = '';
   list.forEach((g, idx) => {
-    const soloUrl = './' + g.file + '?v=20261222g';
+    const soloUrl = './' + g.file + '?v=20261222h';
     const ps = getGamePlays(g.id);
     const card = document.createElement('article');
     card.className = 'card';
@@ -1485,6 +1485,71 @@ render();
     ).join('');
 
     const profBadges = UGAccount.badgeHtml(st.verified, st.vip, st.admin);
+
+    if (window._ugShowPublicProf) {
+      const pres = UGAccount.getPresence ? UGAccount.getPresence(st.uid, st.user, st) : { online: true, game: 'UltimateGames Hub', sessionStart: Date.now(), totalPlayMs: +st.totalPlayMs || 0 };
+      const gpBal = UGAccount.getGP ? UGAccount.getGP(st.uid, st.user) : 0;
+      const fmtSess = ms => {
+        const s = Math.max(0, Math.floor((ms || 0) / 1000));
+        const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sc = s % 60;
+        if (h > 0) return `${h}h ${m}m ${String(sc).padStart(2, '0')}s`;
+        if (m > 0) return `${m}m ${String(sc).padStart(2, '0')}s`;
+        return `${sc}s`;
+      };
+      const fmtTot = ms => {
+        const m = Math.max(0, Math.floor((ms || 0) / 60000));
+        if (m < 1) return '< 1 min (0.0 hrs)';
+        const h = (ms || 0) / 3600000;
+        if (h < 1) return `${h.toFixed(2)} hrs (${m}m)`;
+        return `${h.toFixed(1)} hrs (${Math.floor(m / 60)}h ${m % 60}m)`;
+      };
+      body.innerHTML = `
+        <div class="ug-head">
+          <h2>Your Public Profile</h2>
+          <button class="ug-x" id="ug-close" type="button" aria-label="Close">&times;</button>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:6px 0 4px">
+          <div style="display:inline-flex;align-items:center;justify-content:center;gap:10px">
+            ${profBadges ? `<div style="display:flex;flex-direction:column;align-items:center;gap:5px">${profBadges}</div>` : ''}
+            <div style="width:96px;height:96px;border-radius:50%;overflow:hidden;display:grid;place-items:center;font-size:38px;font-weight:900;color:#040814;background:linear-gradient(135deg,#00e5ff,#8b5cf6);border:3px solid rgba(56,189,248,.7);box-shadow:0 0 26px rgba(56,189,248,.35)">${hasAv ? `<img src="${st.avatar}" alt="Profile picture" style="width:100%;height:100%;object-fit:cover;display:block">` : esc(initLetter)}</div>
+          </div>
+          <div style="font-size:26px;font-weight:900;line-height:1.15;word-break:break-word">${esc(st.disp || st.user)}</div>
+          <div style="font-size:13.5px;color:#94a3b8">@${esc(st.user)}</div>
+          <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px">
+            <span style="font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;background:rgba(34,197,94,.16);border:1px solid rgba(34,197,94,.5);color:#86efac">● Online now</span>
+            ${st.admin ? '<span style="font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;background:rgba(239,68,68,.18);border:1px solid rgba(239,68,68,.5);color:#fca5a5">Admin</span>' : ''}
+            ${st.vip ? '<span style="font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;background:rgba(250,204,21,.16);border:1px solid rgba(250,204,21,.5);color:#fde047">VIP</span>' : ''}
+            ${st.verified ? '<span style="font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;background:rgba(56,189,248,.16);border:1px solid rgba(56,189,248,.5);color:#7dd3fc">Verified</span>' : ''}
+          </div>
+          ${st.tagline ? `<div style="font-size:13.5px;color:#67e8f9;font-weight:600">${esc(st.tagline)}</div>` : ''}
+        </div>
+        ${st.bio ? `<div style="margin-top:10px;padding:11px 13px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);font-size:13.5px;color:#e2e8f0;line-height:1.48;word-break:break-word;white-space:pre-wrap">${esc(st.bio)}</div>` : ''}
+        <div style="margin-top:12px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,rgba(56,189,248,.09),rgba(139,92,246,.08));border:1px solid rgba(56,189,248,.28)">
+          <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#7dd3fc;margin-bottom:8px">UltimateGames Activity</div>
+          <div style="display:flex;justify-content:space-between;font-size:13.5px;padding:3px 0"><span style="color:#94a3b8">Playing Now</span><b>🎮 ${esc(pres.game || 'UltimateGames Hub')}</b></div>
+          <div style="display:flex;justify-content:space-between;font-size:13.5px;padding:3px 0"><span style="color:#94a3b8">This Session</span><b id="ug-pub-sess">${fmtSess(Date.now() - pres.sessionStart)}</b></div>
+          <div style="display:flex;justify-content:space-between;font-size:13.5px;padding:3px 0"><span style="color:#94a3b8">Total Played Ever</span><b id="ug-pub-tot">${fmtTot(pres.totalPlayMs)}</b></div>
+        </div>
+        <div class="ug-stats" style="margin-top:12px;grid-template-columns:repeat(2,1fr)">
+          <div class="ug-stat"><b style="display:inline-flex;align-items:center;gap:4px">${UGAccount.gpIconHtml ? UGAccount.gpIconHtml(16) : ''}${UGAccount.fmtGP ? UGAccount.fmtGP(gpBal) : gpBal} GP</b><span>GamePoints</span></div>
+          <div class="ug-stat"><b>${st.stats ? (st.stats.wins || 0) : 0}</b><span>Orb Wars Wins</span></div>
+        </div>
+        <button class="ug-btn sec" id="ug-pub-back" type="button" style="margin-top:12px">← Back to Edit Profile</button>
+      `;
+      document.getElementById('ug-close').onclick = () => { window._ugShowPublicProf = false; clearInterval(window._ugPubTimer); closeModal(); };
+      document.getElementById('ug-pub-back').onclick = () => { window._ugShowPublicProf = false; clearInterval(window._ugPubTimer); renderModal(); };
+      clearInterval(window._ugPubTimer);
+      window._ugPubTimer = setInterval(() => {
+        if (!window._ugShowPublicProf || !modal.classList.contains('open')) { clearInterval(window._ugPubTimer); return; }
+        const p2 = UGAccount.getPresence ? UGAccount.getPresence(st.uid, st.user, UGAccount.getState()) : pres;
+        const sEl = document.getElementById('ug-pub-sess'), tEl = document.getElementById('ug-pub-tot');
+        if (sEl) sEl.textContent = fmtSess(Date.now() - p2.sessionStart);
+        if (tEl) tEl.textContent = fmtTot(p2.totalPlayMs);
+      }, 1000);
+      return;
+    }
+    clearInterval(window._ugPubTimer);
+
     body.innerHTML = `
       <div class="ug-head">
         <h2>My UltimateGames Account</h2>
@@ -1499,6 +1564,7 @@ render();
           <div class="ug-prof-handle">@${esc(st.user)}${st.banned ? ' · <strong style="color:#f87171">BANNED</strong>' : ''}${st.admin ? ' · <strong style="color:#f87171">Admin</strong>' : ''}${st.vip ? ' · <strong style="color:#facc15">VIP</strong>' : ''}${st.verified ? ' · <strong style="color:#60a5fa">Verified</strong>' : ''}</div>
           ${st.tagline ? `<div class="ug-prof-tag">${esc(st.tagline)}</div>` : ''}
         </div>
+        <button type="button" class="ug-pfp-btn" id="ug-view-pub" style="flex:0 0 auto;min-width:auto;padding:6px 10px" title="See your profile as others see it">👁 View</button>
       </div>
       <div class="ug-pfp-bar">
         <button type="button" class="ug-pfp-btn" id="ug-pfp-cam">📷 Take Photo</button>
@@ -1554,6 +1620,8 @@ render();
     document.getElementById('ug-av-tap').onclick = () => inFile.click();
     document.getElementById('ug-pfp-file').onclick = () => inFile.click();
     document.getElementById('ug-pfp-more').onclick = () => { showPfpMore = !showPfpMore; renderModal(); };
+    const vpBtn = document.getElementById('ug-view-pub');
+    if (vpBtn) vpBtn.onclick = () => { window._ugShowPublicProf = true; renderModal(); };
 
     const openInlineCamera = async () => {
       const isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0 && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent));
@@ -1673,7 +1741,7 @@ render();
   }
 
   function openModal() { modal.classList.add('open'); renderModal(); }
-  function closeModal() { stopCamera(); modal.classList.remove('open'); }
+  function closeModal() { stopCamera(); window._ugShowPublicProf = false; clearInterval(window._ugPubTimer); modal.classList.remove('open'); }
   accBtn.onclick = openModal;
   modal.onclick = e => { if (e.target === modal) closeModal(); };
   addEventListener('keydown', e => { if (e.key === 'Escape' && modal.classList.contains('open')) closeModal(); });

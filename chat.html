@@ -338,8 +338,8 @@
 </div>
 
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261222g"></script>
-<script src="./ug-account.js?v=20261222g"></script>
+<script src="./orb-wars-net.js?v=20261222h"></script>
+<script src="./ug-account.js?v=20261222h"></script>
 <script>
 (function () {
   'use strict';
@@ -436,12 +436,32 @@
     errBar.textContent = msg;
   }
 
+  function myProfileObj() {
+    const st = UGAccount.getState();
+    const fromList = profiles.find(x => x.uid === st.uid);
+    return Object.assign({}, fromList || {}, {
+      uid: st.uid,
+      user: st.user,
+      disp: st.disp || st.user,
+      avatar: st.avatar || (fromList && fromList.avatar) || '',
+      bio: st.bio || (fromList && fromList.bio) || '',
+      tagline: st.tagline || (fromList && fromList.tagline) || '',
+      verified: !!st.verified,
+      vip: !!st.vip,
+      isAdmin: !!st.admin,
+      totalPlayMs: Math.max(+st.totalPlayMs || 0, +(fromList && fromList.totalPlayMs) || 0),
+      stats: st.stats || (fromList && fromList.stats) || null
+    });
+  }
+
   function renderMe(st) {
     if (st && st.signedIn) {
       mePill.innerHTML = `${UGAccount.badgeHtml(st.verified, st.vip, st.admin)}${UGAccount.avatarHtml(st.avatar, st.disp || st.user, 22)}<span>${esc(st.disp || st.user)}</span>${st.banned ? ' <strong style="color:#f87171">[BANNED]</strong>' : UGAccount.onlineDotHtml(true)}`;
-      mePill.title = '@' + st.user + ' — Manage account on UltimateGames';
+      mePill.title = 'Click to view your profile as others see it';
+      mePill.onclick = e => { e.preventDefault(); openProfileModal(myProfileObj()); };
     } else {
       mePill.textContent = 'Sign in on UltimateGames to chat →';
+      mePill.onclick = null;
     }
     const disabled = !st || !st.signedIn || !!st.banned;
     msgIn.disabled = disabled;
@@ -519,7 +539,7 @@
           <div class="pm-av-big">${avUrl ? `<img src="${avUrl}" alt="${esc(p.disp || p.user)}">` : esc(initL)}</div>
         </div>
         <div class="pm-name">${esc(p.disp || p.user || 'Player')}</div>
-        <div class="pm-handle">@${esc(p.user || p.uid || '')}</div>
+        <div class="pm-handle">@${esc(p.user || p.uid || '')}${isMe ? ' · (You)' : ''}</div>
         <div class="pm-pills">
           <span class="pm-pill${pres.online ? ' on' : ''}">${pres.online ? '● Online now' : 'Offline'}</span>
           ${isAdm ? '<span class="pm-pill adm">Admin</span>' : ''}
@@ -556,7 +576,7 @@
         </div>` : ''}
       </div>
       <div class="pm-btns">
-        ${!isMe ? `<button type="button" class="pm-btn pri" id="pm-msg">💬 Message</button>` : ''}
+        ${isMe ? `<a href="./index.html" class="pm-btn pri" style="text-align:center;text-decoration:none">⚙ Edit Account</a>` : `<button type="button" class="pm-btn pri" id="pm-msg">💬 Message</button>`}
         ${(!isMe && st.signedIn) ? `<button type="button" class="pm-btn${isFr ? ' gold' : ''}" id="pm-fr">${isFr ? '★ Friend' : '+ Add Friend'}</button>` : ''}
         <button type="button" class="pm-btn" id="pm-done" style="flex:0 0 auto;padding:10px 16px">Close</button>
       </div>
@@ -731,18 +751,16 @@
     msgsEl.innerHTML = visibleMsgs.map(m => {
       const isMe = st.signedIn && m.from === st.uid;
       const sender = profByUid.get(m.from);
-      const sUser = m.fromUser || (sender && sender.user) || '';
-      const sName = m.fromName || (sender && (sender.disp || sender.user)) || (isMe ? (st.disp || st.user) : 'Player');
-      const sVer = m.fromVer !== undefined ? m.fromVer : (sender && sender.verified);
-      const sVip = m.fromVip !== undefined ? m.fromVip : (sender && sender.vip);
-      const sAdm = m.fromAdm !== undefined ? m.fromAdm : (sender && (sender.isAdmin || UGAccount.ADMIN_NAMES.has(nk(sender.user || ''))));
+      const sUser = m.fromUser || (sender && sender.user) || (isMe ? st.user : '') || '';
+      const sName = isMe ? (st.disp || st.user || m.fromName || 'You') : (m.fromName || (sender && (sender.disp || sender.user)) || 'Player');
+      const sVer = isMe ? !!st.verified : (m.fromVer !== undefined ? m.fromVer : (sender && sender.verified));
+      const sVip = isMe ? !!st.vip : (m.fromVip !== undefined ? m.fromVip : (sender && sender.vip));
+      const sAdm = isMe ? !!st.admin : (m.fromAdm !== undefined ? m.fromAdm : (sender && (sender.isAdmin || UGAccount.ADMIN_NAMES.has(nk(sender.user || '')))));
       const isFr = !isMe && isFriend(m.from, sUser);
       const cls = isMe ? 'me' : ('them ' + (isFr ? 'friend-msg' : 'random-msg'));
       const frTag = isFr ? '<span class="fr-pill">★ FRIEND</span>' : '';
-      const sAv = (sender && sender.avatar) || '';
-      const whoHtml = !isMe && (activeRoom.type === 'global' || isFr)
-        ? `<div class="msg-who msg-who-tap" data-mprof="${esc(m.from || '')}" title="View full profile">${UGAccount.badgeHtml(sVer, sVip, sAdm)}${UGAccount.avatarHtml(sAv, sName, 18)}<span>${esc(sName)}</span>${frTag}</div>`
-        : '';
+      const sAv = isMe ? (st.avatar || (sender && sender.avatar) || '') : ((sender && sender.avatar) || (UGAccount.getAvatar ? UGAccount.getAvatar(m.from, sUser) : ''));
+      const whoHtml = `<div class="msg-who msg-who-tap" data-mprof="${esc(m.from || '')}" title="View full profile">${UGAccount.badgeHtml(sVer, sVip, sAdm)}${UGAccount.avatarHtml(sAv, sName, 18)}<span>${esc(sName)}</span>${frTag}</div>`;
       return `
         <div class="msg-row ${cls}">
           ${whoHtml}
@@ -753,8 +771,9 @@
     }).join('');
     msgsEl.querySelectorAll('[data-mprof]').forEach(el => {
       el.onclick = () => {
-        const uid = el.dataset.mprof;
-        const p = profByUid.get(uid);
+        const targetUid = el.dataset.mprof;
+        if (st.signedIn && targetUid === st.uid) { openProfileModal(myProfileObj()); return; }
+        const p = profByUid.get(targetUid);
         if (p) openProfileModal(p);
       };
     });
