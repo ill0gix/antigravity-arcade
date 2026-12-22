@@ -321,18 +321,52 @@
   }
 
   function getPublicSnapshot() {
-    const out = {}, now = Date.now();
+    const out = {}, now = Date.now(), weekMs = 7 * 24 * 3600 * 1000;
     for (const [k, v] of Object.entries(store)) {
       if (!v || isPrivatePath(k)) continue;
       if (k.startsWith('lobbies/') && k.split('/').length === 2 && now - (v.t || 0) > 120000) continue;
+      if (k.startsWith('play_events/') && v.t && now - v.t > weekMs) continue;
       if (k.startsWith('online/') && v.t > 0) {
         const refT = v._rxAt || v.t;
-        out[k] = Object.assign({}, v, { _age: Math.max(0, now - refT) });
+        const copy = Object.assign({}, v, { _age: Math.max(0, now - refT) });
+        delete copy._rxAt;
+        out[k] = copy;
       } else {
         out[k] = v;
       }
     }
     return out;
+  }
+
+  function sendSnapChunked(conn, baseSid, snap) {
+    if (!conn || !conn.open || !snap || typeof snap !== 'object') return;
+    const entries = Object.entries(snap);
+    if (!entries.length) return;
+    // Always send online/ and names/ FIRST so online presence & session timers appear immediately
+    const prio = [], rest = [];
+    for (const e of entries) {
+      if (e[0].startsWith('online/') || e[0].startsWith('names/')) prio.push(e);
+      else rest.push(e);
+    }
+    const ordered = prio.concat(rest);
+    const MAX_CHUNK_BYTES = 12000;
+    let chunk = {}, chunkSize = 2, part = 0;
+    const flushChunk = () => {
+      if (!Object.keys(chunk).length) return;
+      const sid = baseSid + '_p' + (part++);
+      rememberId(seenSyncIds, sid);
+      try { if (conn.open) conn.send({ kind: 'sync', sid, snap: chunk }); } catch (_) {}
+      chunk = {}; chunkSize = 2;
+    };
+    for (const [k, v] of ordered) {
+      let sz = 256;
+      try { sz = k.length + JSON.stringify(v).length + 8; } catch (_) {}
+      if (chunkSize > 2 && chunkSize + sz > MAX_CHUNK_BYTES) flushChunk();
+      chunk[k] = v;
+      chunkSize += sz;
+      if (chunkSize >= MAX_CHUNK_BYTES) flushChunk();
+    }
+    flushChunk();
   }
 
   function stampOnlineRx(k, v, isLiveOp) {
@@ -349,10 +383,11 @@
   }
 
   function getPublicDigest() {
-    const map = {}, now = Date.now();
+    const map = {}, now = Date.now(), weekMs = 7 * 24 * 3600 * 1000;
     for (const [k, v] of Object.entries(store)) {
       if (!v || isPrivatePath(k)) continue;
       if (k.startsWith('lobbies/') && k.split('/').length === 2 && now - (v.t || 0) > 120000) continue;
+      if (k.startsWith('play_events/') && v.t && now - v.t > weekMs) continue;
       map[k] = v.t || 0;
     }
     return map;
@@ -402,6 +437,11 @@
   function sendHubOp(pkt) {
     if (!pkt) return;
     if (!pkt.opId) pkt.opId = tabId + '_' + (++opSeq) + '_' + Date.now().toString(36);
+    if (pkt.path && pkt.path.startsWith('online/') && pkt.data && typeof pkt.data === 'object') {
+      const clean = Object.assign({}, pkt.data);
+      delete clean._rxAt;
+      pkt = Object.assign({}, pkt, { data: clean });
+    }
     rememberId(seenOpIds, pkt.opId);
     const conns = allOpenHubConns();
     if (!conns.length) {
@@ -435,9 +475,7 @@
         }
       }
       if (count > 0 && conn.open) {
-        const sid = tabId + '_s' + (++syncSeq);
-        rememberId(seenSyncIds, sid);
-        try { conn.send({ kind: 'sync', sid, snap: missing }); } catch (_) {}
+        sendSnapChunked(conn, tabId + '_d' + (++syncSeq), missing);
       }
       return;
     }
@@ -447,7 +485,7 @@
       const relaySid = msg.sid || (tabId + '_s' + (++syncSeq));
       rememberId(seenSyncIds, relaySid);
       for (const c of allOpenHubConns()) {
-        if (c !== conn && c.open) try { c.send({ kind: 'sync', sid: relaySid, snap: msg.snap }); } catch (_) {}
+        if (c !== conn && c.open) sendSnapChunked(c, relaySid, msg.snap);
       }
       return;
     }
@@ -456,9 +494,14 @@
       if (p.opId && rememberId(seenOpIds, p.opId)) return;
       if (p.op !== 'delete' && p.data) stampOnlineRx(p.path, p.data, true);
       applyOpLocal(p.op, p.path, p.data, true);
+      let relayData = store[p.path];
+      if (p.path && p.path.startsWith('online/') && relayData && typeof relayData === 'object') {
+        relayData = Object.assign({}, relayData);
+        delete relayData._rxAt;
+      }
       const merged = (p.op === 'delete')
         ? { kind: 'dbop', pkt: p }
-        : { kind: 'dbop', pkt: { op: p.op, path: p.path, data: store[p.path], opId: p.opId } };
+        : { kind: 'dbop', pkt: { op: p.op, path: p.path, data: relayData, opId: p.opId } };
       for (const c of allOpenHubConns()) {
         if (c !== conn && c.open) try { c.send(merged); } catch (_) {}
       }
@@ -475,9 +518,7 @@
       conn._agOpened = true;
       conn._lastSeen = Date.now();
       if (!slotId) hubClients.add(conn);
-      const sid = tabId + '_s' + (++syncSeq);
-      rememberId(seenSyncIds, sid);
-      try { conn.send({ kind: 'sync', sid, snap: getPublicSnapshot() }); } catch (_) {}
+      sendSnapChunked(conn, tabId + '_s' + (++syncSeq), getPublicSnapshot());
       flushPendingHubOps(conn);
       fireHubConnect();
     };
@@ -1072,11 +1113,10 @@
     if (!conns.length) return;
     const map = getPublicDigest();
     const snap = getPublicSnapshot();
-    const sid = tabId + '_s' + (++syncSeq);
-    rememberId(seenSyncIds, sid);
+    const sid = tabId + '_r' + (++syncSeq);
     for (const c of conns) {
       try { c.send({ kind: 'digest', map }); } catch (_) {}
-      try { c.send({ kind: 'sync', sid, snap }); } catch (_) {}
+      sendSnapChunked(c, sid, snap);
     }
   }
 
