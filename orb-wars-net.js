@@ -580,6 +580,9 @@
       hp.on('disconnected', () => {
         if (hp === hostPeer && !hp.destroyed) { try { hp.reconnect(); } catch (_) {} }
       });
+      hp.on('close', () => {
+        if (hp === hostPeer) { myHubSlot = null; hostPeer = null; scheduleClaimCheck(1200); }
+      });
       hp.on('connection', (conn) => wireHubConn(conn, null));
       hp.on('error', (err) => {
         if (hp !== hostPeer) return;
@@ -611,8 +614,30 @@
     }
   }
 
+  function getHubStatus() {
+    const conns = allOpenHubConns().length;
+    return {
+      connected: conns > 0 || !!myHubSlot,
+      peers: conns,
+      hostingSlot: myHubSlot || ''
+    };
+  }
+
+  let hubGlobalWired = false;
   function startPublicHub() {
     if (typeof global.Peer === 'undefined') return;
+    if (!hubGlobalWired && typeof window !== 'undefined') {
+      hubGlobalWired = true;
+      window.addEventListener('online', () => { ensureHubConnected(); setTimeout(requestSync, 600); });
+      window.addEventListener('focus', () => { ensureHubConnected(); requestSync(); });
+      // Release PeerJS ID cleanly on navigation/close so no zombie hub blocks the slot
+      const releasePeers = () => {
+        try { if (hostPeer && !hostPeer.destroyed) hostPeer.destroy(); } catch (_) {}
+        try { if (clientPeer && !clientPeer.destroyed) clientPeer.destroy(); } catch (_) {}
+      };
+      window.addEventListener('pagehide', releasePeers);
+      window.addEventListener('beforeunload', releasePeers);
+    }
     if (clientPeer && !clientPeer.destroyed) { ensureHubConnected(); return; }
     try {
       const p = new global.Peer(undefined, ICE_CFG);
@@ -624,6 +649,9 @@
       });
       p.on('disconnected', () => {
         if (p === clientPeer && !p.destroyed) { try { p.reconnect(); } catch (_) {} }
+      });
+      p.on('close', () => {
+        if (p === clientPeer) { clientPeer = null; setTimeout(() => ensureHubConnected(), 1200); }
       });
       p.on('error', () => {
         if (p === clientPeer && allOpenHubConns().length === 0 && !myHubSlot) scheduleClaimCheck(2000);
@@ -1137,6 +1165,7 @@
     onHostDrop,
     onHubConnect,
     requestSync,
+    getHubStatus,
     connectMatchByCode,
     attachClientMatchRoom,
     joinLiveRoom,

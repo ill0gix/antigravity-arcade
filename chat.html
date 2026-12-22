@@ -224,7 +224,10 @@
 <body>
 <div class="app">
   <div class="topbar">
-    <div class="brand">💬 UltimateChat</div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <div class="brand">💬 UltimateChat</div>
+      <button type="button" id="net-pill" title="Click to refresh online sync" style="all:unset;cursor:pointer;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:#94a3b8">○ Connecting…</button>
+    </div>
     <a class="me-pill" id="me-pill" href="./index.html">Loading account…</a>
   </div>
 
@@ -338,8 +341,8 @@
 </div>
 
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261222l"></script>
-<script src="./ug-account.js?v=20261222l"></script>
+<script src="./orb-wars-net.js?v=20261222m"></script>
+<script src="./ug-account.js?v=20261222m"></script>
 <script>
 (function () {
   'use strict';
@@ -935,10 +938,34 @@
       openGlobal();
     }
     if (window.AGOrbNet && AGOrbNet.requestSync) AGOrbNet.requestSync();
+    const netPill = document.getElementById('net-pill');
+    const updNetPill = () => {
+      if (!netPill || !window.AGOrbNet || !AGOrbNet.getHubStatus) return;
+      const hs = AGOrbNet.getHubStatus();
+      if (hs.connected) {
+        netPill.textContent = hs.peers > 0 ? ('● Live · ' + hs.peers + ' online link' + (hs.peers === 1 ? '' : 's')) : '● Live';
+        netPill.style.color = '#86efac';
+        netPill.style.borderColor = 'rgba(34,197,94,.45)';
+        netPill.style.background = 'rgba(34,197,94,.12)';
+      } else {
+        netPill.textContent = '○ Connecting…';
+        netPill.style.color = '#fde047';
+        netPill.style.borderColor = 'rgba(250,204,21,.4)';
+        netPill.style.background = 'rgba(250,204,21,.1)';
+      }
+    };
+    if (netPill) netPill.onclick = () => {
+      if (window.AGOrbNet && AGOrbNet.requestSync) AGOrbNet.requestSync();
+      if (window.UGAccount && UGAccount.beatPresence) UGAccount.beatPresence();
+      updNetPill();
+    };
+    if (window.AGOrbNet && AGOrbNet.onHubConnect) AGOrbNet.onHubConnect(updNetPill);
+    updNetPill();
     setInterval(() => {
+      updNetPill();
       renderSidebar();
       renderChatHeader();
-    }, 15000);
+    }, 5000);
   });
 })();
 </script>
