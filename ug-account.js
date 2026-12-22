@@ -816,7 +816,21 @@
   }
 
   async function signInOrCreate(rawName, rawCode) {
-    await init();
+    try {
+      await Promise.race([
+        init(),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('init-timeout')), 4000))
+      ]);
+    } catch (_) {
+      if (!db && global.AGOrbNet && global.AGOrbNet.db) {
+        db = global.AGOrbNet.db;
+        uid = global.AGOrbNet.getUid();
+        sid = uid + '_' + global.AGOrbNet.getTabId();
+        state.uid = uid;
+        state.ready = true;
+      }
+    }
+    if (!db) return 'Storage is still loading. Please tap Sign In again.';
     state.notice = '';
     const sn = safeName(rawName, 20);
     if (sn.err) return sn.err;

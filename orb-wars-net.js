@@ -61,16 +61,22 @@
   function openIDB() {
     if (idbPromise) return idbPromise;
     idbPromise = new Promise((resolve) => {
+      let done = false;
+      const finish = (v) => { if (!done) { done = true; clearTimeout(tm); resolve(v); } };
+      const tm = setTimeout(() => finish(null), 900);
       try {
-        if (!global.indexedDB) return resolve(null);
+        if (!global.indexedDB) return finish(null);
         const req = global.indexedDB.open(IDB_NAME, 1);
         req.onupgradeneeded = () => {
-          const d = req.result;
-          if (!d.objectStoreNames.contains('state')) d.createObjectStore('state');
+          try {
+            const d = req.result;
+            if (!d.objectStoreNames.contains('state')) d.createObjectStore('state');
+          } catch (_) {}
         };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => resolve(null);
-      } catch (_) { resolve(null); }
+        req.onsuccess = () => finish(req.result);
+        req.onerror = () => finish(null);
+        req.onblocked = () => finish(null);
+      } catch (_) { finish(null); }
     });
     return idbPromise;
   }
@@ -78,12 +84,15 @@
     return openIDB().then(d => {
       if (!d) return null;
       return new Promise(res => {
+        let done = false;
+        const finish = (v) => { if (!done) { done = true; clearTimeout(tm); res(v); } };
+        const tm = setTimeout(() => finish(null), 900);
         try {
           const tx = d.transaction('state', 'readonly');
           const r = tx.objectStore('state').get(key);
-          r.onsuccess = () => res(r.result ?? null);
-          r.onerror = () => res(null);
-        } catch (_) { res(null); }
+          r.onsuccess = () => finish(r.result ?? null);
+          r.onerror = () => finish(null);
+        } catch (_) { finish(null); }
       });
     });
   }
@@ -1102,22 +1111,40 @@
   function init() {
     if (initPromise) return initPromise;
     initPromise = (async () => {
-      // 1. Hydrate from IndexedDB
-      const idbBundle = await idbGet('bundle');
-      if (idbBundle) applyHydrated(idbBundle.db, idbBundle.kv);
-
-      // 2. Hydrate from Arcade server disk API if running under Preview server
+      // 1. Hydrate from IndexedDB (bounded by strict timeout in openIDB/idbGet)
       try {
-        const res = await fetch('./api/ow-store', { cache: 'no-store' });
-        if (res.ok) {
-          diskApiAvailable = true;
-          const disk = await res.json();
-          if (disk) applyHydrated(disk.db, disk.kv);
-        } else {
+        const idbBundle = await idbGet('bundle');
+        if (idbBundle) applyHydrated(idbBundle.db, idbBundle.kv);
+      } catch (_) {}
+
+      // 2. Hydrate from Arcade server disk API only when not on static hosts, with strict timeout
+      const host = (typeof location !== 'undefined' && location.hostname) ? location.hostname.toLowerCase() : '';
+      const proto = (typeof location !== 'undefined' && location.protocol) ? location.protocol : '';
+      const isStaticHost = proto === 'file:' || host.endsWith('.github.io') || host.endsWith('.itch.zone') || host.endsWith('.itch.io');
+      if (isStaticHost) {
+        diskApiAvailable = false;
+      } else {
+        try {
+          const ac = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          const tm = setTimeout(() => { try { if (ac) ac.abort(); } catch (_) {} }, 1200);
+          try {
+            const res = await Promise.race([
+              fetch('./api/ow-store', { cache: 'no-store', signal: ac ? ac.signal : undefined }),
+              new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 1250))
+            ]);
+            if (res && res.ok) {
+              diskApiAvailable = true;
+              const disk = await res.json();
+              if (disk) applyHydrated(disk.db, disk.kv);
+            } else {
+              diskApiAvailable = false;
+            }
+          } finally {
+            clearTimeout(tm);
+          }
+        } catch (_) {
           diskApiAvailable = false;
         }
-      } catch (_) {
-        diskApiAvailable = false;
       }
 
       ensureUid();

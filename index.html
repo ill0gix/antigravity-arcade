@@ -823,8 +823,8 @@
   }
 </style>
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261222o"></script>
-<script src="./ug-account.js?v=20261222o"></script>
+<script src="./orb-wars-net.js?v=20261222p"></script>
+<script src="./ug-account.js?v=20261222p"></script>
 </head>
 <body>
 <div class="bg-stage" aria-hidden="true">
@@ -869,7 +869,7 @@
       <div class="header-actions">
         <span class="pill-stat" id="count-pill">8 Playable Games</span>
         <span class="rgb-btn-shell" id="ug-admin-shell" style="display:none">
-          <a class="icon-btn" id="ug-admin-btn" href="./admin.html?v=20261222o" style="text-decoration:none;color:#fca5a5;border-color:rgba(248,113,113,.55)">Admin</a>
+          <a class="icon-btn" id="ug-admin-btn" href="./admin.html?v=20261222p" style="text-decoration:none;color:#fca5a5;border-color:rgba(248,113,113,.55)">Admin</a>
         </span>
         <span class="rgb-btn-shell">
           <button class="ug-acc-btn" id="ug-acc-btn" type="button">Account / Sign In</button>
@@ -1199,7 +1199,7 @@ function renderTrending() {
     const g = item.g;
     const rank = idx + 1;
     const rc = rank === 1 ? 'r1' : (rank === 2 ? 'r2' : (rank === 3 ? 'r3' : ''));
-    const url = './' + g.file + '?v=20261222o';
+    const url = './' + g.file + '?v=20261222p';
     return `
       <div class="trend-row">
         <div class="trend-rank ${rc}">#${rank}</div>
@@ -1237,7 +1237,7 @@ function render() {
   countPill.textContent = gameCount ? `${gameCount} Playable ${gameCount === 1 ? 'Game' : 'Games'}` : 'Chat App';
   grid.innerHTML = '';
   list.forEach((g, idx) => {
-    const soloUrl = './' + g.file + '?v=20261222o';
+    const soloUrl = './' + g.file + '?v=20261222p';
     const ps = getGamePlays(g.id);
     const card = document.createElement('article');
     card.className = 'card';
@@ -1442,12 +1442,14 @@ render();
         ${noticeHtml}
         <p class="ug-note">Each account has one unique username &amp; code, holds its own stats, and can be signed into on multiple devices without creating duplicates.</p>
         ${savedHtml}
-        <label class="ug-lbl" for="ug-u">Username (unique)</label>
-        <input class="ug-in" id="ug-u" maxlength="20" value="${esc(prefillUser || '')}" placeholder="Enter username" autocomplete="username">
-        <label class="ug-lbl" for="ug-c">Secret Account Code (1–8 digits)</label>
-        <input class="ug-in" id="ug-c" type="password" inputmode="numeric" maxlength="8" placeholder="1–8 digits" autocomplete="current-password">
-        <div class="ug-err" id="ug-err">${esc(errMsg || '')}</div>
-        <button class="ug-btn" id="ug-go" type="button">Sign In / Create Account</button>
+        <form id="ug-signin-form" autocomplete="on" novalidate>
+          <label class="ug-lbl" for="ug-u">Username (unique)</label>
+          <input class="ug-in" id="ug-u" maxlength="20" value="${esc(prefillUser || '')}" placeholder="Enter username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
+          <label class="ug-lbl" for="ug-c">Secret Account Code (1–8 digits)</label>
+          <input class="ug-in" id="ug-c" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="1–8 digits" autocomplete="current-password">
+          <div class="ug-err" id="ug-err">${esc(errMsg || '')}</div>
+          <button class="ug-btn" id="ug-go" type="submit">Sign In / Create Account</button>
+        </form>
       `;
       document.getElementById('ug-close').onclick = closeModal;
       body.querySelectorAll('[data-pick]').forEach(b => {
@@ -1456,16 +1458,37 @@ render();
           document.getElementById('ug-c').focus();
         };
       });
-      const submit = async () => {
+      const formEl = document.getElementById('ug-signin-form');
+      const submit = async (ev) => {
+        if (ev && ev.preventDefault) ev.preventDefault();
+        if (window._ugSigningIn) return;
         const btn = document.getElementById('ug-go');
-        btn.disabled = true; btn.textContent = 'Signing in…';
-        const uVal = document.getElementById('ug-u').value;
-        const err = await UGAccount.signInOrCreate(uVal, document.getElementById('ug-c').value);
-        if (err) { renderModal(err, '', uVal); return; }
-        renderModal('', 'Signed in!');
+        const uEl = document.getElementById('ug-u');
+        const cEl = document.getElementById('ug-c');
+        if (!btn || !uEl || !cEl) return;
+        window._ugSigningIn = true;
+        btn.disabled = true;
+        btn.textContent = 'Signing in…';
+        const uVal = uEl.value;
+        const cVal = cEl.value;
+        try {
+          const err = await Promise.race([
+            UGAccount.signInOrCreate(uVal, cVal),
+            new Promise(res => setTimeout(() => res('Sign in timed out. Please tap Sign In again.'), 8000))
+          ]);
+          window._ugSigningIn = false;
+          if (err) { renderModal(err, '', uVal); return; }
+          renderModal('', 'Signed in!');
+        } catch (e) {
+          window._ugSigningIn = false;
+          renderModal((e && e.message) ? e.message : 'Sign in failed. Please try again.', '', uVal);
+        } finally {
+          window._ugSigningIn = false;
+          const curBtn = document.getElementById('ug-go');
+          if (curBtn) { curBtn.disabled = false; curBtn.textContent = 'Sign In / Create Account'; }
+        }
       };
-      document.getElementById('ug-go').onclick = submit;
-      document.getElementById('ug-c').onkeydown = e => { if (e.key === 'Enter') submit(); };
+      formEl.onsubmit = submit;
       return;
     }
 
@@ -1723,9 +1746,16 @@ render();
     document.getElementById('ug-ren-tog').onclick = () => { showRename = !showRename; renderModal(); };
     const renGo = document.getElementById('ug-ren-go');
     if (renGo) renGo.onclick = async () => {
-      const err = await UGAccount.signInOrCreate(document.getElementById('ug-newu').value, document.getElementById('ug-newc').value);
-      if (err) renderModal(err);
-      else { showRename = false; renderModal('', 'Username updated!'); }
+      renGo.disabled = true;
+      try {
+        const err = await UGAccount.signInOrCreate(document.getElementById('ug-newu').value, document.getElementById('ug-newc').value);
+        if (err) renderModal(err);
+        else { showRename = false; renderModal('', 'Username updated!'); }
+      } catch (e) {
+        renderModal((e && e.message) ? e.message : 'Could not update username.');
+      } finally {
+        renGo.disabled = false;
+      }
     };
     const doSignOut = async () => {
       showRename = false;
@@ -1738,7 +1768,7 @@ render();
   }
 
   function openModal() { modal.classList.add('open'); renderModal(); }
-  function closeModal() { stopCamera(); window._ugShowPublicProf = false; clearInterval(window._ugPubTimer); modal.classList.remove('open'); }
+  function closeModal() { stopCamera(); window._ugSigningIn = false; window._ugShowPublicProf = false; clearInterval(window._ugPubTimer); modal.classList.remove('open'); }
   accBtn.onclick = openModal;
   modal.onclick = e => { if (e.target === modal) closeModal(); };
   addEventListener('keydown', e => { if (e.key === 'Escape' && modal.classList.contains('open')) closeModal(); });
@@ -1756,7 +1786,7 @@ render();
 
   UGAccount.onChange(st => {
     renderHeaderBtn(st);
-    if (modal.classList.contains('open') && !document.activeElement?.closest('#ug-modal') && !camStream) renderModal();
+    if (modal.classList.contains('open') && st.signedIn && !window._ugSigningIn && !document.activeElement?.closest('#ug-modal') && !camStream) renderModal();
   });
   UGAccount.init().then(renderHeaderBtn);
 })();
