@@ -338,8 +338,8 @@
 </div>
 
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261222i"></script>
-<script src="./ug-account.js?v=20261222i"></script>
+<script src="./orb-wars-net.js?v=20261222j"></script>
+<script src="./ug-account.js?v=20261222j"></script>
 <script>
 (function () {
   'use strict';
@@ -536,11 +536,8 @@
     profBody.innerHTML = `
       <button type="button" class="pm-x" id="pm-close" aria-label="Close">&times;</button>
       <div class="pm-hero">
-        <div class="pm-av-row">
-          ${badges ? `<div style="display:flex;flex-direction:column;align-items:center;gap:5px">${badges}</div>` : ''}
-          <div class="pm-av-big">${avUrl ? `<img src="${avUrl}" alt="${esc(p.disp || p.user)}">` : esc(initL)}</div>
-        </div>
-        <div class="pm-name">${esc(p.disp || p.user || 'Player')}</div>
+        <div class="pm-av-big">${avUrl ? `<img src="${avUrl}" alt="${esc(p.disp || p.user)}">` : esc(initL)}</div>
+        <div class="pm-name" style="display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px">${badges}<span>${esc(p.disp || p.user || 'Player')}</span></div>
         <div class="pm-handle">@${esc(p.user || p.uid || '')}${isMe ? ' · (You)' : ''}</div>
         <div class="pm-pills">
           <span class="pm-pill${pres.online ? ' on' : ''}">${pres.online ? '● Online now' : 'Offline'}</span>
