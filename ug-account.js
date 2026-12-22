@@ -1605,7 +1605,7 @@
         <span class="ug-dm-app">UltimateGames</span>
         <button type="button" class="ug-dm-x" aria-label="Dismiss">&times;</button>
       </div>
-      <div class="ug-dm-who">${avHtml}${bHtml}<span>${esc(cleanName)}</span></div>
+      <div class="ug-dm-who">${bHtml}${avHtml}<span>${esc(cleanName)}</span></div>
       <div class="ug-dm-msg">${esc(cleanText)}</div>
     `;
     box.onclick = (e) => {

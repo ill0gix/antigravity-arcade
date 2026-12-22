@@ -258,8 +258,8 @@
 </div>
 
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261222d"></script>
-<script src="./ug-account.js?v=20261222d"></script>
+<script src="./orb-wars-net.js?v=20261222e"></script>
+<script src="./ug-account.js?v=20261222e"></script>
 <script>
 (function () {
   'use strict';
@@ -358,7 +358,7 @@
 
   function renderMe(st) {
     if (st && st.signedIn) {
-      mePill.innerHTML = `${UGAccount.avatarHtml(st.avatar, st.disp || st.user, 22)}${UGAccount.badgeHtml(st.verified, st.vip, st.admin)}<span>${esc(st.disp || st.user)}</span>${st.banned ? ' <strong style="color:#f87171">[BANNED]</strong>' : UGAccount.onlineDotHtml(true)}`;
+      mePill.innerHTML = `${UGAccount.badgeHtml(st.verified, st.vip, st.admin)}${UGAccount.avatarHtml(st.avatar, st.disp || st.user, 22)}<span>${esc(st.disp || st.user)}</span>${st.banned ? ' <strong style="color:#f87171">[BANNED]</strong>' : UGAccount.onlineDotHtml(true)}`;
       mePill.title = '@' + st.user + ' — Manage account on UltimateGames';
     } else {
       mePill.textContent = 'Sign in on UltimateGames to chat →';
@@ -390,7 +390,7 @@
       const isOn = UGAccount.isOnline(p.uid, p.user);
       const isFr = isFriend(p.uid, p.user);
       chatHeadEl.classList.toggle('friend-head', isFr);
-      titleEl.innerHTML = `${UGAccount.avatarHtml(p.avatar, p.disp || p.user, 28)}${UGAccount.badgeHtml(p.verified, p.vip, isAdm)}${esc(p.disp || p.user)}${UGAccount.onlineDotHtml(isOn)}${isFr ? ' <span class="fr-pill">★ FRIEND</span>' : ''}`;
+      titleEl.innerHTML = `${UGAccount.badgeHtml(p.verified, p.vip, isAdm)}${UGAccount.avatarHtml(p.avatar, p.disp || p.user, 28)}${esc(p.disp || p.user)}${UGAccount.onlineDotHtml(isOn)}${isFr ? ' <span class="fr-pill">★ FRIEND</span>' : ''}`;
       subEl.textContent = '@' + (p.user || activeRoom.user) + (isOn ? ' · Online now' : ' · Offline');
       chatActsEl.innerHTML = st.signedIn
         ? `<button type="button" class="fr-btn${isFr ? ' on' : ''}" id="head-fr-btn">${isFr ? '★ Friend' : '+ Add Friend'}</button>`
@@ -433,11 +433,13 @@
       const avInner = UGAccount.isSafeAvatar && UGAccount.isSafeAvatar(p.avatar)
         ? `<img src="${p.avatar}" alt="${esc(p.disp || p.user)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block">`
         : (isFr ? '★' : esc(initL));
+      const rowBadges = UGAccount.badgeHtml(p.verified, p.vip, isAdm);
       return `
         <div class="u-item ${isFr ? 'friend' : 'other'}${active ? ' active' : ''}" data-dm="${esc(p.uid)}" role="button" tabindex="0">
+          ${rowBadges ? `<div style="display:inline-flex;align-items:center;flex-shrink:0">${rowBadges}</div>` : ''}
           <div class="u-av" style="overflow:hidden;padding:0">${avInner}</div>
           <div class="u-meta">
-            <div class="u-name">${UGAccount.badgeHtml(p.verified, p.vip, isAdm)}${esc(p.disp || p.user)}${UGAccount.onlineDotHtml(isOn)}</div>
+            <div class="u-name">${esc(p.disp || p.user)}${UGAccount.onlineDotHtml(isOn)}</div>
             <div class="u-sub">@${esc(p.user)}${isOn ? ' · Online' : ''}${isFr ? ' · Friend' : ''}</div>
           </div>
           ${st.signedIn ? `<button type="button" class="fr-btn${isFr ? ' on' : ''}" data-frtog="${esc(p.uid)}" title="${isFr ? 'Unfriend' : 'Add Friend'}">${isFr ? '★' : '+ Friend'}</button>` : ''}
@@ -517,7 +519,7 @@
       const frTag = isFr ? '<span class="fr-pill">★ FRIEND</span>' : '';
       const sAv = (sender && sender.avatar) || '';
       const whoHtml = !isMe && (activeRoom.type === 'global' || isFr)
-        ? `<div class="msg-who">${UGAccount.avatarHtml(sAv, sName, 18)}${UGAccount.badgeHtml(sVer, sVip, sAdm)}<span>${esc(sName)}</span>${frTag}</div>`
+        ? `<div class="msg-who">${UGAccount.badgeHtml(sVer, sVip, sAdm)}${UGAccount.avatarHtml(sAv, sName, 18)}<span>${esc(sName)}</span>${frTag}</div>`
         : '';
       return `
         <div class="msg-row ${cls}">

@@ -823,8 +823,8 @@
   }
 </style>
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261222d"></script>
-<script src="./ug-account.js?v=20261222d"></script>
+<script src="./orb-wars-net.js?v=20261222e"></script>
+<script src="./ug-account.js?v=20261222e"></script>
 </head>
 <body>
 <div class="bg-stage" aria-hidden="true">
@@ -869,7 +869,7 @@
       <div class="header-actions">
         <span class="pill-stat" id="count-pill">8 Playable Games</span>
         <span class="rgb-btn-shell" id="ug-admin-shell" style="display:none">
-          <a class="icon-btn" id="ug-admin-btn" href="./admin.html?v=20261222d" style="text-decoration:none;color:#fca5a5;border-color:rgba(248,113,113,.55)">Admin</a>
+          <a class="icon-btn" id="ug-admin-btn" href="./admin.html?v=20261222e" style="text-decoration:none;color:#fca5a5;border-color:rgba(248,113,113,.55)">Admin</a>
         </span>
         <span class="rgb-btn-shell">
           <button class="ug-acc-btn" id="ug-acc-btn" type="button">Account / Sign In</button>
@@ -1199,7 +1199,7 @@ function renderTrending() {
     const g = item.g;
     const rank = idx + 1;
     const rc = rank === 1 ? 'r1' : (rank === 2 ? 'r2' : (rank === 3 ? 'r3' : ''));
-    const url = './' + g.file + '?v=20261222d';
+    const url = './' + g.file + '?v=20261222e';
     return `
       <div class="trend-row">
         <div class="trend-rank ${rc}">#${rank}</div>
@@ -1237,7 +1237,7 @@ function render() {
   countPill.textContent = gameCount ? `${gameCount} Playable ${gameCount === 1 ? 'Game' : 'Games'}` : 'Chat App';
   grid.innerHTML = '';
   list.forEach((g, idx) => {
-    const soloUrl = './' + g.file + '?v=20261222d';
+    const soloUrl = './' + g.file + '?v=20261222e';
     const ps = getGamePlays(g.id);
     const card = document.createElement('article');
     card.className = 'card';
@@ -1402,7 +1402,7 @@ render();
     if (admShell) admShell.style.display = (st && st.admin) ? '' : 'none';
     if (!accBtn) return;
     if (st && st.signedIn) {
-      accBtn.innerHTML = `${UGAccount.avatarHtml(st.avatar, st.disp || st.user, 22)}${UGAccount.badgeHtml(st.verified, st.vip, st.admin)}<span>${UGAccount.esc(st.disp || st.user)}</span>${st.banned ? ' <strong style="color:#f87171;font-size:11px">[BANNED]</strong>' : UGAccount.onlineDotHtml(true)}`;
+      accBtn.innerHTML = `${UGAccount.badgeHtml(st.verified, st.vip, st.admin)}${UGAccount.avatarHtml(st.avatar, st.disp || st.user, 22)}<span>${UGAccount.esc(st.disp || st.user)}</span>${st.banned ? ' <strong style="color:#f87171;font-size:11px">[BANNED]</strong>' : UGAccount.onlineDotHtml(true)}`;
     } else {
       accBtn.textContent = 'Account / Sign In';
     }
@@ -1431,7 +1431,7 @@ render();
         <div style="margin-bottom:12px">
           <div class="ug-lbl" style="margin-top:0">Accounts on this device (tap to fill)</div>
           <div style="display:flex;flex-wrap:wrap;gap:6px">
-            ${devAccs.map(a => `<button type="button" class="ug-btn sec" data-pick="${esc(a.user)}" style="width:auto;margin:0;padding:6px 10px;font-size:12px;display:inline-flex;align-items:center;gap:5px">${UGAccount.avatarHtml(a.avatar, a.disp || a.user, 20)}${UGAccount.badgeHtml(a.verified, a.vip, a.admin)}${esc(a.disp || a.user)}${UGAccount.onlineDotHtml(UGAccount.isOnline(a.uid, a.user))} <span style="opacity:.6">@${esc(a.user)}</span></button>`).join('')}
+            ${devAccs.map(a => `<button type="button" class="ug-btn sec" data-pick="${esc(a.user)}" style="width:auto;margin:0;padding:6px 10px;font-size:12px;display:inline-flex;align-items:center;gap:5px">${UGAccount.badgeHtml(a.verified, a.vip, a.admin)}${UGAccount.avatarHtml(a.avatar, a.disp || a.user, 20)}${esc(a.disp || a.user)}${UGAccount.onlineDotHtml(UGAccount.isOnline(a.uid, a.user))} <span style="opacity:.6">@${esc(a.user)}</span></button>`).join('')}
           </div>
         </div>` : '';
       body.innerHTML = `
@@ -1484,6 +1484,7 @@ render();
       `<button type="button" class="ug-pfp-pre" data-pre="${idx}" style="background:linear-gradient(135deg,${pr[1]},${pr[2]})" title="Use ${pr[0]} avatar">${pr[0]}</button>`
     ).join('');
 
+    const profBadges = UGAccount.badgeHtml(st.verified, st.vip, st.admin);
     body.innerHTML = `
       <div class="ug-head">
         <h2>My UltimateGames Account</h2>
@@ -1491,9 +1492,10 @@ render();
       </div>
       ${banHtml}
       <div class="ug-prof-card">
+        ${profBadges ? `<div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex-shrink:0">${profBadges}</div>` : ''}
         <div class="ug-av-big" id="ug-av-tap" title="Tap to change profile picture">${avBigInner}</div>
         <div style="min-width:0;flex:1">
-          <div class="ug-prof-name">${UGAccount.badgeHtml(st.verified, st.vip, st.admin)}${esc(st.disp || st.user)}${st.banned ? '' : UGAccount.onlineDotHtml(true)}</div>
+          <div class="ug-prof-name">${esc(st.disp || st.user)}${st.banned ? '' : UGAccount.onlineDotHtml(true)}</div>
           <div class="ug-prof-handle">@${esc(st.user)}${st.banned ? ' · <strong style="color:#f87171">BANNED</strong>' : ''}${st.admin ? ' · <strong style="color:#f87171">Admin</strong>' : ''}${st.vip ? ' · <strong style="color:#facc15">VIP</strong>' : ''}${st.verified ? ' · <strong style="color:#60a5fa">Verified</strong>' : ''}</div>
           ${st.tagline ? `<div class="ug-prof-tag">${esc(st.tagline)}</div>` : ''}
         </div>
