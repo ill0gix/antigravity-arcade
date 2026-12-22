@@ -702,9 +702,39 @@
     margin-bottom: 14px;
   }
   .ug-av-big {
-    width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center;
-    font-size: 22px; font-weight: 900; color: #f8fafc; flex-shrink: 0;
-    background: linear-gradient(135deg, #1e293b, #334155); border: 1px solid rgba(255,255,255,.18);
+    width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; overflow: hidden;
+    font-size: 24px; font-weight: 900; color: #f8fafc; flex-shrink: 0; position: relative; cursor: pointer;
+    background: linear-gradient(135deg, #00e5ff, #8b5cf6); border: 2px solid rgba(56,189,248,.55);
+    box-shadow: 0 0 16px rgba(56,189,248,.22);
+  }
+  .ug-av-big img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .ug-pfp-bar { display: flex; flex-wrap: wrap; gap: 6px; margin: -6px 0 12px; }
+  .ug-pfp-btn {
+    flex: 1 1 auto; min-width: 96px; padding: 7px 10px; border-radius: 10px;
+    border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06);
+    color: #e2e8f0; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    transition: background .15s, border-color .15s;
+  }
+  .ug-pfp-btn:hover { background: rgba(56,189,248,.16); border-color: rgba(56,189,248,.55); color: #fff; }
+  .ug-pfp-btn.del { color: #fca5a5; border-color: rgba(239,68,68,.35); background: rgba(239,68,68,.1); }
+  .ug-pfp-more {
+    margin: -4px 0 12px; padding: 10px; border-radius: 12px;
+    background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1);
+  }
+  .ug-pfp-presets { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 6px; }
+  .ug-pfp-pre {
+    aspect-ratio: 1; border-radius: 50%; border: 2px solid rgba(255,255,255,.2);
+    cursor: pointer; font-size: 20px; display: grid; place-items: center; padding: 0;
+    transition: transform .12s, border-color .12s;
+  }
+  .ug-pfp-pre:hover { transform: scale(1.08); border-color: #38bdf8; }
+  .ug-cam-box {
+    margin: -4px 0 12px; padding: 10px; border-radius: 12px;
+    background: #060b18; border: 1px solid rgba(56,189,248,.45); text-align: center;
+  }
+  .ug-cam-box video {
+    width: 100%; max-height: 240px; border-radius: 10px; background: #000; object-fit: cover; display: block;
   }
   .ug-prof-name { font-size: 18px; font-weight: 800; display: flex; align-items: center; flex-wrap: wrap; gap: 2px; }
   .ug-prof-handle { font-size: 13px; color: #94a3b8; }
@@ -793,8 +823,8 @@
   }
 </style>
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261222c"></script>
-<script src="./ug-account.js?v=20261222c"></script>
+<script src="./orb-wars-net.js?v=20261222d"></script>
+<script src="./ug-account.js?v=20261222d"></script>
 </head>
 <body>
 <div class="bg-stage" aria-hidden="true">
@@ -839,7 +869,7 @@
       <div class="header-actions">
         <span class="pill-stat" id="count-pill">8 Playable Games</span>
         <span class="rgb-btn-shell" id="ug-admin-shell" style="display:none">
-          <a class="icon-btn" id="ug-admin-btn" href="./admin.html?v=20261222c" style="text-decoration:none;color:#fca5a5;border-color:rgba(248,113,113,.55)">Admin</a>
+          <a class="icon-btn" id="ug-admin-btn" href="./admin.html?v=20261222d" style="text-decoration:none;color:#fca5a5;border-color:rgba(248,113,113,.55)">Admin</a>
         </span>
         <span class="rgb-btn-shell">
           <button class="ug-acc-btn" id="ug-acc-btn" type="button">Account / Sign In</button>
@@ -1169,7 +1199,7 @@ function renderTrending() {
     const g = item.g;
     const rank = idx + 1;
     const rc = rank === 1 ? 'r1' : (rank === 2 ? 'r2' : (rank === 3 ? 'r3' : ''));
-    const url = './' + g.file + '?v=20261222c';
+    const url = './' + g.file + '?v=20261222d';
     return `
       <div class="trend-row">
         <div class="trend-rank ${rc}">#${rank}</div>
@@ -1207,7 +1237,7 @@ function render() {
   countPill.textContent = gameCount ? `${gameCount} Playable ${gameCount === 1 ? 'Game' : 'Games'}` : 'Chat App';
   grid.innerHTML = '';
   list.forEach((g, idx) => {
-    const soloUrl = './' + g.file + '?v=20261222c';
+    const soloUrl = './' + g.file + '?v=20261222d';
     const ps = getGamePlays(g.id);
     const card = document.createElement('article');
     card.className = 'card';
@@ -1356,19 +1386,42 @@ render();
   const modal = document.getElementById('ug-modal');
   const body = document.getElementById('ug-modal-body');
   let showRename = false;
+  let showPfpMore = false;
+  let camStream = null;
+  let camFacing = 'user';
+
+  function stopCamera() {
+    if (camStream) {
+      try { camStream.getTracks().forEach(t => t.stop()); } catch (_) {}
+      camStream = null;
+    }
+  }
 
   function renderHeaderBtn(st) {
     const admShell = document.getElementById('ug-admin-shell');
     if (admShell) admShell.style.display = (st && st.admin) ? '' : 'none';
     if (!accBtn) return;
     if (st && st.signedIn) {
-      accBtn.innerHTML = `${UGAccount.badgeHtml(st.verified, st.vip, st.admin)}<span>${UGAccount.esc(st.disp || st.user)}</span>${st.banned ? ' <strong style="color:#f87171;font-size:11px">[BANNED]</strong>' : UGAccount.onlineDotHtml(true)}`;
+      accBtn.innerHTML = `${UGAccount.avatarHtml(st.avatar, st.disp || st.user, 22)}${UGAccount.badgeHtml(st.verified, st.vip, st.admin)}<span>${UGAccount.esc(st.disp || st.user)}</span>${st.banned ? ' <strong style="color:#f87171;font-size:11px">[BANNED]</strong>' : UGAccount.onlineDotHtml(true)}`;
     } else {
       accBtn.textContent = 'Account / Sign In';
     }
   }
 
+  async function applyAvatarFile(file) {
+    if (!file) return;
+    try {
+      const dataUrl = await UGAccount.processAvatarFile(file);
+      const err = await UGAccount.updateProfileFields({ avatar: dataUrl });
+      if (err) renderModal(err);
+      else { showPfpMore = false; renderModal('', 'Profile picture updated!'); }
+    } catch (e) {
+      renderModal((e && e.message) ? e.message : 'Could not use that file. Try another image.');
+    }
+  }
+
   function renderModal(errMsg, okMsg, prefillUser) {
+    stopCamera();
     const st = UGAccount.getState();
     const esc = UGAccount.esc;
     const devAccs = (UGAccount.listDeviceAccounts ? UGAccount.listDeviceAccounts() : []).slice().sort((a, b) => (UGAccount.isOnline(b.uid, b.user) ? 1 : 0) - (UGAccount.isOnline(a.uid, a.user) ? 1 : 0));
@@ -1378,7 +1431,7 @@ render();
         <div style="margin-bottom:12px">
           <div class="ug-lbl" style="margin-top:0">Accounts on this device (tap to fill)</div>
           <div style="display:flex;flex-wrap:wrap;gap:6px">
-            ${devAccs.map(a => `<button type="button" class="ug-btn sec" data-pick="${esc(a.user)}" style="width:auto;margin:0;padding:6px 10px;font-size:12px;display:inline-flex;align-items:center;gap:4px">${UGAccount.badgeHtml(a.verified, a.vip, a.admin)}${esc(a.disp || a.user)}${UGAccount.onlineDotHtml(UGAccount.isOnline(a.uid, a.user))} <span style="opacity:.6">@${esc(a.user)}</span></button>`).join('')}
+            ${devAccs.map(a => `<button type="button" class="ug-btn sec" data-pick="${esc(a.user)}" style="width:auto;margin:0;padding:6px 10px;font-size:12px;display:inline-flex;align-items:center;gap:5px">${UGAccount.avatarHtml(a.avatar, a.disp || a.user, 20)}${UGAccount.badgeHtml(a.verified, a.vip, a.admin)}${esc(a.disp || a.user)}${UGAccount.onlineDotHtml(UGAccount.isOnline(a.uid, a.user))} <span style="opacity:.6">@${esc(a.user)}</span></button>`).join('')}
           </div>
         </div>` : '';
       body.innerHTML = `
@@ -1417,6 +1470,8 @@ render();
     }
 
     const initLetter = (st.disp || st.user || 'U')[0].toUpperCase();
+    const hasAv = UGAccount.isSafeAvatar && UGAccount.isSafeAvatar(st.avatar);
+    const avBigInner = hasAv ? `<img src="${st.avatar}" alt="Profile picture">` : esc(initLetter);
     const banHtml = st.banned ? `<div style="margin-bottom:12px;padding:10px 12px;border-radius:10px;background:rgba(239,68,68,.16);border:1px solid rgba(239,68,68,.5);color:#fca5a5;font-size:13px;font-weight:700">This account has been banned by an Admin. Online play and level uploads are disabled.</div>` : '';
     const statsHtml = st.stats ? `
       <div class="ug-stats">
@@ -1425,6 +1480,10 @@ render();
         <div class="ug-stat"><b>${(st.stats.claims || 0).toLocaleString()}</b><span>Cells Claimed</span></div>
       </div>` : '';
 
+    const presetsHtml = (UGAccount.AVATAR_PRESETS || []).map((pr, idx) =>
+      `<button type="button" class="ug-pfp-pre" data-pre="${idx}" style="background:linear-gradient(135deg,${pr[1]},${pr[2]})" title="Use ${pr[0]} avatar">${pr[0]}</button>`
+    ).join('');
+
     body.innerHTML = `
       <div class="ug-head">
         <h2>My UltimateGames Account</h2>
@@ -1432,13 +1491,31 @@ render();
       </div>
       ${banHtml}
       <div class="ug-prof-card">
-        <div class="ug-av-big">${esc(initLetter)}</div>
+        <div class="ug-av-big" id="ug-av-tap" title="Tap to change profile picture">${avBigInner}</div>
         <div style="min-width:0;flex:1">
           <div class="ug-prof-name">${UGAccount.badgeHtml(st.verified, st.vip, st.admin)}${esc(st.disp || st.user)}${st.banned ? '' : UGAccount.onlineDotHtml(true)}</div>
           <div class="ug-prof-handle">@${esc(st.user)}${st.banned ? ' · <strong style="color:#f87171">BANNED</strong>' : ''}${st.admin ? ' · <strong style="color:#f87171">Admin</strong>' : ''}${st.vip ? ' · <strong style="color:#facc15">VIP</strong>' : ''}${st.verified ? ' · <strong style="color:#60a5fa">Verified</strong>' : ''}</div>
           ${st.tagline ? `<div class="ug-prof-tag">${esc(st.tagline)}</div>` : ''}
         </div>
       </div>
+      <div class="ug-pfp-bar">
+        <button type="button" class="ug-pfp-btn" id="ug-pfp-cam">📷 Take Photo</button>
+        <button type="button" class="ug-pfp-btn" id="ug-pfp-file">📁 Choose File</button>
+        <button type="button" class="ug-pfp-btn" id="ug-pfp-more">${showPfpMore ? '▲ Less' : '✨ More'}</button>
+        ${hasAv ? '<button type="button" class="ug-pfp-btn del" id="ug-pfp-rm" style="flex:0 0 auto;min-width:auto">Remove</button>' : ''}
+      </div>
+      <input type="file" id="ug-in-cam" accept="image/*" capture="user" style="display:none">
+      <input type="file" id="ug-in-file" accept="image/*,.png,.jpg,.jpeg,.webp,.gif,.bmp,.svg,.avif,.heic,.heif,.ico,.jfif" style="display:none">
+      <div id="ug-cam-slot"></div>
+      ${showPfpMore ? `
+        <div class="ug-pfp-more">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+            <span class="ug-lbl" style="margin:0">Preset Avatars</span>
+            <button type="button" class="ug-pfp-btn" id="ug-pfp-paste" style="flex:0 0 auto;min-width:auto;padding:5px 10px">📋 Paste Image</button>
+          </div>
+          <div class="ug-pfp-presets">${presetsHtml}</div>
+          <div style="font-size:11.5px;color:#94a3b8;margin-top:8px">Supports PNG, JPG, WebP, GIF, SVG, BMP, AVIF, mobile camera &amp; clipboard paste (Ctrl+V).</div>
+        </div>` : ''}
       ${statsHtml}
       <label class="ug-lbl" for="ug-disp">Display Name</label>
       <input class="ug-in" id="ug-disp" maxlength="20" value="${esc(st.disp || st.user)}" placeholder="Display name">
@@ -1466,6 +1543,101 @@ render();
     `;
 
     document.getElementById('ug-close').onclick = closeModal;
+    const inCam = document.getElementById('ug-in-cam');
+    const inFile = document.getElementById('ug-in-file');
+    const camSlot = document.getElementById('ug-cam-slot');
+    inCam.onchange = () => { if (inCam.files && inCam.files[0]) applyAvatarFile(inCam.files[0]); inCam.value = ''; };
+    inFile.onchange = () => { if (inFile.files && inFile.files[0]) applyAvatarFile(inFile.files[0]); inFile.value = ''; };
+
+    document.getElementById('ug-av-tap').onclick = () => inFile.click();
+    document.getElementById('ug-pfp-file').onclick = () => inFile.click();
+    document.getElementById('ug-pfp-more').onclick = () => { showPfpMore = !showPfpMore; renderModal(); };
+
+    const openInlineCamera = async () => {
+      const isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0 && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent));
+      // On mobile, native camera capture input is fastest & works everywhere (even iOS/Android WebViews)
+      if (isTouch || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        inCam.click();
+        return;
+      }
+      stopCamera();
+      try {
+        camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: camFacing }, audio: false });
+        camSlot.innerHTML = `
+          <div class="ug-cam-box">
+            <video id="ug-cam-vid" autoplay playsinline muted></video>
+            <div class="ug-row" style="margin-top:8px">
+              <button type="button" class="ug-btn" id="ug-cam-snap">📸 Snap Photo</button>
+              <button type="button" class="ug-btn sec" id="ug-cam-flip" style="flex:0 0 auto;width:auto;padding:10px 12px">🔄</button>
+              <button type="button" class="ug-btn sec" id="ug-cam-cancel" style="flex:0 0 auto;width:auto;padding:10px 12px">Cancel</button>
+            </div>
+          </div>`;
+        const vid = document.getElementById('ug-cam-vid');
+        vid.srcObject = camStream;
+        document.getElementById('ug-cam-snap').onclick = async () => {
+          const vw = vid.videoWidth || 320, vh = vid.videoHeight || 240;
+          const cv = document.createElement('canvas');
+          cv.width = 128; cv.height = 128;
+          const side = Math.min(vw, vh);
+          cv.getContext('2d').drawImage(vid, (vw - side) / 2, (vh - side) / 2, side, side, 0, 0, 128, 128);
+          stopCamera();
+          const dataUrl = cv.toDataURL('image/jpeg', 0.82);
+          const err = await UGAccount.updateProfileFields({ avatar: dataUrl });
+          if (err) renderModal(err);
+          else renderModal('', 'Profile picture snapped & saved!');
+        };
+        document.getElementById('ug-cam-flip').onclick = () => {
+          camFacing = camFacing === 'user' ? 'environment' : 'user';
+          openInlineCamera();
+        };
+        document.getElementById('ug-cam-cancel').onclick = () => { stopCamera(); camSlot.innerHTML = ''; };
+      } catch (_) {
+        // Fallback to native file/camera chooser if browser blocked webcam
+        inCam.click();
+      }
+    };
+    document.getElementById('ug-pfp-cam').onclick = openInlineCamera;
+
+    const rmBtn = document.getElementById('ug-pfp-rm');
+    if (rmBtn) rmBtn.onclick = async () => {
+      const err = await UGAccount.updateProfileFields({ avatar: '' });
+      if (err) renderModal(err);
+      else renderModal('', 'Profile picture removed.');
+    };
+
+    body.querySelectorAll('[data-pre]').forEach(btn => {
+      btn.onclick = async () => {
+        const pr = (UGAccount.AVATAR_PRESETS || [])[+btn.dataset.pre];
+        if (!pr) return;
+        const url = UGAccount.makePresetAvatar(pr[0], pr[1], pr[2]);
+        const err = await UGAccount.updateProfileFields({ avatar: url });
+        if (err) renderModal(err);
+        else { showPfpMore = false; renderModal('', 'Profile picture updated!'); }
+      };
+    });
+
+    const pasteBtn = document.getElementById('ug-pfp-paste');
+    if (pasteBtn) pasteBtn.onclick = async () => {
+      try {
+        if (navigator.clipboard && navigator.clipboard.read) {
+          const items = await navigator.clipboard.read();
+          for (const item of items) {
+            const imgType = item.types.find(t => t.startsWith('image/'));
+            if (imgType) {
+              const blob = await item.getType(imgType);
+              await applyAvatarFile(blob);
+              return;
+            }
+          }
+          renderModal('No image found in clipboard. Copy an image first or press Ctrl+V!');
+        } else {
+          renderModal('Press Ctrl+V (or Cmd+V) to paste an image directly!');
+        }
+      } catch (_) {
+        renderModal('Press Ctrl+V (or Cmd+V) to paste an image directly!');
+      }
+    };
+
     const bioEl = document.getElementById('ug-bio');
     const bioC = document.getElementById('ug-bioc');
     const updBioC = () => { bioC.textContent = `(${bioEl.value.length}/400)`; };
@@ -1490,6 +1662,7 @@ render();
     };
     const doSignOut = async () => {
       showRename = false;
+      showPfpMore = false;
       await UGAccount.signOut();
       renderModal('', '');
     };
@@ -1498,14 +1671,25 @@ render();
   }
 
   function openModal() { modal.classList.add('open'); renderModal(); }
-  function closeModal() { modal.classList.remove('open'); }
+  function closeModal() { stopCamera(); modal.classList.remove('open'); }
   accBtn.onclick = openModal;
   modal.onclick = e => { if (e.target === modal) closeModal(); };
   addEventListener('keydown', e => { if (e.key === 'Escape' && modal.classList.contains('open')) closeModal(); });
+  addEventListener('paste', e => {
+    if (!modal.classList.contains('open') || !UGAccount.getState().signedIn) return;
+    const items = e.clipboardData && e.clipboardData.items;
+    if (!items) return;
+    for (const it of items) {
+      if (it.type && it.type.startsWith('image/')) {
+        const f = it.getAsFile();
+        if (f) { e.preventDefault(); applyAvatarFile(f); break; }
+      }
+    }
+  });
 
   UGAccount.onChange(st => {
     renderHeaderBtn(st);
-    if (modal.classList.contains('open') && !document.activeElement?.closest('#ug-modal')) renderModal();
+    if (modal.classList.contains('open') && !document.activeElement?.closest('#ug-modal') && !camStream) renderModal();
   });
   UGAccount.init().then(renderHeaderBtn);
 })();

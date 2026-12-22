@@ -132,8 +132,8 @@
 </div>
 
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261222c"></script>
-<script src="./ug-account.js?v=20261222c"></script>
+<script src="./orb-wars-net.js?v=20261222d"></script>
+<script src="./ug-account.js?v=20261222d"></script>
 <script>
 (function () {
   'use strict';
@@ -353,6 +353,7 @@
       return `
         <div class="row">
           <div class="nm">
+            ${UGAccount.avatarHtml(p.avatar, p.disp || p.user, 24)}
             ${UGAccount.badgeHtml(p.verified, p.vip, isAdm)}
             <span>${esc(p.disp || p.user)}</span>
             ${UGAccount.onlineDotHtml(isOn)}

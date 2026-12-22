@@ -58,6 +58,124 @@
     return isOn ? '<span class="ug-on-dot" title="Online"></span>' : '';
   }
 
+  function isSafeAvatar(url) {
+    return typeof url === 'string' && /^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(url) && url.length <= 45000;
+  }
+
+  function avatarHtml(avatarUrl, name, size, extraClass) {
+    const sz = Math.max(16, (+size || 28) | 0);
+    const cls = extraClass ? ' ' + esc(extraClass) : '';
+    const initL = (String(name || '?').trim()[0] || '?').toUpperCase();
+    if (isSafeAvatar(avatarUrl)) {
+      return `<img class="ug-av-img${cls}" src="${avatarUrl}" alt="${esc(name || 'Avatar')}" style="width:${sz}px;height:${sz}px;border-radius:50%;object-fit:cover;display:inline-block;vertical-align:middle;flex-shrink:0;border:1.5px solid rgba(255,255,255,.22)">`;
+    }
+    const fs = Math.max(10, Math.round(sz * 0.46));
+    return `<span class="ug-av-fb${cls}" style="width:${sz}px;height:${sz}px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;flex-shrink:0;background:linear-gradient(135deg,#00e5ff,#8b5cf6);color:#040814;font-weight:900;font-size:${fs}px;line-height:1">${esc(initL)}</span>`;
+  }
+
+  const AVATAR_PRESETS = [
+    ['🎮', '#00e5ff', '#3b82f6'],
+    ['⚡', '#facc15', '#f97316'],
+    ['🔥', '#ef4444', '#f59e0b'],
+    ['👾', '#a855f7', '#ec4899'],
+    ['🐉', '#22c55e', '#06b6d4'],
+    ['👑', '#fbbf24', '#d97706'],
+    ['💎', '#38e8ff', '#39ff14'],
+    ['🦊', '#fb923c', '#dc2626'],
+    ['👽', '#4ade80', '#16a34a'],
+    ['🤖', '#60a5fa', '#6366f1'],
+    ['🚀', '#38bdf8', '#8b5cf6'],
+    ['💀', '#94a3b8', '#334155']
+  ];
+
+  function makePresetAvatar(emoji, c1, c2) {
+    try {
+      const cv = document.createElement('canvas');
+      cv.width = 128; cv.height = 128;
+      const ctx = cv.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, 128, 128);
+      g.addColorStop(0, c1 || '#00e5ff');
+      g.addColorStop(1, c2 || '#8b5cf6');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 128, 128);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = '66px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+      ctx.fillText(emoji || '🎮', 64, 68);
+      return cv.toDataURL('image/jpeg', 0.85);
+    } catch (_) { return ''; }
+  }
+
+  function renderBitmapToAvatar(src, w, h) {
+    const cv = document.createElement('canvas');
+    cv.width = 128; cv.height = 128;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#0b1224';
+    ctx.fillRect(0, 0, 128, 128);
+    const side = Math.min(w, h) || 1;
+    const sx = (w - side) / 2;
+    const sy = (h - side) / 2;
+    ctx.drawImage(src, sx, sy, side, side, 0, 0, 128, 128);
+    let url = cv.toDataURL('image/jpeg', 0.82);
+    if (url.length > 22000) url = cv.toDataURL('image/jpeg', 0.65);
+    if (url.length > 32000) url = cv.toDataURL('image/jpeg', 0.48);
+    return url;
+  }
+
+  async function processAvatarFile(file) {
+    if (!file) throw new Error('No file selected.');
+    if (file.size && file.size > 25 * 1024 * 1024) throw new Error('File is too large (max 25 MB).');
+
+    // Method 1: createImageBitmap (fast + auto-handles mobile EXIF camera rotation)
+    if (typeof createImageBitmap === 'function') {
+      try {
+        const bmp = await createImageBitmap(file);
+        try {
+          const out = renderBitmapToAvatar(bmp, bmp.width, bmp.height);
+          if (isSafeAvatar(out)) return out;
+        } finally {
+          if (bmp.close) try { bmp.close(); } catch (_) {}
+        }
+      } catch (_) {}
+    }
+
+    // Method 2: Object URL -> <img> (works for SVG, GIF, WebP, BMP, PNG, JPG, mobile photos)
+    const loadImg = (srcUrl) => new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error('Could not decode image'));
+      img.src = srcUrl;
+    });
+
+    if (typeof URL !== 'undefined' && URL.createObjectURL) {
+      const objUrl = URL.createObjectURL(file);
+      try {
+        const img = await loadImg(objUrl);
+        const w = img.naturalWidth || img.width || 128;
+        const h = img.naturalHeight || img.height || 128;
+        const out = renderBitmapToAvatar(img, w, h);
+        if (isSafeAvatar(out)) return out;
+      } catch (_) {
+      } finally {
+        try { URL.revokeObjectURL(objUrl); } catch (_) {}
+      }
+    }
+
+    // Method 3: FileReader DataURL fallback (older mobile WebViews / strict file managers)
+    const dataUrl = await new Promise((resolve, reject) => {
+      const fr = new FileReader();
+      fr.onload = () => resolve(String(fr.result || ''));
+      fr.onerror = () => reject(new Error('Could not read file.'));
+      fr.readAsDataURL(file);
+    });
+    const img = await loadImg(dataUrl);
+    const w = img.naturalWidth || img.width || 128;
+    const h = img.naturalHeight || img.height || 128;
+    const out = renderBitmapToAvatar(img, w, h);
+    if (!isSafeAvatar(out)) throw new Error('Unsupported image file.');
+    return out;
+  }
+
   let db = null;
   let uid = '';
   let sid = '';
@@ -75,6 +193,7 @@
     uid: '',
     user: '',
     disp: '',
+    avatar: '',
     bio: '',
     tagline: '',
     uchg: 0,
@@ -191,6 +310,7 @@
     if (!x) return;
     if (x.user) state.user = x.user;
     state.disp = x.disp || state.disp || state.user;
+    if (x.avatar !== undefined) state.avatar = isSafeAvatar(x.avatar) ? x.avatar : '';
     state.bio = x.bio != null ? x.bio : state.bio;
     state.tagline = x.tagline != null ? x.tagline : state.tagline;
     state.uchg = Math.max(state.uchg || 0, +x.uchg || 0);
@@ -451,6 +571,7 @@
       uid,
       user: state.user,
       disp: state.disp || state.user,
+      avatar: isSafeAvatar(state.avatar) ? state.avatar : '',
       uchg: state.uchg || 0,
       ch: state.ch || '',
       gh: state.gh || '',
@@ -642,6 +763,7 @@
         uid,
         user: state.user,
         disp: state.disp || state.user,
+        avatar: isSafeAvatar(state.avatar) ? state.avatar : '',
         verified: !!state.verified,
         vip: !!state.vip,
         admin: isAdminAccount(state),
@@ -672,7 +794,7 @@
     return sk;
   }
 
-  async function updateProfileFields({ disp, bio, tagline, chatOn }) {
+  async function updateProfileFields({ disp, bio, tagline, chatOn, avatar }) {
     await init();
     if (!state.user) return 'Sign in first.';
     if (state.banned) return 'This account has been banned by an Admin.';
@@ -680,6 +802,11 @@
       const sn = safeName(disp, 20);
       if (sn.err) return sn.err;
       state.disp = sn.name;
+    }
+    if (avatar !== undefined) {
+      if (avatar === '' || avatar === null) state.avatar = '';
+      else if (isSafeAvatar(avatar)) state.avatar = avatar;
+      else return 'Invalid profile picture format.';
     }
     if (bio !== undefined) {
       const b = String(bio || '').trim();
@@ -723,7 +850,7 @@
     });
     try { sessionStorage.removeItem('ow_resume_v1'); } catch (_) {}
     Object.assign(state, {
-      uid: newUid, user: '', disp: '', bio: '', tagline: '',
+      uid: newUid, user: '', disp: '', avatar: '', bio: '', tagline: '',
       uchg: 0, ch: '', gh: '', verified: false, vip: false, isAdmin: false,
       banned: false, bannedBy: '', bannedAt: 0, notice: opts.notice || '',
       roleT: 0, chatOn: true, stats: null, alltime: null
@@ -1443,7 +1570,7 @@
     return box;
   }
 
-  function showDmNotification(senderUid, senderName, text, badges) {
+  function showDmNotification(senderUid, senderName, text, badges, senderAvatar) {
     const cleanName = String(senderName || 'Player').trim() || 'Player';
     const cleanText = String(text || '').trim();
     if (!cleanText) return;
@@ -1454,10 +1581,12 @@
     // Browser / OS Notification ("UltimateGames" -> sender & message)
     try {
       if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-        const n = new Notification('UltimateGames', {
+        const opts = {
           body: cleanName + ': ' + cleanText,
           tag: 'ug-dm-' + (senderUid || cleanName)
-        });
+        };
+        if (isSafeAvatar(senderAvatar)) opts.icon = senderAvatar;
+        const n = new Notification('UltimateGames', opts);
         n.onclick = () => {
           try { window.focus(); } catch (_) {}
           window.location.href = targetUrl;
@@ -1470,12 +1599,13 @@
     const box = ensureDmNotifUI();
     if (!box) return;
     const bHtml = badges ? badgeHtml(badges.v, badges.vip, badges.adm) : '';
+    const avHtml = avatarHtml(senderAvatar, cleanName, 24);
     box.innerHTML = `
       <div class="ug-dm-top">
         <span class="ug-dm-app">UltimateGames</span>
         <button type="button" class="ug-dm-x" aria-label="Dismiss">&times;</button>
       </div>
-      <div class="ug-dm-who">${bHtml}<span>${esc(cleanName)}</span></div>
+      <div class="ug-dm-who">${avHtml}${bHtml}<span>${esc(cleanName)}</span></div>
       <div class="ug-dm-msg">${esc(cleanText)}</div>
     `;
     box.onclick = (e) => {
@@ -1525,17 +1655,15 @@
           const fromUid = msg.from || '';
           const badges = { v: !!msg.fromVer, vip: !!msg.fromVip, adm: !!msg.fromAdm };
           const directName = msg.fromName || msg.fromUser || '';
-          if (directName) {
-            showDmNotification(fromUid, directName, msg.text, badges);
-          } else if (fromUid) {
+          if (fromUid) {
             db.doc('profiles/' + fromUid).get().then(ps => {
               const pd = ps && ps.exists ? ps.data() : null;
-              const nm = (pd && (pd.disp || pd.user)) || 'Player';
+              const nm = directName || (pd && (pd.disp || pd.user)) || 'Player';
               const b2 = pd ? { v: !!pd.verified, vip: !!pd.vip, adm: isAdminAccount(pd) } : badges;
-              showDmNotification(fromUid, nm, msg.text, b2);
-            }).catch(() => showDmNotification(fromUid, 'Player', msg.text, badges));
+              showDmNotification(fromUid, nm, msg.text, b2, pd && pd.avatar);
+            }).catch(() => showDmNotification(fromUid, directName || 'Player', msg.text, badges, ''));
           } else {
-            showDmNotification('', 'Player', msg.text, badges);
+            showDmNotification('', directName || 'Player', msg.text, badges, '');
           }
         }
       });
@@ -1579,6 +1707,11 @@
     clearNotice,
     isOnline,
     onlineDotHtml,
+    avatarHtml,
+    isSafeAvatar,
+    processAvatarFile,
+    makePresetAvatar,
+    AVATAR_PRESETS,
     dedupeProfiles,
     signInOrCreate,
     updateProfileFields,
