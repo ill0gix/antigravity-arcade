@@ -207,6 +207,7 @@
     avatar: '',
     bio: '',
     tagline: '',
+    totalPlayMs: 0,
     uchg: 0,
     ch: '',
     gh: '',
@@ -222,6 +223,101 @@
     stats: null,
     alltime: null
   };
+
+  const PAGE_TO_ACTIVITY = {
+    '': 'UltimateGames Hub',
+    'index.html': 'UltimateGames Hub',
+    'orb-wars.html': 'Orb Wars',
+    'hotel-50.html': 'Hotel 50',
+    'grid-runner.html': 'Grid Runner',
+    'chance-lab.html': 'Chance Lab',
+    'blockforge.html': 'BlockForge',
+    'cubeworld.html': 'CubeWorld',
+    'portal-defenders-td.html': 'Portal Defenders TD',
+    'shape-siege.html': 'Shape Siege',
+    'chat.html': 'UltimateChat',
+    'admin.html': 'Admin Panel'
+  };
+
+  function getCurrentActivity() {
+    try {
+      const base = (window.location.pathname || '').split('/').pop().toLowerCase();
+      return PAGE_TO_ACTIVITY[base] || 'UltimateGames';
+    } catch (_) { return 'UltimateGames'; }
+  }
+
+  function getSessionStart(forUid) {
+    const id = forUid || uid || state.uid || 'guest';
+    const sk = 'ug_sess_v1__' + id;
+    const now = Date.now();
+    let start = 0;
+    try {
+      const sRaw = sessionStorage.getItem(sk);
+      if (sRaw) {
+        const sObj = JSON.parse(sRaw);
+        if (sObj && sObj.start > 0) start = sObj.start;
+      }
+    } catch (_) {}
+    if (!start) {
+      try {
+        const lRaw = localStorage.getItem(sk);
+        if (lRaw) {
+          const lObj = JSON.parse(lRaw);
+          if (lObj && lObj.start > 0 && now - (lObj.lastSeen || lObj.start) < 5 * 60 * 1000) {
+            start = lObj.start;
+          }
+        }
+      } catch (_) {}
+    }
+    if (!start) start = now;
+    const rec = JSON.stringify({ start, lastSeen: now });
+    try { sessionStorage.setItem(sk, rec); } catch (_) {}
+    try { localStorage.setItem(sk, rec); } catch (_) {}
+    return start;
+  }
+
+  function readLocalTotalPlayMs(forUid) {
+    try {
+      const v = +localStorage.getItem('ug_totplay_v1__' + (forUid || uid || '')) || 0;
+      return v > 0 ? v : 0;
+    } catch (_) { return 0; }
+  }
+  function writeLocalTotalPlayMs(forUid, ms) {
+    try { localStorage.setItem('ug_totplay_v1__' + (forUid || uid || ''), String(Math.max(0, Math.round(ms || 0)))); } catch (_) {}
+  }
+
+  function getPresence(checkUid, checkUser, profileObj) {
+    const now = Date.now();
+    const profMs = (profileObj && +profileObj.totalPlayMs) || 0;
+    if (state.user && ((checkUid && checkUid === uid) || (checkUser && nk(checkUser) === nk(state.user)))) {
+      const tot = Math.max(state.totalPlayMs || 0, readLocalTotalPlayMs(uid), profMs);
+      return {
+        online: !state.banned,
+        game: getCurrentActivity(),
+        sessionStart: getSessionStart(uid),
+        totalPlayMs: tot,
+        t: now
+      };
+    }
+    let rec = (checkUid && onlineMap[checkUid]) || null;
+    const k = checkUser ? nk(checkUser) : '';
+    if ((!rec || now - (rec.t || 0) >= ONLINE_MS) && k) {
+      for (const v of Object.values(onlineMap)) {
+        if (v && v.user && nk(v.user) === k) {
+          if (!rec || (v.t || 0) > (rec.t || 0)) rec = v;
+        }
+      }
+    }
+    const isOn = isOnline(checkUid, checkUser);
+    const recMs = (rec && +rec.totalPlayMs) || 0;
+    return {
+      online: isOn,
+      game: isOn ? ((rec && rec.game) || 'UltimateGames') : '',
+      sessionStart: isOn ? ((rec && rec.sessionStart) || (rec && rec.t) || 0) : 0,
+      totalPlayMs: Math.max(profMs, recMs),
+      t: (rec && rec.t) || 0
+    };
+  }
 
   function isAdminAccount(p) {
     const x = p || state;
@@ -324,6 +420,7 @@
     if (x.avatar !== undefined) state.avatar = isSafeAvatar(x.avatar) ? x.avatar : '';
     state.bio = x.bio != null ? x.bio : state.bio;
     state.tagline = x.tagline != null ? x.tagline : state.tagline;
+    state.totalPlayMs = Math.max(state.totalPlayMs || 0, +x.totalPlayMs || 0, readLocalTotalPlayMs(uid));
     state.uchg = Math.max(state.uchg || 0, +x.uchg || 0);
     if (x.ch) state.ch = x.ch;
     if (x.gh) state.gh = x.gh;
@@ -374,18 +471,40 @@
     });
   }
 
+  let lastPlayTickAt = Date.now();
+  let lastProfPlaySyncAt = 0;
+
+  function flushPlaytime(forceProfSync) {
+    if (!uid || !state.user || state.banned) return;
+    const now = Date.now();
+    const delta = Math.max(0, Math.min(60000, now - lastPlayTickAt));
+    lastPlayTickAt = now;
+    const base = Math.max(state.totalPlayMs || 0, readLocalTotalPlayMs(uid));
+    state.totalPlayMs = base + delta;
+    writeLocalTotalPlayMs(uid, state.totalPlayMs);
+    if (db && (forceProfSync || now - lastProfPlaySyncAt >= 30000)) {
+      lastProfPlaySyncAt = now;
+      db.doc('profiles/' + uid).update({ totalPlayMs: state.totalPlayMs, t: now }).catch(() => {});
+    }
+  }
+
   function beatPresence() {
     if (!db || !uid || !state.user || state.banned) return;
+    flushPlaytime(false);
     const now = Date.now();
     const k = nk(state.user);
-    onlineMap[uid] = { uid, user: state.user, t: now };
+    const game = getCurrentActivity();
+    const sessionStart = getSessionStart(uid);
+    const rec = { uid, user: state.user, game, sessionStart, totalPlayMs: state.totalPlayMs || 0, t: now };
+    onlineMap[uid] = rec;
     nameMap[k] = { uid, name: state.user, t: now };
-    db.doc('online/' + uid).set({ uid, user: state.user, t: now }).catch(() => {});
+    db.doc('online/' + uid).set(rec).catch(() => {});
     db.doc('names/' + k).set({ uid, sid, name: state.user, t: now }).catch(() => {});
   }
 
   let hbWired = false;
   function startPresenceHB() {
+    lastPlayTickAt = Date.now();
     beatPresence();
     if (!hbWired) {
       hbWired = true;
@@ -396,8 +515,23 @@
       }
       if (typeof document !== 'undefined') {
         document.addEventListener('visibilitychange', () => {
-          if (!document.hidden && state.user && !state.banned) beatPresence();
+          if (document.hidden) {
+            if (state.user && !state.banned) flushPlaytime(true);
+          } else {
+            lastPlayTickAt = Date.now();
+            if (state.user && !state.banned) beatPresence();
+          }
         });
+      }
+      if (typeof window !== 'undefined') {
+        const onLeave = () => {
+          if (state.user && !state.banned) {
+            flushPlaytime(true);
+            getSessionStart(uid); // refresh lastSeen so reload preserves sessionStart
+          }
+        };
+        window.addEventListener('pagehide', onLeave);
+        window.addEventListener('beforeunload', onLeave);
       }
     }
     if (hbTimer) return;
@@ -598,6 +732,7 @@
       gh: state.gh || '',
       bio: state.bio || '',
       tagline: state.tagline || '',
+      totalPlayMs: Math.max(+existing.totalPlayMs || 0, state.totalPlayMs || 0, readLocalTotalPlayMs(uid)),
       verified: !!state.verified,
       vip: !!state.vip,
       isAdmin: !!state.isAdmin,
@@ -1727,6 +1862,8 @@
     isBanned: () => !!state.banned,
     clearNotice,
     isOnline,
+    getPresence,
+    getCurrentActivity,
     onlineDotHtml,
     avatarHtml,
     getAvatar,

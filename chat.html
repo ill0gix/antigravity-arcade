@@ -257,9 +257,89 @@
   </div>
 </div>
 
+<style id="prof-modal-css">
+  #prof-modal {
+    position: fixed; inset: 0; z-index: 2147483644; display: none;
+    align-items: center; justify-content: center; padding: 16px;
+    background: rgba(3, 6, 16, .8); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  }
+  #prof-modal.open { display: flex; }
+  .pm-card {
+    width: min(440px, 96vw); max-height: 90vh; overflow-y: auto;
+    border-radius: 22px; padding: 22px;
+    background: linear-gradient(160deg, rgba(12, 20, 42, .98), rgba(7, 12, 26, .98));
+    border: 1.5px solid rgba(56, 189, 248, .48);
+    box-shadow: 0 22px 64px rgba(0, 0, 0, .75), 0 0 32px rgba(56, 189, 248, .18);
+    color: #f8fafc; position: relative;
+  }
+  .pm-x {
+    all: unset; position: absolute; top: 14px; right: 14px; cursor: pointer;
+    font-size: 24px; line-height: 1; color: #94a3b8; padding: 4px 9px; border-radius: 10px;
+  }
+  .pm-x:hover { color: #fff; background: rgba(255, 255, 255, .1); }
+  .pm-hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding-top: 6px; }
+  .pm-av-row { display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+  .pm-av-big {
+    width: 96px; height: 96px; border-radius: 50%; overflow: hidden;
+    display: grid; place-items: center; font-size: 38px; font-weight: 900; color: #040814;
+    background: linear-gradient(135deg, #00e5ff, #8b5cf6);
+    border: 3px solid rgba(56, 189, 248, .7);
+    box-shadow: 0 0 26px rgba(56, 189, 248, .35);
+  }
+  .pm-av-big img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .pm-name { font-size: 26px; font-weight: 900; letter-spacing: -.01em; line-height: 1.15; word-break: break-word; }
+  .pm-handle { font-size: 13.5px; color: #94a3b8; }
+  .pm-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 2px; }
+  .pm-pill {
+    font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .16); background: rgba(255, 255, 255, .06); color: #cbd5e1;
+  }
+  .pm-pill.on { background: rgba(34, 197, 94, .16); border-color: rgba(34, 197, 94, .5); color: #86efac; }
+  .pm-pill.adm { background: rgba(239, 68, 68, .18); border-color: rgba(239, 68, 68, .5); color: #fca5a5; }
+  .pm-pill.vip { background: rgba(250, 204, 21, .16); border-color: rgba(250, 204, 21, .5); color: #fde047; }
+  .pm-pill.ver { background: rgba(56, 189, 248, .16); border-color: rgba(56, 189, 248, .5); color: #7dd3fc; }
+  .pm-pill.fr { background: rgba(250, 204, 21, .18); border-color: rgba(250, 204, 21, .6); color: #fef08a; }
+  .pm-tag { font-size: 13.5px; color: #67e8f9; font-weight: 600; margin-top: 2px; }
+  .pm-bio {
+    margin-top: 12px; padding: 11px 13px; border-radius: 12px;
+    background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .09);
+    font-size: 13.5px; color: #e2e8f0; line-height: 1.48; word-break: break-word; white-space: pre-wrap;
+  }
+  .pm-sec {
+    margin-top: 12px; padding: 12px 14px; border-radius: 14px;
+    background: linear-gradient(135deg, rgba(56, 189, 248, .09), rgba(139, 92, 246, .08));
+    border: 1px solid rgba(56, 189, 248, .28);
+  }
+  .pm-sec-t { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: #7dd3fc; margin-bottom: 8px; }
+  .pm-act-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13.5px; padding: 4px 0; }
+  .pm-act-row span { color: #94a3b8; }
+  .pm-act-row b { color: #fff; text-align: right; }
+  .pm-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 12px; }
+  .pm-stat {
+    padding: 10px; border-radius: 12px; text-align: center;
+    background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .09);
+  }
+  .pm-stat b { display: inline-flex; align-items: center; justify-content: center; gap: 5px; font-size: 17px; color: #fff; }
+  .pm-stat span { display: block; font-size: 11px; color: #94a3b8; margin-top: 2px; }
+  .pm-btns { display: flex; gap: 8px; margin-top: 14px; }
+  .pm-btn {
+    flex: 1; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .18);
+    background: rgba(255, 255, 255, .07); color: #fff; font: inherit; font-size: 13.5px; font-weight: 800; cursor: pointer;
+  }
+  .pm-btn.pri { background: linear-gradient(90deg, #00e5ff, #3b82f6); color: #040814; border: 0; }
+  .pm-btn.gold { background: rgba(250, 204, 21, .16); border-color: rgba(250, 204, 21, .55); color: #fde047; }
+  .u-av-tap { cursor: pointer; transition: transform .12s; }
+  .u-av-tap:hover { transform: scale(1.07); }
+  .msg-who-tap { cursor: pointer; }
+  .msg-who-tap:hover { text-decoration: underline; }
+</style>
+<div id="prof-modal" role="dialog" aria-modal="true" aria-label="Player Profile">
+  <div class="pm-card" id="prof-body"></div>
+</div>
+
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261222f"></script>
-<script src="./ug-account.js?v=20261222f"></script>
+<script src="./orb-wars-net.js?v=20261222g"></script>
+<script src="./ug-account.js?v=20261222g"></script>
 <script>
 (function () {
   'use strict';
@@ -371,11 +451,136 @@
     else msgIn.placeholder = activeRoom.type === 'global' ? 'Message Global Chat…' : 'Message ' + (activeRoom.disp || activeRoom.user) + '…';
   }
 
+  const profModal = document.getElementById('prof-modal');
+  const profBody = document.getElementById('prof-body');
+  let profTarget = null;
+  let profTimer = null;
+
+  function fmtSessionDuration(ms) {
+    const s = Math.max(0, Math.floor((ms || 0) / 1000));
+    const hrs = Math.floor(s / 3600);
+    const mins = Math.floor((s % 3600) / 60);
+    const secs = s % 60;
+    if (hrs > 0) return `${hrs}h ${mins}m ${String(secs).padStart(2, '0')}s`;
+    if (mins > 0) return `${mins}m ${String(secs).padStart(2, '0')}s`;
+    return `${secs}s`;
+  }
+
+  function fmtTotalHours(ms) {
+    const m = Math.max(0, Math.floor((ms || 0) / 60000));
+    if (m < 1) return '< 1 min (0.0 hrs)';
+    const hrs = (ms || 0) / 3600000;
+    if (hrs < 1) return `${hrs.toFixed(2)} hrs (${m}m)`;
+    const wholeH = Math.floor(m / 60);
+    const remM = m % 60;
+    return `${hrs.toFixed(1)} hrs (${wholeH}h ${remM}m)`;
+  }
+
+  function closeProfileModal() {
+    profTarget = null;
+    if (profTimer) { clearInterval(profTimer); profTimer = null; }
+    if (profModal) profModal.classList.remove('open');
+  }
+  if (profModal) profModal.onclick = e => { if (e.target === profModal) closeProfileModal(); };
+  window.addEventListener('keydown', e => { if (e.key === 'Escape' && profModal && profModal.classList.contains('open')) closeProfileModal(); });
+
+  function updateProfileTimers() {
+    if (!profTarget) return;
+    const p = profiles.find(x => x.uid === profTarget.uid) || profTarget;
+    const pres = UGAccount.getPresence ? UGAccount.getPresence(p.uid, p.user, p) : { online: UGAccount.isOnline(p.uid, p.user), game: '', sessionStart: 0, totalPlayMs: +p.totalPlayMs || 0 };
+    const sessEl = document.getElementById('pm-sess');
+    const gameEl = document.getElementById('pm-game');
+    const totEl = document.getElementById('pm-tot');
+    if (gameEl) gameEl.textContent = pres.online ? ('🎮 ' + (pres.game || 'UltimateGames')) : 'Offline';
+    if (sessEl) sessEl.textContent = (pres.online && pres.sessionStart) ? fmtSessionDuration(Date.now() - pres.sessionStart) : 'Offline';
+    if (totEl) totEl.textContent = fmtTotalHours(pres.totalPlayMs);
+  }
+
+  function openProfileModal(rawP) {
+    if (!rawP || !profModal || !profBody) return;
+    const p = profiles.find(x => x.uid === rawP.uid) || rawP;
+    profTarget = p;
+    const st = UGAccount.getState();
+    const isMe = st.signedIn && (p.uid === st.uid || (p.user && nk(p.user) === nk(st.user)));
+    const isAdm = !!(p.isAdmin || UGAccount.ADMIN_NAMES.has(nk(p.user || '')));
+    const isFr = !isMe && isFriend(p.uid, p.user);
+    const pres = UGAccount.getPresence ? UGAccount.getPresence(p.uid, p.user, p) : { online: UGAccount.isOnline(p.uid, p.user), game: '', sessionStart: 0, totalPlayMs: +p.totalPlayMs || 0 };
+    const avUrl = (UGAccount.isSafeAvatar && UGAccount.isSafeAvatar(p.avatar)) ? p.avatar : (UGAccount.getAvatar ? UGAccount.getAvatar(p.uid, p.user) : '');
+    const initL = ((p.disp || p.user || '?')[0] || '?').toUpperCase();
+    const badges = UGAccount.badgeHtml(p.verified, p.vip, isAdm);
+    const gpBal = UGAccount.getGP ? UGAccount.getGP(p.uid, p.user) : 0;
+    const stats = p.stats || null;
+
+    profBody.innerHTML = `
+      <button type="button" class="pm-x" id="pm-close" aria-label="Close">&times;</button>
+      <div class="pm-hero">
+        <div class="pm-av-row">
+          ${badges ? `<div style="display:flex;flex-direction:column;align-items:center;gap:5px">${badges}</div>` : ''}
+          <div class="pm-av-big">${avUrl ? `<img src="${avUrl}" alt="${esc(p.disp || p.user)}">` : esc(initL)}</div>
+        </div>
+        <div class="pm-name">${esc(p.disp || p.user || 'Player')}</div>
+        <div class="pm-handle">@${esc(p.user || p.uid || '')}</div>
+        <div class="pm-pills">
+          <span class="pm-pill${pres.online ? ' on' : ''}">${pres.online ? '● Online now' : 'Offline'}</span>
+          ${isAdm ? '<span class="pm-pill adm">Admin</span>' : ''}
+          ${p.vip ? '<span class="pm-pill vip">VIP</span>' : ''}
+          ${p.verified ? '<span class="pm-pill ver">Verified</span>' : ''}
+          ${isFr ? '<span class="pm-pill fr">★ Friend</span>' : ''}
+        </div>
+        ${p.tagline ? `<div class="pm-tag">${esc(p.tagline)}</div>` : ''}
+      </div>
+      ${p.bio ? `<div class="pm-bio">${esc(p.bio)}</div>` : ''}
+      <div class="pm-sec">
+        <div class="pm-sec-t">UltimateGames Activity</div>
+        <div class="pm-act-row"><span>Playing Now</span><b id="pm-game">${pres.online ? ('🎮 ' + esc(pres.game || 'UltimateGames')) : 'Offline'}</b></div>
+        <div class="pm-act-row"><span>This Session</span><b id="pm-sess">${(pres.online && pres.sessionStart) ? fmtSessionDuration(Date.now() - pres.sessionStart) : 'Offline'}</b></div>
+        <div class="pm-act-row"><span>Total Played Ever</span><b id="pm-tot">${fmtTotalHours(pres.totalPlayMs)}</b></div>
+      </div>
+      <div class="pm-grid">
+        <div class="pm-stat">
+          <b>${UGAccount.gpIconHtml ? UGAccount.gpIconHtml(18) : ''}<span>${UGAccount.fmtGP ? UGAccount.fmtGP(gpBal) : gpBal} GP</span></b>
+          <span>GamePoints</span>
+        </div>
+        <div class="pm-stat">
+          <b>${stats ? (stats.wins || 0) : 0}</b>
+          <span>Orb Wars Wins</span>
+        </div>
+        ${stats ? `
+        <div class="pm-stat">
+          <b>${stats.games || 0}</b>
+          <span>Orb Wars Games</span>
+        </div>
+        <div class="pm-stat">
+          <b>${(stats.claims || 0).toLocaleString()}</b>
+          <span>Cells Claimed</span>
+        </div>` : ''}
+      </div>
+      <div class="pm-btns">
+        ${!isMe ? `<button type="button" class="pm-btn pri" id="pm-msg">💬 Message</button>` : ''}
+        ${(!isMe && st.signedIn) ? `<button type="button" class="pm-btn${isFr ? ' gold' : ''}" id="pm-fr">${isFr ? '★ Friend' : '+ Add Friend'}</button>` : ''}
+        <button type="button" class="pm-btn" id="pm-done" style="flex:0 0 auto;padding:10px 16px">Close</button>
+      </div>
+    `;
+
+    profModal.classList.add('open');
+    document.getElementById('pm-close').onclick = closeProfileModal;
+    document.getElementById('pm-done').onclick = closeProfileModal;
+    const msgB = document.getElementById('pm-msg');
+    if (msgB) msgB.onclick = () => { closeProfileModal(); openDM(p); };
+    const frB = document.getElementById('pm-fr');
+    if (frB) frB.onclick = async () => { await toggleFriend(p); openProfileModal(p); };
+
+    if (profTimer) clearInterval(profTimer);
+    profTimer = setInterval(updateProfileTimers, 1000);
+  }
+
   function renderChatHeader() {
     const st = UGAccount.getState();
     if (activeRoom.type === 'global') {
       chatHeadEl.classList.remove('friend-head');
       titleEl.innerHTML = '🌐 Global Chat';
+      titleEl.style.cursor = '';
+      titleEl.onclick = null;
       subEl.textContent = globalFilter === 'friends' ? 'Showing messages from your Friends & you' : 'Friends stand out in gold · Chat live with everyone';
       chatActsEl.innerHTML = `
         <button type="button" class="fr-btn${globalFilter === 'all' ? ' on' : ''}" data-gf="all">All</button>
@@ -387,14 +592,21 @@
     } else {
       const p = activeRoom.p || { uid: activeRoom.uid, user: activeRoom.user, disp: activeRoom.disp };
       const isAdm = !!(p.isAdmin || UGAccount.ADMIN_NAMES.has(nk(p.user || '')));
-      const isOn = UGAccount.isOnline(p.uid, p.user);
+      const pres = UGAccount.getPresence ? UGAccount.getPresence(p.uid, p.user, p) : { online: UGAccount.isOnline(p.uid, p.user), game: '' };
+      const isOn = pres.online;
       const isFr = isFriend(p.uid, p.user);
       chatHeadEl.classList.toggle('friend-head', isFr);
       titleEl.innerHTML = `${UGAccount.badgeHtml(p.verified, p.vip, isAdm)}${UGAccount.avatarHtml(p.avatar, p.disp || p.user, 28)}${esc(p.disp || p.user)}${UGAccount.onlineDotHtml(isOn)}${isFr ? ' <span class="fr-pill">★ FRIEND</span>' : ''}`;
-      subEl.textContent = '@' + (p.user || activeRoom.user) + (isOn ? ' · Online now' : ' · Offline');
-      chatActsEl.innerHTML = st.signedIn
-        ? `<button type="button" class="fr-btn${isFr ? ' on' : ''}" id="head-fr-btn">${isFr ? '★ Friend' : '+ Add Friend'}</button>`
-        : '';
+      titleEl.style.cursor = 'pointer';
+      titleEl.title = 'Click to view full profile';
+      titleEl.onclick = () => openProfileModal(p);
+      subEl.textContent = '@' + (p.user || activeRoom.user) + (isOn ? (' · ' + (pres.game ? 'Playing ' + pres.game : 'Online now')) : ' · Offline');
+      chatActsEl.innerHTML = `
+        <button type="button" class="fr-btn" id="head-prof-btn">👤 Profile</button>
+        ${st.signedIn ? `<button type="button" class="fr-btn${isFr ? ' on' : ''}" id="head-fr-btn">${isFr ? '★ Friend' : '+ Add Friend'}</button>` : ''}
+      `;
+      const hpb = document.getElementById('head-prof-btn');
+      if (hpb) hpb.onclick = () => openProfileModal(p);
       const hfb = document.getElementById('head-fr-btn');
       if (hfb) hfb.onclick = () => toggleFriend(p);
     }
@@ -427,21 +639,24 @@
 
     const makeRow = (p, isFr) => {
       const isAdm = !!(p.isAdmin || UGAccount.ADMIN_NAMES.has(nk(p.user || '')));
-      const isOn = UGAccount.isOnline(p.uid, p.user);
+      const pres = UGAccount.getPresence ? UGAccount.getPresence(p.uid, p.user, p) : { online: UGAccount.isOnline(p.uid, p.user), game: '' };
+      const isOn = pres.online;
       const active = activeRoom.type === 'dm' && activeRoom.uid === p.uid;
       const initL = (p.disp || p.user || '?')[0].toUpperCase();
       const avInner = UGAccount.isSafeAvatar && UGAccount.isSafeAvatar(p.avatar)
         ? `<img src="${p.avatar}" alt="${esc(p.disp || p.user)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block">`
         : (isFr ? '★' : esc(initL));
       const rowBadges = UGAccount.badgeHtml(p.verified, p.vip, isAdm);
+      const actTag = isOn ? (pres.game ? (' · ' + pres.game) : ' · Online') : '';
       return `
         <div class="u-item ${isFr ? 'friend' : 'other'}${active ? ' active' : ''}" data-dm="${esc(p.uid)}" role="button" tabindex="0">
           ${rowBadges ? `<div style="display:inline-flex;align-items:center;flex-shrink:0">${rowBadges}</div>` : ''}
-          <div class="u-av" style="overflow:hidden;padding:0">${avInner}</div>
+          <div class="u-av u-av-tap" data-prof="${esc(p.uid)}" title="View full profile" style="overflow:hidden;padding:0">${avInner}</div>
           <div class="u-meta">
             <div class="u-name">${esc(p.disp || p.user)}${UGAccount.onlineDotHtml(isOn)}</div>
-            <div class="u-sub">@${esc(p.user)}${isOn ? ' · Online' : ''}${isFr ? ' · Friend' : ''}</div>
+            <div class="u-sub">@${esc(p.user)}${esc(actTag)}${isFr ? ' · Friend' : ''}</div>
           </div>
+          <button type="button" class="fr-btn" data-prof="${esc(p.uid)}" title="View full profile" style="padding:4px 7px">👤</button>
           ${st.signedIn ? `<button type="button" class="fr-btn${isFr ? ' on' : ''}" data-frtog="${esc(p.uid)}" title="${isFr ? 'Unfriend' : 'Add Friend'}">${isFr ? '★' : '+ Friend'}</button>` : ''}
         </div>
       `;
@@ -475,6 +690,13 @@
     userListEl.innerHTML = html;
     userListEl.querySelectorAll('[data-room="global"]').forEach(b => {
       b.onclick = () => openGlobal();
+    });
+    userListEl.querySelectorAll('[data-prof]').forEach(b => {
+      b.onclick = e => {
+        e.stopPropagation();
+        const p = list.find(x => x.uid === b.dataset.prof);
+        if (p) openProfileModal(p);
+      };
     });
     userListEl.querySelectorAll('[data-frtog]').forEach(b => {
       b.onclick = e => {
@@ -519,7 +741,7 @@
       const frTag = isFr ? '<span class="fr-pill">★ FRIEND</span>' : '';
       const sAv = (sender && sender.avatar) || '';
       const whoHtml = !isMe && (activeRoom.type === 'global' || isFr)
-        ? `<div class="msg-who">${UGAccount.badgeHtml(sVer, sVip, sAdm)}${UGAccount.avatarHtml(sAv, sName, 18)}<span>${esc(sName)}</span>${frTag}</div>`
+        ? `<div class="msg-who msg-who-tap" data-mprof="${esc(m.from || '')}" title="View full profile">${UGAccount.badgeHtml(sVer, sVip, sAdm)}${UGAccount.avatarHtml(sAv, sName, 18)}<span>${esc(sName)}</span>${frTag}</div>`
         : '';
       return `
         <div class="msg-row ${cls}">
@@ -529,6 +751,13 @@
         </div>
       `;
     }).join('');
+    msgsEl.querySelectorAll('[data-mprof]').forEach(el => {
+      el.onclick = () => {
+        const uid = el.dataset.mprof;
+        const p = profByUid.get(uid);
+        if (p) openProfileModal(p);
+      };
+    });
     msgsEl.scrollTop = msgsEl.scrollHeight;
   }
 
