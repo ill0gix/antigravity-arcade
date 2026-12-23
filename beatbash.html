@@ -399,6 +399,40 @@
   }
   .bb-builder-cta:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(0,229,255,0.3); }
 
+  .bb-modes {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px;
+  }
+  .bb-mode-btn {
+    padding: 10px 14px; border-radius: 13px;
+    border: 1.5px solid rgba(255,255,255,0.18);
+    background: rgba(12, 16, 32, 0.84);
+    color: #cbd5e1; font-weight: 900; font-size: 13px;
+    cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+    transition: transform 0.12s, border-color 0.14s, background 0.14s, box-shadow 0.14s;
+  }
+  .bb-mode-btn:hover { transform: translateY(-1px); border-color: rgba(255,255,255,0.36); }
+  .bb-mode-btn.on-bot {
+    border-color: #ff2bd6; color: #fff;
+    background: linear-gradient(90deg, rgba(255,43,214,0.22), rgba(0,229,255,0.22));
+    box-shadow: 0 0 18px rgba(255,43,214,0.32);
+  }
+  .bb-mode-btn.on-prac {
+    border-color: #ffd400; color: #fff;
+    background: rgba(255, 212, 0, 0.18);
+    box-shadow: 0 0 18px rgba(255,212,0,0.26);
+  }
+  .hud-badge {
+    padding: 5px 11px; border-radius: 999px; font-weight: 900; font-size: 12px;
+    letter-spacing: 0.04em;
+  }
+  .hud-badge.prac {
+    background: rgba(255, 212, 0, 0.18); border: 1px solid #ffd400; color: #fde047;
+  }
+  .hud-badge.bot {
+    background: rgba(255, 43, 214, 0.2); border: 1px solid #ff2bd6; color: #f9a8d4;
+  }
+  .hud-badge.hide, .lives-wrap.hide { display: none; }
+
   @media (max-width: 680px) {
     .hud-row { padding: 44px 10px 0 10px; }
     .hud-right { margin-right: 0; }
@@ -420,6 +454,8 @@
       <div class="lives-wrap" id="lives-wrap" title="5 misses and you lose!">
         <span class="life-pip"></span><span class="life-pip"></span><span class="life-pip"></span><span class="life-pip"></span><span class="life-pip"></span>
       </div>
+      <div class="hud-badge prac hide" id="hud-prac-badge">🛡 PRACTICE · MISSES: <b id="hud-prac-misses">0</b></div>
+      <div class="hud-badge bot hide" id="hud-bot-badge">🤖 BOT</div>
       <div class="hud-stat">SCORE <b id="hud-score">0</b></div>
       <div class="hud-stat">ACC <b id="hud-acc">100%</b></div>
     </div>
@@ -458,7 +494,7 @@
       <span class="ed-time" id="ed-time">0:00.0 / 1:08.0</span>
       <span class="ed-btn" style="pointer-events:none;border-color:rgba(255,255,255,0.14)" id="ed-count">0 blocks</span>
     </div>
-    <div class="ed-hint">Click anywhere on screen to place blocks <b>while listening</b> · Click/drag the bar below to jump anywhere in the song</div>
+    <div class="ed-hint">Click anywhere on screen to place blocks <b>while listening</b> · Drag to draw curved/bent sliders · Click/drag bar to jump</div>
   </div>
   <div id="ed-track" title="Click or drag anywhere on the song bar to jump">
     <div id="ed-fill"></div>
@@ -483,6 +519,14 @@
       <span>🛠 LEVEL BUILDER <small style="font-weight:700;color:#94a3b8;font-size:12px;margin-left:6px">Your File · 10 Real Instrumentals · 20 Classical Songs</small></span>
       <span style="color:#00e5ff">CREATE →</span>
     </button>
+    <div class="bb-modes">
+      <button class="bb-mode-btn" id="btn-bot-mode" type="button" title="Bot controls an in-game neon mouse and plays the song">
+        <span>🤖 BOT MODE</span><b id="lbl-bot-mode">OFF</b>
+      </button>
+      <button class="bb-mode-btn" id="btn-prac-mode" type="button" title="Unlimited misses, shows misses & final grade, does not count as a win or award GP">
+        <span>🛡 PRACTICE MODE</span><b id="lbl-prac-mode">OFF</b>
+      </button>
+    </div>
     <div class="lv-list" id="lv-list"></div>
     <div id="custom-sec" style="display:none">
       <div class="bb-sec-title"><span>MY CUSTOM LEVELS</span><span id="custom-cnt">0</span></div>
@@ -517,9 +561,9 @@
 </div>
 
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261223c"></script>
-<script src="./ug-account.js?v=20261223c"></script>
-<script src="./beatbash-songs.js?v=20261223c"></script>
+<script src="./orb-wars-net.js?v=20261223d"></script>
+<script src="./ug-account.js?v=20261223d"></script>
+<script src="./beatbash-songs.js?v=20261223d"></script>
 <script>
 (() => {
   'use strict';
@@ -924,8 +968,51 @@
     return notes;
   }
 
-  // ---- Quadratic Bezier Helpers for Sliders ----
+  // ---- Slider Path Helpers (Supports Quadratic Bezier AND Freehand Curved/Multi-Direction Paths!) ----
+  function getPtsLengths(pts) {
+    const cum = [0];
+    let total = 0;
+    for (let i = 1; i < pts.length; i++) {
+      total += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+      cum.push(total);
+    }
+    return { cum, total: Math.max(1e-4, total) };
+  }
+  function smoothSliderPts(raw) {
+    if (!raw || raw.length <= 2) return raw ? raw.slice() : [];
+    const out = [raw[0]];
+    for (let i = 1; i < raw.length - 1; i++) {
+      const a = raw[i - 1], b = raw[i], c = raw[i + 1];
+      out.push([
+        Math.round(a[0] * 0.22 + b[0] * 0.56 + c[0] * 0.22),
+        Math.round(a[1] * 0.22 + b[1] * 0.56 + c[1] * 0.22)
+      ]);
+    }
+    out.push(raw[raw.length - 1]);
+    return out;
+  }
   function bezPt(n, t) {
+    t = Math.max(0, Math.min(1, t));
+    if (n.pts && n.pts.length >= 2) {
+      const pts = n.pts;
+      if (!n._lenCache || n._lenCache.n !== pts.length) {
+        n._lenCache = Object.assign({ n: pts.length }, getPtsLengths(pts));
+      }
+      const { cum, total } = n._lenCache;
+      const target = t * total;
+      for (let i = 1; i < pts.length; i++) {
+        if (cum[i] >= target || i === pts.length - 1) {
+          const segLen = Math.max(1e-4, cum[i] - cum[i - 1]);
+          const f = Math.max(0, Math.min(1, (target - cum[i - 1]) / segLen));
+          return {
+            x: pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f,
+            y: pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f
+          };
+        }
+      }
+      const last = pts[pts.length - 1];
+      return { x: last[0], y: last[1] };
+    }
     const u = 1 - t;
     return {
       x: u * u * n.x + 2 * u * t * n.cx + t * t * n.ex,
@@ -933,13 +1020,18 @@
     };
   }
   function bezTan(n, t) {
+    if (n.pts && n.pts.length >= 2) {
+      const p1 = bezPt(n, Math.max(0, t - 0.02));
+      const p2 = bezPt(n, Math.min(1, t + 0.02));
+      return Math.atan2(p2.y - p1.y, p2.x - p1.x);
+    }
     const dx = 2 * (1 - t) * (n.cx - n.x) + 2 * t * (n.ex - n.cx);
     const dy = 2 * (1 - t) * (n.cy - n.y) + 2 * t * (n.ey - n.cy);
     return Math.atan2(dy, dx);
   }
   function closestSliderT(n, px, py) {
     let bestT = 0, bestD2 = Infinity;
-    const steps = 28;
+    const steps = (n.pts && n.pts.length > 6) ? 44 : 28;
     for (let i = 0; i <= steps; i++) {
       const t = i / steps;
       const p = bezPt(n, t);
@@ -948,6 +1040,27 @@
       if (d2 < bestD2) { bestD2 = d2; bestT = t; }
     }
     return { t: bestT, dist: Math.sqrt(bestD2) };
+  }
+  function traceSliderPath(n) {
+    ctx.beginPath();
+    if (n.pts && n.pts.length >= 2) {
+      const pts = n.pts;
+      ctx.moveTo(pts[0][0], pts[0][1]);
+      if (pts.length === 2) {
+        ctx.lineTo(pts[1][0], pts[1][1]);
+      } else {
+        for (let i = 1; i < pts.length - 1; i++) {
+          const mx = (pts[i][0] + pts[i + 1][0]) * 0.5;
+          const my = (pts[i][1] + pts[i + 1][1]) * 0.5;
+          ctx.quadraticCurveTo(pts[i][0], pts[i][1], mx, my);
+        }
+        const last = pts[pts.length - 1];
+        ctx.lineTo(last[0], last[1]);
+      }
+    } else {
+      ctx.moveTo(n.x, n.y);
+      ctx.quadraticCurveTo(n.cx, n.cy, n.ex, n.ey);
+    }
   }
 
   // ---- Web Audio: Real Song Playback + Analyser + Satisfying Hit Sounds ----
@@ -1120,6 +1233,11 @@
   let particles = [], popups = [], shockwaves = [], cursorTrail = [];
   let pointerPos = { x: VW / 2, y: VH / 2, active: false };
   let activeDragNote = null;
+  let botMode = false;
+  let practiceMode = false;
+  let runUsedBot = false;
+  let runUsedPractice = false;
+  let botCur = { x: VW / 2, y: VH / 2, down: false, clickAnim: 0 };
 
   function resize() {
     DPR = Math.min(2, window.devicePixelRatio || 1);
@@ -1148,6 +1266,9 @@
   const hudEl = document.getElementById('hud');
   const progFill = document.getElementById('prog-fill');
   const livesWrap = document.getElementById('lives-wrap');
+  const hudPracBadge = document.getElementById('hud-prac-badge');
+  const hudPracMisses = document.getElementById('hud-prac-misses');
+  const hudBotBadge = document.getElementById('hud-bot-badge');
   const hudScore = document.getElementById('hud-score');
   const hudAcc = document.getElementById('hud-acc');
   const comboCorner = document.getElementById('combo-corner');
@@ -1173,6 +1294,20 @@
   const songModalEl = document.getElementById('song-modal');
   const smListEl = document.getElementById('sm-list');
   const edFileIn = document.getElementById('ed-file-in');
+  const btnBotMode = document.getElementById('btn-bot-mode');
+  const lblBotMode = document.getElementById('lbl-bot-mode');
+  const btnPracMode = document.getElementById('btn-prac-mode');
+  const lblPracMode = document.getElementById('lbl-prac-mode');
+
+  function syncModeButtons() {
+    btnBotMode.classList.toggle('on-bot', botMode);
+    lblBotMode.textContent = botMode ? 'ON' : 'OFF';
+    btnPracMode.classList.toggle('on-prac', practiceMode);
+    lblPracMode.textContent = practiceMode ? 'ON' : 'OFF';
+  }
+  btnBotMode.onclick = () => { botMode = !botMode; syncModeButtons(); };
+  btnPracMode.onclick = () => { practiceMode = !practiceMode; syncModeButtons(); };
+  syncModeButtons();
 
   function calcAcc() {
     const total = n300 + n100 + n50 + misses;
@@ -1191,9 +1326,16 @@
   function updateHud() {
     hudScore.textContent = score.toLocaleString();
     hudAcc.textContent = calcAcc().toFixed(1) + '%';
-    const pips = livesWrap.children;
-    for (let i = 0; i < pips.length; i++) {
-      pips[i].classList.toggle('lost', i >= MAX_MISSES - misses);
+    livesWrap.classList.toggle('hide', practiceMode);
+    hudPracBadge.classList.toggle('hide', !practiceMode);
+    hudBotBadge.classList.toggle('hide', !botMode);
+    if (practiceMode) {
+      hudPracMisses.textContent = String(misses);
+    } else {
+      const pips = livesWrap.children;
+      for (let i = 0; i < pips.length; i++) {
+        pips[i].classList.toggle('lost', i >= MAX_MISSES - misses);
+      }
     }
     comboNum.textContent = combo + 'x';
     comboNum.style.color = combo >= 25 ? '#ffd400' : (combo >= 10 ? '#00e5ff' : '#fff');
@@ -1260,7 +1402,7 @@
     spawnPopup(mx, my - 14, reason || 'MISS!', '#ff3b5c', true);
     playHitSound('miss', 0);
     updateHud();
-    if (misses >= MAX_MISSES) {
+    if (!practiceMode && misses >= MAX_MISSES) {
       triggerFail();
     }
   }
@@ -1338,29 +1480,41 @@
     playHitSound('win', combo);
     const acc = calcAcc();
     const gr = calcGrade(acc, misses);
-    const prev = bestMap[curLv.id];
-    if (!prev || score > prev.score) {
-      bestMap[curLv.id] = { score, acc, grade: gr.g, maxCombo };
-      saveBest();
+    const isPrac = runUsedPractice || practiceMode;
+    const isBot = runUsedBot || botMode;
+    const countsAsWin = !isPrac && !isBot;
+
+    if (countsAsWin) {
+      const prev = bestMap[curLv.id];
+      if (!prev || score > prev.score) {
+        bestMap[curLv.id] = { score, acc, grade: gr.g, maxCombo };
+        saveBest();
+      }
     }
     let gpHtml = '';
-    if (!curLv.isCustom && curLv.gp > 0 && window.UGAccount && UGAccount.awardGP) {
+    if (countsAsWin && !curLv.isCustom && curLv.gp > 0 && window.UGAccount && UGAccount.awardGP) {
       UGAccount.awardGP(curLv.gp, 'BeatBash ' + curLv.diff + ' clear');
       gpHtml = `<div class="gp-toast">+${curLv.gp} GAMEPOINT${curLv.gp > 1 ? 'S' : ''}!</div>`;
+    } else if (isPrac) {
+      gpHtml = `<div style="margin-top:6px;font-size:12px;color:#fde047;font-weight:800">🛡 Practice Mode — not counted as a win · no GP · grade not saved</div>`;
+    } else if (isBot) {
+      gpHtml = `<div style="margin-top:6px;font-size:12px;color:#f9a8d4;font-weight:800">🤖 Bot Mode — not counted as a win · no GP · grade not saved</div>`;
     }
+    const titleTxt = isPrac ? 'PRACTICE COMPLETE' : (isBot ? 'BOT RUN COMPLETE' : 'SONG CLEARED!');
+    const titleCol = isPrac ? '#ffd400' : (isBot ? '#ff2bd6' : curLv.col);
     const nextIdx = curLv.num;
     const backEd = curLv.fromBuilder ? `<button class="bb-btn" style="--c:#b84dff" id="m-ed">🛠 BUILDER</button>` : '';
     modalCard.innerHTML = `
-      <h2 style="color:${curLv.col}">SONG CLEARED!</h2>
+      <h2 style="color:${titleCol}">${titleTxt}</h2>
       <p>${curLv.name} · ${curLv.diff}</p>
       <div class="modal-grade" style="color:${gr.c}">${gr.g}</div>
       ${gpHtml}
       <div class="stat-grid">
         <div class="stat-box"><b>${score.toLocaleString()}</b><span>SCORE</span></div>
         <div class="stat-box"><b>${acc.toFixed(1)}%</b><span>ACCURACY</span></div>
-        <div class="stat-box"><b>${maxCombo}x</b><span>MAX COMBO</span></div>
+        <div class="stat-box"><b style="color:${misses ? '#ff3b5c' : '#2ee66b'}">${misses}</b><span>MISSES</span></div>
       </div>
-      <p style="font-size:12px;color:#94a3b8;margin-bottom:14px">PERFECT ${n300} · GREAT ${n100} · GOOD ${n50} · MISS ${misses}</p>
+      <p style="font-size:12px;color:#94a3b8;margin-bottom:14px">MAX COMBO ${maxCombo}x · PERFECT ${n300} · GREAT ${n100} · GOOD ${n50}</p>
       <div class="modal-btns">
         ${!curLv.isCustom && nextIdx < LEVELS.length ? `<button class="bb-btn" style="--c:#2ee66b" id="m-next">▶ NEXT LEVEL</button>` : ''}
         <button class="bb-btn" style="--c:#ffd400" id="m-retry">↻ REPLAY</button>
@@ -1384,13 +1538,29 @@
       modalCard.innerHTML = `
         <h2 style="color:#00e5ff">PAUSED</h2>
         <p>${curLv.name} · ${curLv.diff}</p>
-        <div class="modal-btns" style="margin-top:16px">
+        <div class="modal-btns" style="margin-top:12px">
+          <button class="bb-btn" style="--c:#ff2bd6" id="m-bot">🤖 BOT: ${botMode ? 'ON' : 'OFF'}</button>
+          <button class="bb-btn" style="--c:#ffd400" id="m-prac">🛡 PRACTICE: ${practiceMode ? 'ON' : 'OFF'}</button>
+        </div>
+        <div class="modal-btns" style="margin-top:10px">
           <button class="bb-btn" style="--c:#2ee66b" id="m-res">▶ RESUME</button>
           <button class="bb-btn" style="--c:#ffd400" id="m-retry">↻ RESTART</button>
           ${backEd}
           <button class="bb-btn" style="--c:#ff3b5c" id="m-menu">☰ LEVELS</button>
         </div>`;
       modalEl.classList.remove('hide');
+      document.getElementById('m-bot').onclick = () => {
+        botMode = !botMode;
+        if (botMode) runUsedBot = true;
+        syncModeButtons(); updateHud();
+        document.getElementById('m-bot').textContent = '🤖 BOT: ' + (botMode ? 'ON' : 'OFF');
+      };
+      document.getElementById('m-prac').onclick = () => {
+        practiceMode = !practiceMode;
+        if (practiceMode) runUsedPractice = true;
+        syncModeButtons(); updateHud();
+        document.getElementById('m-prac').textContent = '🛡 PRACTICE: ' + (practiceMode ? 'ON' : 'OFF');
+      };
       document.getElementById('m-res').onclick = () => togglePause();
       document.getElementById('m-retry').onclick = () => restartCurrent();
       const edb = document.getElementById('m-ed');
@@ -1417,6 +1587,7 @@
     modalEl.classList.add('hide');
     menuEl.classList.remove('hide');
     resize();
+    syncModeButtons();
     renderMenu();
   }
 
@@ -1430,6 +1601,9 @@
     shake = 0; redFlash = 0; beatPulse = 0;
     particles = []; popups = []; shockwaves = []; cursorTrail = [];
     activeDragNote = null;
+    runUsedBot = botMode;
+    runUsedPractice = practiceMode;
+    botCur = { x: VW / 2, y: VH / 2, down: false, clickAnim: 0 };
     songTime = 0;
     useFallbackClock = false;
 
@@ -1473,12 +1647,14 @@
       const hitTime = Math.max(0.85, +b.hitTime || 1);
       if (b.type === 'slider') {
         const dur = Math.max(0.55, +b.dur || 1.1);
+        const pts = (b.pts && b.pts.length >= 2) ? b.pts.map(p => [clampX(p[0]), clampY(p[1])]) : null;
         return {
           type: 'slider',
           x: clampX(b.x), y: clampY(b.y),
           cx: clampX(b.cx != null ? b.cx : (b.x + b.ex) / 2),
           cy: clampY(b.cy != null ? b.cy : (b.y + b.ey) / 2),
           ex: clampX(b.ex), ey: clampY(b.ey),
+          pts,
           appearTime: hitTime - PERFECT_AT,
           hitTime,
           expireTime: hitTime - PERFECT_AT + APPEAR_SEC,
@@ -1519,7 +1695,7 @@
 
   // ---- Input Handling (Mouse, Multi-Touch, and osu! Z/X Keys) ----
   function handlePress(vx, vy, pointerId) {
-    if (state !== 'play' || !curLv) return;
+    if (state !== 'play' || !curLv || botMode) return;
     pointerPos.x = vx; pointerPos.y = vy; pointerPos.active = true;
     const hitR = curLv.radius * 1.24; // Slightly forgiving touch/mouse hitbox
 
@@ -1983,10 +2159,13 @@
       } else if (edTool === 'circle') {
         edPlaceCircle(p.x, p.y);
       } else if (edTool === 'slider' || edTool === 'auto') {
+        const sx = clampX(p.x), sy = clampY(p.y);
         edSliderDraft = {
           mode: edTool,
-          x: clampX(p.x), y: clampY(p.y),
-          ex: clampX(p.x), ey: clampY(p.y),
+          x: sx, y: sy,
+          ex: sx, ey: sy,
+          pts: [[Math.round(sx), Math.round(sy)]],
+          totalLen: 0,
           hitTime: Math.max(0.25, Math.round(edTime * 100) / 100),
           pid: e.pointerId
         };
@@ -1999,8 +2178,17 @@
     const p = screenToVirtual(e.clientX, e.clientY);
     if (state === 'build') {
       if (edSliderDraft && edSliderDraft.pid === e.pointerId) {
-        edSliderDraft.ex = clampX(p.x);
-        edSliderDraft.ey = clampY(p.y);
+        const nx = clampX(p.x), ny = clampY(p.y);
+        edSliderDraft.ex = nx;
+        edSliderDraft.ey = ny;
+        const pts = edSliderDraft.pts;
+        const last = pts[pts.length - 1];
+        const seg = Math.hypot(nx - last[0], ny - last[1]);
+        if (seg >= 16) {
+          pts.push([Math.round(nx), Math.round(ny)]);
+          edSliderDraft.totalLen += seg;
+          if (pts.length > 60) pts.splice(pts.length - 2, 1);
+        }
       }
       return;
     }
@@ -2011,20 +2199,26 @@
       if (edSliderDraft && edSliderDraft.pid === e.pointerId) {
         const d = edSliderDraft;
         edSliderDraft = null;
-        const dist = Math.hypot(d.ex - d.x, d.ey - d.y);
+        const rawPts = d.pts.slice();
+        const last = rawPts[rawPts.length - 1];
+        const tailSeg = Math.hypot(d.ex - last[0], d.ey - last[1]);
+        if (tailSeg >= 4) rawPts.push([Math.round(d.ex), Math.round(d.ey)]);
+        const totalLen = Math.max(d.totalLen + tailSeg, Math.hypot(d.ex - d.x, d.ey - d.y));
         const minDrag = d.mode === 'auto' ? 68 : 36;
-        if (dist < minDrag) {
+        if (totalLen < minDrag) {
           edPlaceCircle(d.x, d.y, d.hitTime);
         } else {
+          const pts = smoothSliderPts(rawPts);
           const dur = edPlaying
-            ? Math.max(0.65, Math.min(3.5, Math.round((edTime - d.hitTime) * 100) / 100))
-            : Math.max(0.75, Math.min(2.6, Math.round((dist / 240) * 100) / 100));
-          const mx = (d.x + d.ex) / 2, my = (d.y + d.ey) / 2;
+            ? Math.max(0.65, Math.min(4.0, Math.round((edTime - d.hitTime) * 100) / 100))
+            : Math.max(0.75, Math.min(3.2, Math.round((totalLen / 240) * 100) / 100));
+          const midPt = pts[Math.floor(pts.length / 2)] || [(d.x + d.ex) / 2, (d.y + d.ey) / 2];
           edBlocks.push({
             type: 'slider',
             x: Math.round(d.x), y: Math.round(d.y),
-            cx: Math.round(mx), cy: Math.round(my),
+            cx: Math.round(midPt[0]), cy: Math.round(midPt[1]),
             ex: Math.round(d.ex), ey: Math.round(d.ey),
+            pts,
             hitTime: d.hitTime, dur
           });
           edBlocks.sort((a, b) => a.hitTime - b.hitTime);
@@ -2257,6 +2451,65 @@
       beatPulse = Math.pow(Math.max(0, 1 - (ph - Math.floor(ph)) * 3), 2) * 0.65;
     }
 
+    // In-game Bot Cursor AI (controls an in-game mouse — never touches the player's real mouse!)
+    if (botMode) {
+      botCur.clickAnim = Math.max(0, botCur.clickAnim - dt * 5.5);
+      if (activeDragNote && activeDragNote.state === 'dragging') {
+        const n = activeDragNote;
+        const frac = Math.max(0, Math.min(1, (songTime - n.hitTime) / Math.max(0.08, n.dur)));
+        const bp = bezPt(n, frac);
+        botCur.x = bp.x; botCur.y = bp.y; botCur.down = true;
+        n.progress = frac;
+        cursorTrail.push({ x: botCur.x, y: botCur.y, life: 1 });
+        if (cursorTrail.length > 28) cursorTrail.shift();
+        if (Math.floor(frac * 5) > n.lastTick) {
+          n.lastTick = Math.floor(frac * 5);
+          score += 30;
+          spawnBurst(bp.x, bp.y, n.col, 6, 0.65);
+          playHitSound('tick', combo);
+          updateHud();
+        }
+        if (frac >= 0.96 || songTime >= n.endTime - 0.015) {
+          activeDragNote = null;
+          botCur.down = false;
+          registerHit(n, 'perfect');
+        }
+      } else {
+        botCur.down = false;
+        let next = null;
+        for (let i = 0; i < notes.length; i++) {
+          if (notes[i].state === 'pending') { next = notes[i]; break; }
+        }
+        if (next) {
+          const timeLeft = next.hitTime - songTime;
+          if (timeLeft <= 0.018) {
+            botCur.x = next.x; botCur.y = next.y; botCur.clickAnim = 1;
+            cursorTrail.push({ x: botCur.x, y: botCur.y, life: 1 });
+            if (cursorTrail.length > 28) cursorTrail.shift();
+            if (next.type === 'circle') {
+              registerHit(next, 'perfect');
+            } else {
+              next.state = 'dragging';
+              next.pointerId = 'bot';
+              next.progress = 0;
+              next.lastTick = 0;
+              activeDragNote = next;
+              botCur.down = true;
+              spawnWave(next.x, next.y, next.col, curLv.radius * 0.7, curLv.radius * 1.65);
+              spawnBurst(next.x, next.y, next.col, 10, 0.85);
+              playHitSound('perfect', combo + 1);
+            }
+          } else if (timeLeft < 1.35) {
+            const k = Math.min(1, dt / Math.max(0.035, timeLeft * 0.42));
+            botCur.x += (next.x - botCur.x) * k;
+            botCur.y += (next.y - botCur.y) * k;
+            cursorTrail.push({ x: botCur.x, y: botCur.y, life: 1 });
+            if (cursorTrail.length > 28) cursorTrail.shift();
+          }
+        }
+      }
+    }
+
     // Check missed circles (1.0s window expired) and expired sliders (disappeared before finishing drag!)
     for (let i = 0; i < notes.length; i++) {
       const n = notes[i];
@@ -2294,9 +2547,7 @@
 
     // 1. Glowing slider body capsule (outer neon border + dark inner track)
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.moveTo(n.x, n.y);
-    ctx.quadraticCurveTo(n.cx, n.cy, n.ex, n.ey);
+    traceSliderPath(n);
     ctx.strokeStyle = isDrag ? '#ffffff' : n.col;
     ctx.lineWidth = R * 1.66;
     ctx.shadowColor = n.col;
@@ -2528,6 +2779,7 @@
             cx: b.cx != null ? b.cx : (b.x + b.ex) / 2,
             cy: b.cy != null ? b.cy : (b.y + b.ey) / 2,
             ex: b.ex, ey: b.ey,
+            pts: b.pts || null,
             appearTime: appear, hitTime: b.hitTime, dur: b.dur || 1.1,
             num, col: cCol, state: 'pending', progress: 0
           }, R);
@@ -2538,7 +2790,8 @@
       // Live draft preview while tapping/dragging in AUTO or SLIDER mode
       if (edSliderDraft) {
         const d = edSliderDraft;
-        const dist = Math.hypot(d.ex - d.x, d.ey - d.y);
+        const livePts = d.pts.concat([[Math.round(d.ex), Math.round(d.ey)]]);
+        const dist = Math.max(d.totalLen, Math.hypot(d.ex - d.x, d.ey - d.y));
         const minDrag = d.mode === 'auto' ? 68 : 36;
         if (dist < minDrag) {
           drawHitCircleHead(d.x, d.y, R, '#00e5ff', '+', PERFECT_AT);
@@ -2547,6 +2800,7 @@
             type: 'slider', x: d.x, y: d.y,
             cx: (d.x + d.ex) / 2, cy: (d.y + d.ey) / 2,
             ex: d.ex, ey: d.ey,
+            pts: livePts,
             appearTime: edTime - PERFECT_AT, hitTime: edTime, dur: 1.2,
             num: '+', col: '#ffd400', state: 'pending', progress: 0
           }, R);
@@ -2674,12 +2928,51 @@
       const a = cursorTrail[i - 1], b = cursorTrail[i];
       ctx.save();
       ctx.globalAlpha = b.life * 0.55;
-      ctx.strokeStyle = col;
+      ctx.strokeStyle = botMode ? '#ff2bd6' : col;
       ctx.lineWidth = 6 * b.life;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
       ctx.stroke();
+      ctx.restore();
+    }
+
+    // In-game Bot Mouse Cursor (never touches player's real mouse!)
+    if (botMode) {
+      ctx.save();
+      ctx.translate(botCur.x, botCur.y);
+      const pulseR = 16 + botCur.clickAnim * 22 + (botCur.down ? 8 : 0);
+      ctx.beginPath();
+      ctx.arc(0, 0, pulseR, 0, Math.PI * 2);
+      ctx.strokeStyle = botCur.down ? '#ffd400' : '#ff2bd6';
+      ctx.lineWidth = 3.5;
+      ctx.globalAlpha = 0.45 + botCur.clickAnim * 0.5;
+      ctx.shadowColor = '#ff2bd6'; ctx.shadowBlur = 16;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      // Crisp glowing in-game mouse pointer arrow
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, 28);
+      ctx.lineTo(8, 21);
+      ctx.lineTo(14, 33);
+      ctx.lineTo(19, 30);
+      ctx.lineTo(13, 19);
+      ctx.lineTo(23, 19);
+      ctx.closePath();
+      ctx.fillStyle = botCur.down ? '#ffd400' : '#ffffff';
+      ctx.shadowColor = '#00e5ff'; ctx.shadowBlur = 14;
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = '#060914';
+      ctx.stroke();
+
+      ctx.shadowBlur = 0;
+      ctx.font = '900 10px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#f9a8d4';
+      ctx.fillText('BOT', 10, 44);
       ctx.restore();
     }
 
@@ -2716,6 +3009,8 @@
     }),
     getState: () => ({
       state, songTime, score, combo, maxCombo, misses, n300, n100, n50,
+      botMode, practiceMode, botCur: Object.assign({}, botCur),
+      bestMap: Object.assign({}, bestMap),
       noteCount: notes.length,
       sliders: notes.filter(n => n.type === 'slider').length,
       circles: notes.filter(n => n.type === 'circle').length,
