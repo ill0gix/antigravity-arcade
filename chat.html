@@ -341,8 +341,8 @@
 </div>
 
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261222t"></script>
-<script src="./ug-account.js?v=20261222t"></script>
+<script src="./orb-wars-net.js?v=20261222u"></script>
+<script src="./ug-account.js?v=20261222u"></script>
 <script>
 (function () {
   'use strict';
@@ -374,6 +374,10 @@
 
   function dmConvId(a, b) { return [a, b].sort().join('_'); }
 
+  function matchUser(docUid, docKey, targetUid, targetKey) {
+    return (targetUid && docUid && docUid === targetUid) || (targetKey && docKey && docKey === targetKey);
+  }
+
   function isFriend(checkUid, checkUser) {
     const st = UGAccount.getState();
     if (!st.signedIn) return false;
@@ -381,11 +385,101 @@
     const tKey = checkUser ? nk(checkUser) : '';
     for (const f of friendDocs) {
       if (!f || f.active === false) continue;
-      const fromMe = (f.fromUid && f.fromUid === myUid) || (f.fromKey && f.fromKey === myKey);
-      if (!fromMe) continue;
-      if ((checkUid && f.toUid && f.toUid === checkUid) || (tKey && f.toKey && f.toKey === tKey)) return true;
+      // Preserve all existing legacy friends (no status field) AND accepted requests
+      if (f.status && f.status !== 'accepted') continue;
+      const fromMe = matchUser(f.fromUid, f.fromKey, myUid, myKey);
+      const toThem = matchUser(f.toUid, f.toKey, checkUid, tKey);
+      if (fromMe && toThem) return true;
+      // Also recognize reciprocal accepted friendships
+      if (f.status === 'accepted') {
+        const fromThem = matchUser(f.fromUid, f.fromKey, checkUid, tKey);
+        const toMe = matchUser(f.toUid, f.toKey, myUid, myKey);
+        if (fromThem && toMe) return true;
+      }
     }
     return false;
+  }
+
+  function getPendingRequestDoc(fromUid, fromKey, toUid, toKey) {
+    for (const f of friendDocs) {
+      if (!f || f.status !== 'pending') continue;
+      if (matchUser(f.fromUid, f.fromKey, fromUid, fromKey) && matchUser(f.toUid, f.toKey, toUid, toKey)) return f;
+    }
+    return null;
+  }
+
+  function getFriendRelation(checkUid, checkUser) {
+    const st = UGAccount.getState();
+    if (!st.signedIn) return 'none';
+    if (isFriend(checkUid, checkUser)) return 'friend';
+    const myUid = st.uid, myKey = nk(st.user || '');
+    const tKey = checkUser ? nk(checkUser) : '';
+    if (getPendingRequestDoc(checkUid, tKey, myUid, myKey)) return 'incoming';
+    if (getPendingRequestDoc(myUid, myKey, checkUid, tKey)) return 'outgoing';
+    return 'none';
+  }
+
+  function getIncomingRequests() {
+    const st = UGAccount.getState();
+    if (!st.signedIn) return [];
+    const myUid = st.uid, myKey = nk(st.user || '');
+    const seen = new Set();
+    const out = [];
+    for (const f of friendDocs) {
+      if (!f || f.status !== 'pending') continue;
+      if (!matchUser(f.toUid, f.toKey, myUid, myKey)) continue;
+      const fk = f.fromKey || f.fromUid || '';
+      if (!fk || seen.has(fk)) continue;
+      if (isFriend(f.fromUid, f.fromUser || f.fromKey)) continue;
+      seen.add(fk);
+      out.push(f);
+    }
+    return out.sort((a, b) => (b.t || 0) - (a.t || 0));
+  }
+
+  async function saveFriendDoc(id, doc) {
+    await db.doc('friends/' + id).set(doc);
+    friendDocs = friendDocs.filter(x => x.id !== id);
+    friendDocs.push(doc);
+  }
+
+  async function acceptFriendRequest(p) {
+    const st = UGAccount.getState();
+    if (!st.signedIn || !db || !p || !p.uid) return;
+    const now = Date.now();
+    const myKey = nk(st.user || ''), tKey = nk(p.user || '');
+    const inId = p.uid + '__' + st.uid;
+    const outId = st.uid + '__' + p.uid;
+    try {
+      await saveFriendDoc(inId, {
+        id: inId, fromUid: p.uid, fromKey: tKey, fromUser: p.user || '', fromDisp: p.disp || p.user || '',
+        toUid: st.uid, toKey: myKey, toUser: st.user || '', active: true, status: 'accepted', t: now
+      });
+      await saveFriendDoc(outId, {
+        id: outId, fromUid: st.uid, fromKey: myKey, fromUser: st.user || '', fromDisp: st.disp || st.user || '',
+        toUid: p.uid, toKey: tKey, toUser: p.user || '', active: true, status: 'accepted', t: now
+      });
+      renderSidebar(); renderChatHeader(); renderMessages();
+    } catch (_) {
+      showErr('Could not accept friend request.');
+    }
+  }
+
+  async function declineFriendRequest(p) {
+    const st = UGAccount.getState();
+    if (!st.signedIn || !db || !p || !p.uid) return;
+    const myKey = nk(st.user || ''), tKey = nk(p.user || '');
+    const req = getPendingRequestDoc(p.uid, tKey, st.uid, myKey);
+    const inId = (req && req.id) || (p.uid + '__' + st.uid);
+    try {
+      await saveFriendDoc(inId, {
+        id: inId, fromUid: p.uid, fromKey: tKey, toUid: st.uid, toKey: myKey,
+        toUser: st.user || '', active: false, status: 'declined', t: Date.now()
+      });
+      renderSidebar(); renderChatHeader(); renderMessages();
+    } catch (_) {
+      showErr('Could not decline friend request.');
+    }
   }
 
   async function toggleFriend(p) {
@@ -395,22 +489,49 @@
       return;
     }
     if (p.uid === st.uid || nk(p.user) === nk(st.user)) return;
-    const nextActive = !isFriend(p.uid, p.user);
-    const id = st.uid + '__' + p.uid;
-    const doc = {
-      id,
-      fromUid: st.uid,
-      fromKey: nk(st.user || ''),
-      toUid: p.uid,
-      toKey: nk(p.user || ''),
-      toUser: p.user || '',
-      active: nextActive,
-      t: Date.now()
-    };
+    const rel = getFriendRelation(p.uid, p.user);
+    const now = Date.now();
+    const myKey = nk(st.user || ''), tKey = nk(p.user || '');
+    const outId = st.uid + '__' + p.uid;
+    const inId = p.uid + '__' + st.uid;
     try {
-      await db.doc('friends/' + id).set(doc);
-      friendDocs = friendDocs.filter(x => x.id !== id);
-      friendDocs.push(doc);
+      if (rel === 'friend') {
+        // Unfriend (clear both directions)
+        await saveFriendDoc(outId, {
+          id: outId, fromUid: st.uid, fromKey: myKey, toUid: p.uid, toKey: tKey,
+          toUser: p.user || '', active: false, status: 'removed', t: now
+        });
+        const rev = friendDocs.find(f => f && matchUser(f.fromUid, f.fromKey, p.uid, tKey) && matchUser(f.toUid, f.toKey, st.uid, myKey) && f.active !== false);
+        if (rev) {
+          await saveFriendDoc(rev.id || inId, Object.assign({}, rev, { active: false, status: 'removed', t: now }));
+        }
+      } else if (rel === 'incoming') {
+        // Accepting an incoming friend request
+        await acceptFriendRequest(p);
+        return;
+      } else if (rel === 'outgoing') {
+        // Cancel my outgoing pending request
+        await saveFriendDoc(outId, {
+          id: outId, fromUid: st.uid, fromKey: myKey, toUid: p.uid, toKey: tKey,
+          toUser: p.user || '', active: false, status: 'cancelled', t: now
+        });
+      } else if (st.admin) {
+        // Admins can friend anyone instantly without sending a friend request!
+        await saveFriendDoc(outId, {
+          id: outId, fromUid: st.uid, fromKey: myKey, fromUser: st.user || '', fromDisp: st.disp || st.user || '',
+          toUid: p.uid, toKey: tKey, toUser: p.user || '', active: true, status: 'accepted', byAdmin: true, t: now
+        });
+        await saveFriendDoc(inId, {
+          id: inId, fromUid: p.uid, fromKey: tKey, fromUser: p.user || '', fromDisp: p.disp || p.user || '',
+          toUid: st.uid, toKey: myKey, toUser: st.user || '', active: true, status: 'accepted', byAdmin: true, t: now
+        });
+      } else {
+        // Non-admins MUST send a friend request (including to Admins!)
+        await saveFriendDoc(outId, {
+          id: outId, fromUid: st.uid, fromKey: myKey, fromUser: st.user || '', fromDisp: st.disp || st.user || '',
+          toUid: p.uid, toKey: tKey, toUser: p.user || '', active: false, status: 'pending', t: now
+        });
+      }
       renderSidebar();
       renderChatHeader();
       renderMessages();
@@ -533,13 +654,15 @@
     const st = UGAccount.getState();
     const isMe = st.signedIn && (p.uid === st.uid || (p.user && nk(p.user) === nk(st.user)));
     const isAdm = !!(p.isAdmin || UGAccount.ADMIN_NAMES.has(nk(p.user || '')));
-    const isFr = !isMe && isFriend(p.uid, p.user);
+    const frRel = isMe ? 'none' : getFriendRelation(p.uid, p.user);
+    const isFr = frRel === 'friend';
     const pres = UGAccount.getPresence ? UGAccount.getPresence(p.uid, p.user, p) : { online: UGAccount.isOnline(p.uid, p.user), game: '', sessionStart: 0, totalPlayMs: +p.totalPlayMs || 0 };
     const avUrl = (UGAccount.isSafeAvatar && UGAccount.isSafeAvatar(p.avatar)) ? p.avatar : (UGAccount.getAvatar ? UGAccount.getAvatar(p.uid, p.user) : '');
     const initL = ((p.disp || p.user || '?')[0] || '?').toUpperCase();
     const badges = UGAccount.badgeHtml(p.verified, p.vip, isAdm);
     const gpBal = UGAccount.getGP ? UGAccount.getGP(p.uid, p.user) : 0;
     const stats = p.stats || null;
+    const pmFrLbl = frRel === 'friend' ? '★ Friend' : (frRel === 'incoming' ? '✓ Accept Request' : (frRel === 'outgoing' ? '⏳ Request Sent' : (st.admin ? '+ Friend' : '+ Send Request')));
 
     profBody.innerHTML = `
       <button type="button" class="pm-x" id="pm-close" aria-label="Close">&times;</button>
@@ -584,7 +707,8 @@
       </div>
       <div class="pm-btns">
         ${isMe ? `<a href="./index.html" class="pm-btn pri" style="text-align:center;text-decoration:none">⚙ Edit Account</a>` : `<button type="button" class="pm-btn pri" id="pm-msg">💬 Message</button>`}
-        ${(!isMe && st.signedIn) ? `<button type="button" class="pm-btn${isFr ? ' gold' : ''}" id="pm-fr">${isFr ? '★ Friend' : '+ Add Friend'}</button>` : ''}
+        ${(!isMe && st.signedIn) ? `<button type="button" class="pm-btn${isFr ? ' gold' : ''}" id="pm-fr">${pmFrLbl}</button>` : ''}
+        ${(!isMe && st.signedIn && frRel === 'incoming') ? `<button type="button" class="pm-btn" id="pm-dec" style="flex:0 0 auto;padding:10px 12px;border-color:rgba(248,113,113,.5);color:#fca5a5">✕ Decline</button>` : ''}
         <button type="button" class="pm-btn" id="pm-done" style="flex:0 0 auto;padding:10px 16px">Close</button>
       </div>
     `;
@@ -596,6 +720,8 @@
     if (msgB) msgB.onclick = () => { closeProfileModal(); openDM(p); };
     const frB = document.getElementById('pm-fr');
     if (frB) frB.onclick = async () => { await toggleFriend(p); openProfileModal(p); };
+    const decB = document.getElementById('pm-dec');
+    if (decB) decB.onclick = async () => { await declineFriendRequest(p); openProfileModal(p); };
 
     if (profTimer) clearInterval(profTimer);
     profTimer = setInterval(updateProfileTimers, 1000);
@@ -621,7 +747,9 @@
       const isAdm = !!(p.isAdmin || UGAccount.ADMIN_NAMES.has(nk(p.user || '')));
       const pres = UGAccount.getPresence ? UGAccount.getPresence(p.uid, p.user, p) : { online: UGAccount.isOnline(p.uid, p.user), game: '' };
       const isOn = pres.online;
-      const isFr = isFriend(p.uid, p.user);
+      const frRel = getFriendRelation(p.uid, p.user);
+      const isFr = frRel === 'friend';
+      const hFrLbl = frRel === 'friend' ? '★ Friend' : (frRel === 'incoming' ? '✓ Accept' : (frRel === 'outgoing' ? '⏳ Pending' : (st.admin ? '+ Friend' : '+ Request')));
       chatHeadEl.classList.toggle('friend-head', isFr);
       titleEl.innerHTML = `${UGAccount.badgeHtml(p.verified, p.vip, isAdm)}${UGAccount.avatarHtml(p.avatar, p.disp || p.user, 28)}${esc(p.disp || p.user)}${UGAccount.onlineDotHtml(isOn)}${isFr ? ' <span class="fr-pill">★ FRIEND</span>' : ''}`;
       titleEl.style.cursor = 'pointer';
@@ -630,12 +758,15 @@
       subEl.textContent = '@' + (p.user || activeRoom.user) + (isOn ? (' · ' + (pres.game ? 'Playing ' + pres.game : 'Online now')) : ' · Offline');
       chatActsEl.innerHTML = `
         <button type="button" class="fr-btn" id="head-prof-btn">👤 Profile</button>
-        ${st.signedIn ? `<button type="button" class="fr-btn${isFr ? ' on' : ''}" id="head-fr-btn">${isFr ? '★ Friend' : '+ Add Friend'}</button>` : ''}
+        ${st.signedIn ? `<button type="button" class="fr-btn${isFr ? ' on' : ''}" id="head-fr-btn">${hFrLbl}</button>` : ''}
+        ${(st.signedIn && frRel === 'incoming') ? `<button type="button" class="fr-btn" id="head-dec-btn" style="border-color:rgba(248,113,113,.5);color:#fca5a5">✕</button>` : ''}
       `;
       const hpb = document.getElementById('head-prof-btn');
       if (hpb) hpb.onclick = () => openProfileModal(p);
       const hfb = document.getElementById('head-fr-btn');
       if (hfb) hfb.onclick = () => toggleFriend(p);
+      const hdb = document.getElementById('head-dec-btn');
+      if (hdb) hdb.onclick = () => declineFriendRequest(p);
     }
   }
 
@@ -661,6 +792,7 @@
         return (a.disp || a.user).toLowerCase().localeCompare((b.disp || b.user).toLowerCase());
       });
 
+    const incReqs = getIncomingRequests();
     const friends = list.filter(p => isFriend(p.uid, p.user));
     const others = list.filter(p => !isFriend(p.uid, p.user));
 
@@ -675,16 +807,20 @@
         : (isFr ? '★' : esc(initL));
       const rowBadges = UGAccount.badgeHtml(p.verified, p.vip, isAdm);
       const actTag = isOn ? (pres.game ? (' · ' + pres.game) : ' · Online') : '';
+      const rel = isFr ? 'friend' : getFriendRelation(p.uid, p.user);
+      const frBtnTxt = rel === 'friend' ? '★' : (rel === 'incoming' ? '✓ Accept' : (rel === 'outgoing' ? '⏳ Pending' : '+ Friend'));
+      const frBtnTitle = rel === 'friend' ? 'Unfriend' : (rel === 'incoming' ? 'Accept Friend Request' : (rel === 'outgoing' ? 'Cancel Friend Request' : (st.admin ? 'Add Friend' : 'Send Friend Request')));
+      const frBtnStyle = rel === 'incoming' ? 'border-color:rgba(34,197,94,.65);color:#86efac;background:rgba(34,197,94,.16)' : (rel === 'outgoing' ? 'border-color:rgba(56,189,248,.45);color:#7dd3fc' : '');
       return `
         <div class="u-item ${isFr ? 'friend' : 'other'}${active ? ' active' : ''}" data-dm="${esc(p.uid)}" role="button" tabindex="0">
           ${rowBadges ? `<div style="display:inline-flex;align-items:center;flex-shrink:0">${rowBadges}</div>` : ''}
           <div class="u-av u-av-tap" data-prof="${esc(p.uid)}" title="View full profile" style="overflow:hidden;padding:0">${avInner}</div>
           <div class="u-meta">
             <div class="u-name">${esc(p.disp || p.user)}${UGAccount.onlineDotHtml(isOn)}</div>
-            <div class="u-sub">@${esc(p.user)}${esc(actTag)}${isFr ? ' · Friend' : ''}</div>
+            <div class="u-sub">@${esc(p.user)}${esc(actTag)}${isFr ? ' · Friend' : (rel === 'outgoing' ? ' · Requested' : '')}</div>
           </div>
           <button type="button" class="fr-btn" data-prof="${esc(p.uid)}" title="View full profile" style="padding:4px 7px">👤</button>
-          ${st.signedIn ? `<button type="button" class="fr-btn${isFr ? ' on' : ''}" data-frtog="${esc(p.uid)}" title="${isFr ? 'Unfriend' : 'Add Friend'}">${isFr ? '★' : '+ Friend'}</button>` : ''}
+          ${st.signedIn ? `<button type="button" class="fr-btn${isFr ? ' on' : ''}" data-frtog="${esc(p.uid)}" style="${frBtnStyle}" title="${frBtnTitle}">${frBtnTxt}</button>` : ''}
         </div>
       `;
     };
@@ -700,11 +836,33 @@
       </button>
     `;
 
+    if (st.signedIn && incReqs.length) {
+      html += `<div class="sec-lbl" style="color:#86efac"><span>📩 Friend Requests (${incReqs.length})</span></div>`;
+      html += incReqs.map(req => {
+        const p = profiles.find(x => x && (x.uid === req.fromUid || (req.fromKey && nk(x.user) === req.fromKey)))
+          || { uid: req.fromUid, user: req.fromUser || req.fromKey || 'Player', disp: req.fromDisp || req.fromUser || 'Player' };
+        const avUrl = (UGAccount.isSafeAvatar && UGAccount.isSafeAvatar(p.avatar)) ? p.avatar : (UGAccount.getAvatar ? UGAccount.getAvatar(p.uid, p.user) : '');
+        const initL = ((p.disp || p.user || '?')[0] || '?').toUpperCase();
+        const avIn = avUrl ? `<img src="${avUrl}" alt="${esc(p.disp || p.user)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block">` : esc(initL);
+        return `
+          <div class="u-item" style="border-color:rgba(34,197,94,.45);background:rgba(34,197,94,.08)" data-dm="${esc(p.uid)}">
+            <div class="u-av" style="overflow:hidden;padding:0">${avIn}</div>
+            <div class="u-meta">
+              <div class="u-name">${esc(p.disp || p.user)}</div>
+              <div class="u-sub">@${esc(p.user)} · wants to be friends</div>
+            </div>
+            <button type="button" class="fr-btn" data-fracc="${esc(p.uid)}" style="border-color:rgba(34,197,94,.7);color:#86efac;background:rgba(34,197,94,.18)">✓ Accept</button>
+            <button type="button" class="fr-btn" data-frdec="${esc(p.uid)}" style="border-color:rgba(248,113,113,.5);color:#fca5a5">✕</button>
+          </div>
+        `;
+      }).join('');
+    }
+
     html += `<div class="sec-lbl fr"><span>★ Friends (${friends.length})</span></div>`;
     if (friends.length) {
       html += friends.map(p => makeRow(p, true)).join('');
     } else if (!q) {
-      html += `<div class="no-fr-hint">No friends yet — tap <b>+ Friend</b> on anyone below so their messages shine &amp; stay at the top!</div>`;
+      html += `<div class="no-fr-hint">No friends yet — tap <b>+ Friend</b> on anyone below to send a friend request!</div>`;
     }
 
     html += `<div class="sec-lbl"><span>Everyone Else (${others.length})</span></div>`;
@@ -732,9 +890,25 @@
         if (p) toggleFriend(p);
       };
     });
+    userListEl.querySelectorAll('[data-fracc]').forEach(b => {
+      b.onclick = e => {
+        e.stopPropagation();
+        const uidT = b.dataset.fracc;
+        const p = list.find(x => x.uid === uidT) || profiles.find(x => x && x.uid === uidT) || { uid: uidT, user: '' };
+        acceptFriendRequest(p);
+      };
+    });
+    userListEl.querySelectorAll('[data-frdec]').forEach(b => {
+      b.onclick = e => {
+        e.stopPropagation();
+        const uidT = b.dataset.frdec;
+        const p = list.find(x => x.uid === uidT) || profiles.find(x => x && x.uid === uidT) || { uid: uidT, user: '' };
+        declineFriendRequest(p);
+      };
+    });
     userListEl.querySelectorAll('[data-dm]').forEach(el => {
       el.onclick = () => {
-        const p = list.find(x => x.uid === el.dataset.dm);
+        const p = list.find(x => x.uid === el.dataset.dm) || profiles.find(x => x && x.uid === el.dataset.dm);
         if (p) openDM(p);
       };
     });

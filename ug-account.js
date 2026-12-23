@@ -246,45 +246,67 @@
     } catch (_) { return 'UltimateGames'; }
   }
 
-  function getSessionInfo(forUid) {
+  const MAX_ACTIVE_STEP_MS = 10000;
+  function isPageActive() {
+    if (typeof document === 'undefined') return true;
+    return document.visibilityState === 'visible' && !document.hidden;
+  }
+
+  function getSessionInfo(forUid, opts) {
     const id = forUid || uid || state.uid || 'guest';
-    const sk = 'ug_sess_v1__' + id;
+    const sk = 'ug_sess_v2__' + id;
     const now = Date.now();
     const curSavedTotal = Math.max(state.totalPlayMs || 0, readLocalTotalPlayMs(id));
-    let start = 0;
+    let activeMs = 0;
+    let lastTick = 0;
     let baseTotal = -1;
-    try {
-      const sRaw = sessionStorage.getItem(sk);
-      if (sRaw) {
-        const sObj = JSON.parse(sRaw);
-        if (sObj && sObj.start > 0) {
-          start = sObj.start;
-          if (typeof sObj.baseTotal === 'number' && sObj.baseTotal >= 0) baseTotal = sObj.baseTotal;
-        }
-      }
-    } catch (_) {}
-    if (!start) {
+    let loaded = false;
+    const readRec = (storage) => {
       try {
-        const lRaw = localStorage.getItem(sk);
-        if (lRaw) {
-          const lObj = JSON.parse(lRaw);
-          if (lObj && lObj.start > 0 && now - (lObj.lastSeen || lObj.start) < 5 * 60 * 1000) {
-            start = lObj.start;
-            if (typeof lObj.baseTotal === 'number' && lObj.baseTotal >= 0) baseTotal = lObj.baseTotal;
-          }
-        }
+        const raw = storage.getItem(sk);
+        if (!raw) return null;
+        const o = JSON.parse(raw);
+        if (o && typeof o.activeMs === 'number' && o.activeMs >= 0) return o;
       } catch (_) {}
+      return null;
+    };
+    const sObj = (typeof sessionStorage !== 'undefined') ? readRec(sessionStorage) : null;
+    if (sObj) {
+      activeMs = sObj.activeMs;
+      lastTick = sObj.lastTick || now;
+      if (typeof sObj.baseTotal === 'number' && sObj.baseTotal >= 0) baseTotal = sObj.baseTotal;
+      loaded = true;
+    } else {
+      const lObj = (typeof localStorage !== 'undefined') ? readRec(localStorage) : null;
+      // Preserve session across immediate page reloads/navigation (<= 20s gap), never across closed/sleeping device!
+      if (lObj && (now - (lObj.lastSeen || lObj.lastTick || 0)) <= 20000) {
+        activeMs = lObj.activeMs;
+        lastTick = now; // Do NOT add the reload gap itself
+        if (typeof lObj.baseTotal === 'number' && lObj.baseTotal >= 0) baseTotal = lObj.baseTotal;
+        loaded = true;
+      }
     }
-    if (!start) {
-      start = now;
+    if (!loaded) {
+      activeMs = 0;
+      lastTick = now;
       baseTotal = curSavedTotal;
     } else if (baseTotal < 0) {
-      baseTotal = Math.max(0, curSavedTotal - Math.max(0, now - start));
+      baseTotal = Math.max(0, curSavedTotal - activeMs);
     }
-    const rec = JSON.stringify({ start, baseTotal, lastSeen: now });
+
+    const skipAccum = opts && opts.resetTickOnly;
+    if (!skipAccum && isPageActive() && lastTick > 0) {
+      const dt = now - lastTick;
+      // Only count time while page is actually open & visible; discard any sleep/lock/background gap > 10s
+      if (dt > 0 && dt <= MAX_ACTIVE_STEP_MS) {
+        activeMs += dt;
+      }
+    }
+    lastTick = now;
+    const rec = JSON.stringify({ activeMs, lastTick, baseTotal, lastSeen: now });
     try { sessionStorage.setItem(sk, rec); } catch (_) {}
     try { localStorage.setItem(sk, rec); } catch (_) {}
-    return { start, baseTotal };
+    return { activeMs, baseTotal, start: now - activeMs };
   }
 
   function getSessionStart(forUid) {
@@ -312,12 +334,13 @@
     const profMs = (profileObj && +profileObj.totalPlayMs) || 0;
     if (state.user && ((checkUid && checkUid === uid) || (checkUser && nk(checkUser) === nk(state.user)))) {
       const si = getSessionInfo(uid);
-      const sessMs = Math.max(0, now - si.start);
+      const sessMs = Math.max(0, si.activeMs);
       const liveTot = Math.max(si.baseTotal + sessMs, state.totalPlayMs || 0, readLocalTotalPlayMs(uid), profMs, sessMs);
       return {
-        online: !state.banned,
+        online: !state.banned && isPageActive(),
         game: getCurrentActivity(),
-        sessionStart: si.start,
+        sessionStart: now - sessMs,
+        sessionMs: sessMs,
         totalPlayMs: liveTot,
         t: now
       };
@@ -331,26 +354,26 @@
         }
       }
     }
-    const isOn = isOnline(checkUid, checkUser);
+    const isOn = isOnline(checkUid, checkUser) && (!rec || rec.active !== false);
     const refT = freshTime(rec);
-    let sessStart = 0;
+    // Cap live interpolation to 20s since last heartbeat so closed/sleeping devices stop ticking immediately
+    const liveSinceBeat = (isOn && refT > 0) ? Math.max(0, Math.min(20000, now - refT)) : 0;
+    let sessMs = 0;
     if (isOn) {
-      if (rec && typeof rec.sessionMs === 'number' && rec.sessionMs >= 0 && refT > 0) {
-        sessStart = refT - rec.sessionMs;
+      if (rec && typeof rec.sessionMs === 'number' && rec.sessionMs >= 0) {
+        sessMs = rec.sessionMs + liveSinceBeat;
       } else if (rec && rec.sessionStart > 0) {
-        sessStart = rec.sessionStart;
-      } else {
-        sessStart = refT || now;
+        sessMs = Math.max(0, (refT || now) - rec.sessionStart) + liveSinceBeat;
       }
     }
-    const sessMs = (isOn && sessStart) ? Math.max(0, now - sessStart) : 0;
+    const sessStart = isOn ? (now - sessMs) : 0;
     const recMs = (rec && +rec.totalPlayMs) || 0;
-    const liveSinceBeat = (isOn && refT > 0) ? Math.max(0, Math.min(90000, now - refT)) : 0;
     const liveTot = Math.max(profMs, recMs + liveSinceBeat, sessMs);
     return {
       online: isOn,
       game: isOn ? ((rec && rec.game) || 'UltimateGames') : '',
       sessionStart: sessStart,
+      sessionMs: sessMs,
       totalPlayMs: liveTot,
       t: refT
     };
@@ -516,12 +539,13 @@
 
   let lastPlayTickAt = Date.now();
   let lastProfPlaySyncAt = 0;
+  let activeTickTimer = null;
 
-  function flushPlaytime(forceProfSync) {
+  function flushPlaytime(forceProfSync, opts) {
     if (!uid || !state.user || state.banned) return;
     const now = Date.now();
-    const si = getSessionInfo(uid);
-    const sessMs = Math.max(0, now - si.start);
+    const si = getSessionInfo(uid, opts);
+    const sessMs = Math.max(0, si.activeMs);
     const computed = Math.max(si.baseTotal + sessMs, state.totalPlayMs || 0, readLocalTotalPlayMs(uid), sessMs);
     lastPlayTickAt = now;
     state.totalPlayMs = computed;
@@ -532,15 +556,17 @@
     }
   }
 
-  function beatPresence() {
+  function beatPresence(forceInactive) {
     if (!db || !uid || !state.user || state.banned) return;
-    flushPlaytime(false);
+    const active = forceInactive ? false : isPageActive();
+    flushPlaytime(false, active ? null : { resetTickOnly: true });
     const now = Date.now();
     const k = nk(state.user);
     const game = getCurrentActivity();
-    const sessionStart = getSessionStart(uid);
-    const sessionMs = Math.max(0, now - sessionStart);
-    const rec = { uid, user: state.user, game, sessionStart, sessionMs, totalPlayMs: state.totalPlayMs || 0, t: now, _rxAt: now };
+    const si = getSessionInfo(uid, { resetTickOnly: true });
+    const sessionMs = Math.max(0, si.activeMs);
+    const sessionStart = now - sessionMs;
+    const rec = { uid, user: state.user, game, active, sessionStart, sessionMs, totalPlayMs: state.totalPlayMs || 0, t: active ? now : 0, _rxAt: active ? now : 0 };
     onlineMap[uid] = rec;
     nameMap[k] = { uid, name: state.user, t: now };
     db.doc('online/' + uid).set(rec).catch(() => {});
@@ -550,21 +576,25 @@
   let hbWired = false;
   function startPresenceHB() {
     lastPlayTickAt = Date.now();
-    beatPresence();
+    if (isPageActive()) beatPresence();
     if (!hbWired) {
       hbWired = true;
       if (global.AGOrbNet && global.AGOrbNet.onHubConnect) {
         global.AGOrbNet.onHubConnect(() => {
-          if (state.user && !state.banned) beatPresence();
+          if (state.user && !state.banned && isPageActive()) beatPresence();
         });
       }
       if (typeof document !== 'undefined') {
         document.addEventListener('visibilitychange', () => {
+          if (!state.user || state.banned) return;
           if (document.hidden) {
-            if (state.user && !state.banned) flushPlaytime(true);
+            flushPlaytime(true);
+            beatPresence(true);
           } else {
+            // Returning from hidden/sleep: reset lastTick WITHOUT adding the hidden gap!
+            getSessionInfo(uid, { resetTickOnly: true });
             lastPlayTickAt = Date.now();
-            if (state.user && !state.banned) beatPresence();
+            beatPresence(false);
           }
         });
       }
@@ -572,16 +602,23 @@
         const onLeave = () => {
           if (state.user && !state.banned) {
             flushPlaytime(true);
-            getSessionStart(uid); // refresh lastSeen so reload preserves sessionStart
+            beatPresence(true);
           }
         };
         window.addEventListener('pagehide', onLeave);
         window.addEventListener('beforeunload', onLeave);
       }
     }
+    if (!activeTickTimer) {
+      activeTickTimer = setInterval(() => {
+        if (state.user && !state.banned && isPageActive()) {
+          getSessionInfo(uid);
+        }
+      }, 1000);
+    }
     if (hbTimer) return;
     hbTimer = setInterval(() => {
-      if (state.user && !state.banned) beatPresence();
+      if (state.user && !state.banned && isPageActive()) beatPresence();
     }, 15000);
   }
 
