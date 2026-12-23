@@ -124,8 +124,8 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
 .sp-row .sp-r{flex-shrink:0;font-weight:700;display:flex;gap:.4em}
 </style>
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261222w"></script>
-<script src="./ug-account.js?v=20261222w"></script>
+<script src="./orb-wars-net.js?v=20261222x"></script>
+<script src="./ug-account.js?v=20261222x"></script>
 </head><body>
 <div class="bg-stage" aria-hidden="true">
   <div class="bg-orb a"></div>
@@ -845,18 +845,20 @@ function gmBuildGameFromSpec(lvSpec){
  }
  return buildFromOnlineDoc({name:lvSpec.name||'MATCH LEVEL',data:lvSpec.data||{}});
 }
+let gmLastMenuSig='',gmLastSpecSig='',gmLastBoardSig='';
 async function gmSyncMyPlayer(force){
  if(!gmActiveId||gmSpectating)return;
  const now=Date.now();
- if(!force&&now-gmLastSyncT<120)return;
+ if(!force&&now-gmLastSyncT<220)return;
  gmLastSyncT=now;
  const db=window.UGAccount&&UGAccount.getDb();if(!db)return;
  const me=gmMyIdentity();
  const col=gmPlayerColor(gmActiveId,me.uid);
+ const vy=(st==='play'&&G)?Math.round(G.v*mAt(G.por,py)*100)/100:0;
  const doc={
   mid:gmActiveId,uid:me.uid,name:me.name,disp:me.disp,avatar:me.avatar,
   ver:me.ver,vip:me.vip,adm:me.adm,color:col,
-  px:Math.round(px*100)/100,py:Math.round(py*100)/100,alive:(st==='play'),
+  px:Math.round(px*100)/100,py:Math.round(py*100)/100,vy,runId:gmMy.runId||1,alive:(st==='play'),
   lives:gmMy.lives,bestPct:gmMy.bestPct,curPct:gmMy.curPct,
   cleared:!!gmMy.cleared,clearMs:gmMy.clearMs,done:!!gmMy.done,
   joinedAt:gmMy.joinedAt||now,updatedAt:now
@@ -879,10 +881,10 @@ async function gmCreateMatch(){
   tieSeed:Math.floor(Math.random()*1e9),createdAt:now,updatedAt:now
  };
  gmActiveId=mid;gmSpectating=false;gmSpecUid='';gmGhostPos={};gmCdForId='';gmLaunchedForId='';gmCdEndLocal=0;
- gmMy={lives:GM_MAX_LIVES,bestPct:0,curPct:0,cleared:false,clearMs:null,done:false,startedAt:0,joinedAt:now};
+ gmMy={lives:GM_MAX_LIVES,bestPct:0,curPct:0,cleared:false,clearMs:null,done:false,startedAt:0,joinedAt:now,runId:1};
  await db.doc('gr_matches/'+mid).set(matchDoc).catch(()=>{});
  await gmSyncMyPlayer(true);
- menuTab='match';renderMenu();
+ menuTab='match';renderMenu(true);
 }
 async function gmJoinMatch(mid){
  if(!mid)return;
@@ -894,11 +896,11 @@ async function gmJoinMatch(mid){
  if(m.status!=='lobby'&&m.status!=='countdown')return;
  const now=Date.now();
  gmActiveId=mid;gmSpectating=false;gmSpecUid='';gmGhostPos={};gmCdForId='';gmLaunchedForId='';gmCdEndLocal=0;
- gmMy={lives:GM_MAX_LIVES,bestPct:0,curPct:0,cleared:false,clearMs:null,done:false,startedAt:0,joinedAt:now};
+ gmMy={lives:GM_MAX_LIVES,bestPct:0,curPct:0,cleared:false,clearMs:null,done:false,startedAt:0,joinedAt:now,runId:1};
  await gmSyncMyPlayer(true);
  menuTab='match';
  gmHandleMatchTick();
- if(st==='menu')renderMenu();
+ if(st==='menu')renderMenu(true);
 }
 function gmPickDefaultSpec(mid){
  const m=gmGetMatch(mid);
@@ -921,16 +923,18 @@ function gmEnterSpectate(){
  const tgt=pls.find(p=>p.uid===gmSpecUid);
  px=tgt&&tgt.px!=null?tgt.px:5;py=tgt&&tgt.py!=null?tgt.py:.5;
  tb.classList.add('hide');menu.classList.add('hide');over.classList.add('hide');
- st='spectate';
- gmRenderSpecBar();
+ st='spectate';gmLastSpecSig='';
+ gmRenderSpecBar(true);
  musicStart();
 }
 function gmSetSpecTarget(uid){
  if(!uid)return;
  gmSpecUid=uid;
+ const g=gmGhostPos[uid];
  const tgt=gmGetPlayers().find(p=>p.uid===uid);
- if(tgt&&tgt.py!=null)py=tgt.py;
- gmRenderSpecBar();
+ if(g)py=g.y;
+ else if(tgt&&tgt.py!=null)py=tgt.py;
+ gmRenderSpecBar(true);
 }
 function gmCycleSpec(dir){
  const m=gmGetMatch();
@@ -940,12 +944,20 @@ function gmCycleSpec(dir){
  const next=(idx<0?0:(idx+(dir||1)+pls.length)%pls.length);
  gmSetSpecTarget(pls[next].uid);
 }
-function gmRenderSpecBar(){
- if(st!=='spectate'||!gmActiveId){specbar.classList.add('hide');return}
- const m=gmGetMatch();if(!m){specbar.classList.add('hide');return}
+function gmRenderSpecBar(force){
+ if(st!=='spectate'||!gmActiveId){specbar.classList.add('hide');gmLastSpecSig='';return}
+ const m=gmGetMatch();if(!m){specbar.classList.add('hide');gmLastSpecSig='';return}
  const pls=gmRankPlayers(m,gmGetPlayers(m.id));
  if(!gmSpecUid||!pls.some(p=>p.uid===gmSpecUid))gmSpecUid=gmPickDefaultSpec(m.id);
  const tgt=pls.find(p=>p.uid===gmSpecUid)||pls[0];
+ const sig=gmSpecUid+'|'+pls.map(p=>`${p.uid}:${p.bestPct||0}:${p.lives}:${p.cleared?1:0}:${p.done?1:0}`).join(',');
+ if(!force&&!specbar.classList.contains('hide')&&sig===gmLastSpecSig){
+  // Update live curPct text in-place without rebuilding buttons!
+  const wt=document.getElementById('sp-who-txt');
+  if(wt&&tgt)wt.textContent=`👁 ${tgt.disp||tgt.name} · ${tgt.curPct||0}% · ♥${tgt.lives}`;
+  return;
+ }
+ gmLastSpecSig=sig;
  const tCol=tgt?gmPlayerColor(m.id,tgt.uid,pls):'#00e5ff';
  const medals=['🥇','🥈','🥉'];
  const rows=pls.map((p,idx)=>{
@@ -960,8 +972,8 @@ function gmRenderSpecBar(){
    +`<span class="sp-r">${rTxt}</span></button>`;
  }).join('');
  const whoTxt=tgt
-  ? `<span class="sp-dot" style="background:${tCol};color:${tCol}"></span><span>👁 ${grEsc(tgt.disp||tgt.name)} · ${tgt.curPct||0}% · ♥${tgt.lives}</span>`
-  : '<span>👁 SPECTATING</span>';
+  ? `<span class="sp-dot" style="background:${tCol};color:${tCol}"></span><span id="sp-who-txt">👁 ${grEsc(tgt.disp||tgt.name)} · ${tgt.curPct||0}% · ♥${tgt.lives}</span>`
+  : '<span id="sp-who-txt">👁 SPECTATING</span>';
  specbar.innerHTML=`<div class="sp-top"><div class="sp-who">${whoTxt}</div>`
   +`<button type="button" data-a="gmspecprev" title="Previous player">◀</button>`
   +`<button type="button" data-a="gmspecnext" title="Next player">▶</button>`
@@ -983,7 +995,7 @@ async function gmStartCountdown(){
 async function gmLeaveMatch(){
  const mid=gmActiveId,wasSpec=gmSpectating;
  gmStopCdTimer();
- specbar.classList.add('hide');
+ specbar.classList.add('hide');gmLastSpecSig='';gmLastBoardSig='';
  gmActiveId='';gmSpectating=false;gmSpecUid='';gmGhostPos={};gmCdForId='';gmLaunchedForId='';gmCdEndLocal=0;
  if(mid&&!wasSpec&&window.UGAccount&&UGAccount.getDb()){
   const db=UGAccount.getDb(),me=gmMyIdentity(),m=gmGetMatch(mid);
@@ -1003,7 +1015,7 @@ async function gmRematch(){
   if(m.level.kind==='main')gmSelVal='main:'+m.level.idx;
  }
  gmStopCdTimer();
- specbar.classList.add('hide');
+ specbar.classList.add('hide');gmLastSpecSig='';gmLastBoardSig='';
  gmActiveId='';gmSpectating=false;gmSpecUid='';gmGhostPos={};gmCdForId='';gmLaunchedForId='';gmCdEndLocal=0;
  await gmCreateMatch();
 }
@@ -1021,12 +1033,12 @@ function gmLaunchMatchRun(m){
  if(!m||gmLaunchedForId===m.id||gmSpectating)return;
  gmLaunchedForId=m.id;
  gmStopCdTimer();
- specbar.classList.add('hide');
+ specbar.classList.add('hide');gmLastSpecSig='';gmLastBoardSig='';
  pvStop();stopPreviewSong();closeMusicLib();musicStop();
  nc=false;botOn=false;cheated=0;
  Li=300;curOnlineDoc=null;gmGhostPos={};
  G=gmBuildGameFromSpec(m.level);
- gmMy.lives=GM_MAX_LIVES;gmMy.bestPct=0;gmMy.curPct=0;gmMy.cleared=false;gmMy.clearMs=null;gmMy.done=false;
+ gmMy.lives=GM_MAX_LIVES;gmMy.bestPct=0;gmMy.curPct=0;gmMy.cleared=false;gmMy.clearMs=null;gmMy.done=false;gmMy.runId=(gmMy.runId||0)+1;
  gmMy.startedAt=Date.now();
  tb.classList.add('hide');tn=0;cS='';cT=9;bs.n=-1;t=0;px=5;py=.5;rt=0;dT=0;shown=0;cp=0;pt=0;
  st='play';menu.classList.add('hide');over.classList.add('hide');
@@ -1036,18 +1048,23 @@ function gmLaunchMatchRun(m){
 function gmRetryLife(){
  if(!gmActiveId||gmSpectating||gmMy.done||gmMy.lives<=0)return;
  const m=gmGetMatch();if(!m||m.status==='ended')return;
- pvStop();musicStop();specbar.classList.add('hide');
+ pvStop();musicStop();specbar.classList.add('hide');gmLastBoardSig='';
  nc=false;botOn=false;cheated=0;
+ gmMy.runId=(gmMy.runId||1)+1;
  G=gmBuildGameFromSpec(m.level);
  tn=0;cS='';cT=9;bs.n=-1;t=0;px=5;py=.5;rt=1.2;dT=0;shown=0;cp=0;pt=0;
  st='ready';menu.classList.add('hide');over.classList.add('hide');
+ gmSyncMyPlayer(true);
 }
-function gmShowStatBoard(){
+function gmShowStatBoard(force){
  const m=gmGetMatch();if(!m)return;
- specbar.classList.add('hide');
+ specbar.classList.add('hide');gmLastSpecSig='';
  const me=gmMyIdentity();
  const pls=gmRankPlayers(m,gmGetPlayers(m.id));
  const allDone=m.status==='ended'||(pls.length>0&&pls.every(p=>p.done));
+ const sig=m.id+'|'+allDone+'|'+pls.map(p=>`${p.uid}:${p.bestPct||0}:${p.lives}:${p.cleared?1:0}:${p.done?1:0}:${p.clearMs||0}`).join(',');
+ if(!force&&!over.classList.contains('hide')&&sig===gmLastBoardSig)return;
+ gmLastBoardSig=sig;
  const remCnt=pls.filter(p=>!p.done).length;
  const winner=pls[0];
  const medals=['🥇','🥈','🥉'];
@@ -1079,7 +1096,7 @@ function gmShowStatBoard(){
 function gmHandleMatchTick(){
  if(!gmActiveId)return;
  const m=gmGetMatch();
- if(!m){gmStopCdTimer();specbar.classList.add('hide');gmActiveId='';gmSpectating=false;if(st==='menu')renderMenu();return}
+ if(!m){gmStopCdTimer();specbar.classList.add('hide');gmActiveId='';gmSpectating=false;if(st==='menu')renderMenu(true);return}
  if(m.status==='countdown'){
   if(gmCdForId!==m.id){
    gmCdForId=m.id;
@@ -1106,13 +1123,13 @@ function gmHandleMatchTick(){
  }else if(m.status==='playing'){
   gmStopCdTimer();
   if(gmSpectating){
-   if(st==='spectate')gmRenderSpecBar();
+   if(st==='spectate')gmRenderSpecBar(false);
   }else if(gmLaunchedForId!==m.id&&!gmMy.done){
    gmLaunchMatchRun(m);
   }else if(gmMy.done&&st==='spectate'){
-   gmRenderSpecBar();
+   gmRenderSpecBar(false);
   }else if(gmMy.done&&st!=='menu'){
-   gmShowStatBoard();
+   gmShowStatBoard(false);
   }
   gmCheckAutoEnd();
  }else if(m.status==='ended'){
@@ -1121,8 +1138,8 @@ function gmHandleMatchTick(){
   if(st==='play'||st==='ready'||st==='pause'||st==='spectate'){
    musicStop();st='dead';shown=1;
   }
-  if(st!=='menu')gmShowStatBoard();
-  else renderMenu();
+  if(st!=='menu')gmShowStatBoard(true);
+  else renderMenu(false);
  }
 }
 addEventListener('pagehide',()=>{
@@ -1131,7 +1148,7 @@ addEventListener('pagehide',()=>{
   if(m&&m.status==='lobby'&&m.hostUid===me.uid)db.doc('gr_matches/'+m.id).delete().catch(()=>{});
  }
 });
-window.GRMatch={gmRankPlayers,gmFormatMs,gmPlayerColor,gmIsLiveMatch,getActive:()=>({id:gmActiveId,spectating:gmSpectating,specUid:gmSpecUid,my:gmMy,match:gmGetMatch(),players:gmGetPlayers()})};
+window.GRMatch={gmRankPlayers,gmFormatMs,gmPlayerColor,gmIsLiveMatch,getActive:()=>({id:gmActiveId,spectating:gmSpectating,specUid:gmSpecUid,my:gmMy,match:gmGetMatch(),players:gmGetPlayers(),ghosts:gmGhostPos})};
 function initOnlineLevels(){
  if(!window.UGAccount)return;
  UGAccount.init().then(()=>{
@@ -1140,15 +1157,15 @@ function initOnlineLevels(){
   if(db){
    db.collection('gr_levels').onSnapshot(snap=>{
     onlineLevels=snap.docs.map(d=>d.data()).filter(Boolean).sort((a,b)=>(b.t||0)-(a.t||0));
-    if(st=='menu')renderMenu();
+    if(st=='menu')renderMenu(false);
    },()=>{});
    db.collection('gr_matches').onSnapshot(snap=>{
     const cutoff=Date.now()-GM_PLAY_TTL_MS*2;
     gmMatches=snap.docs.map(d=>d.data()).filter(m=>m&&m.id&&((m.updatedAt||m.createdAt||0)>cutoff||m.id===gmActiveId)).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
     gmHandleMatchTick();
-    if(st=='menu')renderMenu();
-    else if(st=='spectate')gmRenderSpecBar();
-    else if(gmActiveId&&(gmMy.done||(gmGetMatch()&&gmGetMatch().status==='ended')))gmShowStatBoard();
+    if(st=='menu')renderMenu(false);
+    else if(st=='spectate')gmRenderSpecBar(false);
+    else if(gmActiveId&&(gmMy.done||(gmGetMatch()&&gmGetMatch().status==='ended')))gmShowStatBoard(false);
    },()=>{});
    db.collection('gr_mplayers').onSnapshot(snap=>{
     const grouped={};
@@ -1156,15 +1173,15 @@ function initOnlineLevels(){
     gmPlayers=grouped;
     if(gmActiveId){
      gmCheckAutoEnd();
-     if(st=='menu')renderMenu();
-     else if(st=='spectate')gmRenderSpecBar();
-     else if(gmMy.done||(gmGetMatch()&&gmGetMatch().status==='ended'))gmShowStatBoard();
-    }else if(st=='menu'&&menuTab==='match')renderMenu();
+     if(st=='menu')renderMenu(false);
+     else if(st=='spectate')gmRenderSpecBar(false);
+     else if(gmMy.done||(gmGetMatch()&&gmGetMatch().status==='ended'))gmShowStatBoard(false);
+    }else if(st=='menu'&&menuTab==='match')renderMenu(false);
    },()=>{});
   }
-  if(st=='menu')renderMenu();
+  if(st=='menu')renderMenu(false);
  });
- UGAccount.onChange(()=>{loadBest();if(st=='menu')renderMenu()});
+ UGAccount.onChange(()=>{loadBest();if(st=='menu')renderMenu(false)});
 }
 async function uploadCurrentLevel(confirmed){
  if(!window.UGAccount){showOver('<h2>UNAVAILABLE</h2><p>Online sync is not loaded.</p><button data-a="close">CLOSE</button>');return}
@@ -1246,13 +1263,27 @@ async function adminDeleteOnlineById(id){
  await db.doc('gr_levels/'+id).delete().catch(()=>{});
  renderMenu();
 }
-function renderMenu(){
+function renderMenu(force){
+ if(force===undefined)force=true;
  const stA=window.UGAccount?UGAccount.getState():{signedIn:false,admin:false};
  const isAdm=!!stA.admin;
  if(menuTab==='review'&&!isAdm)menuTab='levels';
  const approved=onlineLevels.filter(l=>l.status==='approved');
  const pending=onlineLevels.filter(l=>l.status==='pending');
  const openMatches=gmMatches.filter(gmIsLiveMatch);
+ if(!force&&!menu.classList.contains('hide')){
+  const ae=document.activeElement;
+  if(ae&&ae.closest&&ae.closest('#menu')&&(ae.tagName==='SELECT'||ae.tagName==='INPUT'))return;
+  const curM=gmGetMatch();
+  const cPls=curM?gmGetPlayers(curM.id):[];
+  const mSig=menuTab+'|'+(stA.uid||'')+'|'+(stA.disp||stA.user||'')+'|'+isAdm+'|'+approved.length+'|'+pending.length+'|'
+   +openMatches.map(m=>m.id+':'+m.status+':'+(gmPlayers[m.id]||[]).length).join(',')+'|'
+   +(curM?(curM.id+':'+curM.status+':'+(curM.level&&curM.level.name)+':'+cPls.map(p=>p.uid+':'+p.lives+':'+(p.bestPct||0)+':'+(p.done?1:0)).join(',')):'');
+  if(mSig===gmLastMenuSig)return;
+  gmLastMenuSig=mSig;
+ }else{
+  gmLastMenuSig='';
+ }
  const accBar=stA.signedIn
   ? `<div class="gr-acc">${UGAccount.badgeHtml(stA.verified,stA.vip,stA.admin)}${UGAccount.avatarHtml(stA.avatar,stA.disp||stA.user,20)} <b>${grEsc(stA.disp||stA.user)}</b>${stA.banned?' <b style="color:#ff4455">[BANNED]</b>':UGAccount.onlineDotHtml(true)} <span style="opacity:.65">@${grEsc(stA.user)}</span>${isAdm?' · <b style="color:#f87171">ADMIN</b>':''}</div>`
   : `<div class="gr-acc">Guest · <a href="./index.html" style="color:#00e5ff;text-decoration:underline">Sign in on UltimateGames</a> to upload levels</div>`;
@@ -1386,12 +1417,32 @@ function win(){musicStop();st='win';t=60;
 function showOver(h){lh=h;const inMatch=!!(gmActiveId&&Li===300);const g=!inMatch&&(st=='dead'||st=='win'||st=='pause'),lb=g&&G?(Li===200?('<p>CURRENT '+(st=='win'?100:pcur())+'%</p>'):('<p>CURRENT '+(st=='win'?100:pcur())+'% · BEST '+(best[Li]||0)+'%</p>')):'';const isAdm=!!(window.UGAccount&&UGAccount.getState().admin);over.innerHTML=(g?h.replace('</h2>','</h2>'+lb):h)+(g?'<button data-a="bot" style="--c:#7cf">PATHFINDER: '+(botOn?'ON':'OFF')+'</button><button data-a="nc" style="--c:#ffd400">'+ncl()+'</button>':'')+(g&&Li>50&&Li!==200?'<button data-a="edit" style="--c:#4da3ff">BACK TO EDITOR</button>':'')+(g&&Li===200&&isAdm&&curOnlineDoc?'<button data-a="oledit" data-id="'+grEsc(curOnlineDoc.id)+'" style="--c:#4da3ff">✎ EDIT THIS LEVEL</button>':'');over.classList.remove('hide')}
 function upd(dt){if(pv)pvUpd(dt);
  if(gmActiveId&&Li===300){
-  const pls=gmGetPlayers(),k=1-Math.exp(-14*dt);
+  const pls=gmGetPlayers(),k=1-Math.exp(-10*dt);
   for(const p of pls){
    if(p.px==null||p.py==null)continue;
-   const g=gmGhostPos[p.uid];
-   if(!g||Math.abs(p.py-g.y)>12)gmGhostPos[p.uid]={x:p.px,y:p.py};
-   else{g.x+=(p.px-g.x)*k;g.y+=(p.py-g.y)*k}
+   let g=gmGhostPos[p.uid];
+   const pt_=p.updatedAt||0,rid=p.runId||1;
+   if(!g){
+    g=gmGhostPos[p.uid]={x:p.px,y:p.py,tx:p.px,ty:p.py,vy:p.vy||0,runId:rid,lastT:pt_};
+   }else{
+    if(pt_>=g.lastT){
+     if(rid!==g.runId){
+      // Clean respawn on new life/run
+      g.x=p.px;g.y=p.py;g.tx=p.px;g.ty=p.py;g.vy=p.vy||0;g.runId=rid;g.lastT=pt_;
+     }else{
+      g.tx=p.px;
+      // Never snap backwards within the same run; smoothly catch up forward
+      if(p.py>=g.ty-0.35)g.ty=p.py;
+      g.vy=p.alive?(p.vy||(G?G.v*mAt(G.por,g.y):3)):0;
+      g.lastT=pt_;
+     }
+    }
+    if(p.alive&&!p.done&&g.vy>0){
+     g.ty=Math.min(G?G.ye:g.ty+g.vy*dt,g.ty+g.vy*dt);
+    }
+    g.x+=(g.tx-g.x)*k;
+    g.y+=(g.ty-g.y)*k;
+   }
   }
  }
  if(st=='spectate'&&gmActiveId&&G){
@@ -1401,8 +1452,9 @@ function upd(dt){if(pv)pvUpd(dt);
   if(tgt){
    const g=gmGhostPos[tgt.uid];
    const ty=g?g.y:(tgt.py!=null?tgt.py:.5),tx=g?g.x:(tgt.px!=null?tgt.px:5);
-   px+=(tx-px)*Math.min(1,dt*12);
-   py+=(ty-py)*Math.min(1,dt*10);
+   const ck=1-Math.exp(-8*dt);
+   px+=(tx-px)*ck;
+   py+=(ty-py)*ck;
   }
   return;
  }
