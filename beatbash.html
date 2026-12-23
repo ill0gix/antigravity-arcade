@@ -432,6 +432,33 @@
     background: rgba(255, 43, 214, 0.2); border: 1px solid #ff2bd6; color: #f9a8d4;
   }
   .hud-badge.hide, .lives-wrap.hide { display: none; }
+  canvas#game.hide-cursor { cursor: none !important; }
+  .bb-cur-box {
+    margin-bottom: 14px; padding: 11px 14px; border-radius: 14px;
+    background: rgba(12, 16, 32, 0.84);
+    border: 1px solid rgba(255,255,255,0.14);
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 14px;
+  }
+  .bb-cur-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 12px; font-weight: 800; color: #cbd5e1;
+  }
+  .bb-cur-ctrl { display: flex; align-items: center; gap: 6px; }
+  .bb-swatch {
+    width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.28);
+    cursor: pointer; padding: 0; flex-shrink: 0; transition: transform 0.1s;
+  }
+  .bb-swatch:hover { transform: scale(1.18); }
+  .bb-swatch.on { border-color: #fff; box-shadow: 0 0 10px #fff; transform: scale(1.15); }
+  .bb-col-in {
+    width: 26px; height: 22px; border: none; background: transparent;
+    padding: 0; cursor: pointer; border-radius: 6px;
+  }
+  .bb-cur-item input[type="range"] { width: 105px; accent-color: #00e5ff; }
+  .bb-cur-val { min-width: 34px; text-align: right; color: #00e5ff; font-variant-numeric: tabular-nums; }
+  @media (max-width: 680px) {
+    .bb-cur-box { grid-template-columns: 1fr; }
+  }
 
   @media (max-width: 680px) {
     .hud-row { padding: 44px 10px 0 10px; }
@@ -520,12 +547,40 @@
       <span style="color:#00e5ff">CREATE →</span>
     </button>
     <div class="bb-modes">
-      <button class="bb-mode-btn" id="btn-bot-mode" type="button" title="Bot controls an in-game neon mouse and plays the song">
+      <button class="bb-mode-btn" id="btn-bot-mode" type="button" title="Bot controls an in-game circle cursor and plays the song">
         <span>🤖 BOT MODE</span><b id="lbl-bot-mode">OFF</b>
       </button>
       <button class="bb-mode-btn" id="btn-prac-mode" type="button" title="Unlimited misses, shows misses & final grade, does not count as a win or award GP">
         <span>🛡 PRACTICE MODE</span><b id="lbl-prac-mode">OFF</b>
       </button>
+    </div>
+    <div class="bb-cur-box">
+      <div class="bb-cur-item">
+        <span>● Your Cursor</span>
+        <div class="bb-cur-ctrl" id="sw-player">
+          <input type="color" class="bb-col-in" id="col-player" value="#00e5ff" title="Pick your cursor circle color">
+        </div>
+      </div>
+      <div class="bb-cur-item">
+        <span>🤖 Bot Cursor</span>
+        <div class="bb-cur-ctrl" id="sw-bot">
+          <input type="color" class="bb-col-in" id="col-bot" value="#ff2bd6" title="Pick bot cursor circle color">
+        </div>
+      </div>
+      <div class="bb-cur-item">
+        <span>✨ Trail Size</span>
+        <div class="bb-cur-ctrl">
+          <input type="range" id="rng-tsize" min="2" max="24" value="10">
+          <span class="bb-cur-val" id="val-tsize">10px</span>
+        </div>
+      </div>
+      <div class="bb-cur-item">
+        <span>〰 Trail Length</span>
+        <div class="bb-cur-ctrl">
+          <input type="range" id="rng-tlen" min="0" max="80" value="28">
+          <span class="bb-cur-val" id="val-tlen">28</span>
+        </div>
+      </div>
     </div>
     <div class="lv-list" id="lv-list"></div>
     <div id="custom-sec" style="display:none">
@@ -561,9 +616,9 @@
 </div>
 
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261223e"></script>
-<script src="./ug-account.js?v=20261223e"></script>
-<script src="./beatbash-songs.js?v=20261223e"></script>
+<script src="./orb-wars-net.js?v=20261223f"></script>
+<script src="./ug-account.js?v=20261223f"></script>
+<script src="./beatbash-songs.js?v=20261223f"></script>
 <script>
 (() => {
   'use strict';
@@ -1309,6 +1364,81 @@
   btnPracMode.onclick = () => { practiceMode = !practiceMode; syncModeButtons(); };
   syncModeButtons();
 
+  // ---- Cursor & Trail Customizer (Saved Locally) ----
+  const CUR_KEY = 'ug_beatbash_cursor_v1';
+  const CUR_PRESETS = ['#00e5ff', '#ff2bd6', '#2ee66b', '#ffd400', '#b84dff', '#ff6a2a', '#ffffff'];
+  let cursorCfg = { playerCol: '#00e5ff', botCol: '#ff2bd6', trailSize: 10, trailLen: 28 };
+  try {
+    const saved = JSON.parse(localStorage.getItem(CUR_KEY) || 'null');
+    if (saved && typeof saved === 'object') {
+      if (saved.playerCol) cursorCfg.playerCol = String(saved.playerCol);
+      if (saved.botCol) cursorCfg.botCol = String(saved.botCol);
+      if (isFinite(+saved.trailSize)) cursorCfg.trailSize = Math.max(2, Math.min(24, +saved.trailSize));
+      if (isFinite(+saved.trailLen)) cursorCfg.trailLen = Math.max(0, Math.min(80, +saved.trailLen));
+    }
+  } catch (_) {}
+  function saveCursorCfg() {
+    try { localStorage.setItem(CUR_KEY, JSON.stringify(cursorCfg)); } catch (_) {}
+  }
+  let playerClickAnim = 0;
+
+  function pushTrail(x, y) {
+    const maxLen = Math.round(cursorCfg.trailLen || 0);
+    if (maxLen <= 0) { cursorTrail.length = 0; return; }
+    cursorTrail.push({ x, y, life: 1 });
+    while (cursorTrail.length > maxLen) cursorTrail.shift();
+  }
+
+  function wireSwatches(wrapId, inputId, field) {
+    const wrap = document.getElementById(wrapId);
+    const inp = document.getElementById(inputId);
+    if (!wrap || !inp) return;
+    inp.value = cursorCfg[field];
+    const btns = [];
+    CUR_PRESETS.forEach(hex => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'bb-swatch';
+      b.style.background = hex;
+      b.title = hex;
+      b.onclick = () => {
+        cursorCfg[field] = hex;
+        inp.value = hex;
+        saveCursorCfg();
+        refresh();
+      };
+      wrap.insertBefore(b, inp);
+      btns.push({ b, hex });
+    });
+    function refresh() {
+      const cur = (cursorCfg[field] || '').toLowerCase();
+      btns.forEach(({ b, hex }) => b.classList.toggle('on', hex.toLowerCase() === cur));
+    }
+    inp.oninput = () => { cursorCfg[field] = inp.value; saveCursorCfg(); refresh(); };
+    refresh();
+  }
+  wireSwatches('sw-player', 'col-player', 'playerCol');
+  wireSwatches('sw-bot', 'col-bot', 'botCol');
+
+  const rngTSize = document.getElementById('rng-tsize');
+  const valTSize = document.getElementById('val-tsize');
+  const rngTLen = document.getElementById('rng-tlen');
+  const valTLen = document.getElementById('val-tlen');
+  rngTSize.value = cursorCfg.trailSize;
+  valTSize.textContent = cursorCfg.trailSize + 'px';
+  rngTLen.value = cursorCfg.trailLen;
+  valTLen.textContent = String(cursorCfg.trailLen);
+  rngTSize.oninput = () => {
+    cursorCfg.trailSize = +rngTSize.value;
+    valTSize.textContent = cursorCfg.trailSize + 'px';
+    saveCursorCfg();
+  };
+  rngTLen.oninput = () => {
+    cursorCfg.trailLen = +rngTLen.value;
+    valTLen.textContent = String(cursorCfg.trailLen);
+    saveCursorCfg();
+  };
+
   function calcAcc() {
     const total = n300 + n100 + n50 + misses;
     if (!total) return 100;
@@ -1697,6 +1827,8 @@
   function handlePress(vx, vy, pointerId) {
     if (state !== 'play' || !curLv || botMode) return;
     pointerPos.x = vx; pointerPos.y = vy; pointerPos.active = true;
+    playerClickAnim = 1;
+    pushTrail(vx, vy);
     const hitR = curLv.radius * 1.24; // Slightly forgiving touch/mouse hitbox
 
     // Find the earliest active pending note under cursor (osu! priority)
@@ -1736,9 +1868,8 @@
 
   function handleMove(vx, vy, pointerId) {
     pointerPos.x = vx; pointerPos.y = vy;
-    if (state !== 'play') return;
-    cursorTrail.push({ x: vx, y: vy, life: 1 });
-    if (cursorTrail.length > 26) cursorTrail.shift();
+    if (state !== 'play' || botMode) return;
+    pushTrail(vx, vy);
 
     if (activeDragNote && activeDragNote.state === 'dragging' &&
         (activeDragNote.pointerId === pointerId || activeDragNote.pointerId === 'key')) {
@@ -2400,8 +2531,11 @@
       shockwaves[i].life -= 2.6 * dt;
       if (shockwaves[i].life <= 0) shockwaves.splice(i, 1);
     }
+    cv.classList.toggle('hide-cursor', state === 'play');
+    playerClickAnim = Math.max(0, playerClickAnim - dt * 5.5);
+    const tDecay = cursorCfg.trailLen <= 0 ? 99 : Math.max(1.1, 110 / Math.max(6, cursorCfg.trailLen));
     for (let i = cursorTrail.length - 1; i >= 0; i--) {
-      cursorTrail[i].life -= 4.5 * dt;
+      cursorTrail[i].life -= tDecay * dt;
       if (cursorTrail[i].life <= 0) cursorTrail.splice(i, 1);
     }
 
@@ -2451,7 +2585,7 @@
       beatPulse = Math.pow(Math.max(0, 1 - (ph - Math.floor(ph)) * 3), 2) * 0.65;
     }
 
-    // In-game Bot Cursor AI (controls an in-game mouse — dynamically speeds up on sliders & ALWAYS clears 100%!)
+    // In-game Bot Cursor AI (controls an in-game circle cursor — dynamically speeds up on sliders & ALWAYS clears 100%!)
     if (botMode) {
       botCur.clickAnim = Math.max(0, botCur.clickAnim - dt * 5.5);
 
@@ -2467,8 +2601,7 @@
         botCur.x = endPt.x; botCur.y = endPt.y;
         botCur.down = false;
         n.progress = 1;
-        cursorTrail.push({ x: botCur.x, y: botCur.y, life: 1 });
-        if (cursorTrail.length > 28) cursorTrail.shift();
+        pushTrail(botCur.x, botCur.y);
         activeDragNote = null;
         registerHit(n, 'perfect');
       };
@@ -2484,8 +2617,7 @@
         const bp = bezPt(n, frac);
         botCur.x = bp.x; botCur.y = bp.y; botCur.down = true;
         n.progress = frac;
-        cursorTrail.push({ x: botCur.x, y: botCur.y, life: 1 });
-        if (cursorTrail.length > 28) cursorTrail.shift();
+        pushTrail(botCur.x, botCur.y);
         if (Math.floor(frac * 5) > n.lastTick) {
           n.lastTick = Math.floor(frac * 5);
           score += 30;
@@ -2506,8 +2638,7 @@
         const timeLeft = next.hitTime - songTime;
         if (timeLeft <= 0.022) {
           botCur.x = next.x; botCur.y = next.y; botCur.clickAnim = 1;
-          cursorTrail.push({ x: botCur.x, y: botCur.y, life: 1 });
-          if (cursorTrail.length > 28) cursorTrail.shift();
+          pushTrail(botCur.x, botCur.y);
           if (next.type === 'circle') {
             botCur.down = false;
             registerHit(next, 'perfect');
@@ -2540,8 +2671,7 @@
             const k = Math.min(1, dt / Math.max(0.03, timeLeft * 0.38));
             botCur.x += (next.x - botCur.x) * k;
             botCur.y += (next.y - botCur.y) * k;
-            cursorTrail.push({ x: botCur.x, y: botCur.y, life: 1 });
-            if (cursorTrail.length > 28) cursorTrail.shift();
+            pushTrail(botCur.x, botCur.y);
           }
           break;
         }
@@ -2969,57 +3099,81 @@
       ctx.restore();
     }
 
-    // Glowing cursor trail
-    for (let i = 1; i < cursorTrail.length; i++) {
-      const a = cursorTrail[i - 1], b = cursorTrail[i];
+    // Glowing customizable cursor trail (size, length & color!)
+    const curCol = botMode ? cursorCfg.botCol : cursorCfg.playerCol;
+    const tSize = Math.max(2, cursorCfg.trailSize || 10);
+    if (cursorCfg.trailLen > 0) {
+      for (let i = 1; i < cursorTrail.length; i++) {
+        const a = cursorTrail[i - 1], b = cursorTrail[i];
+        const frac = i / cursorTrail.length;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, b.life * frac * 0.72);
+        ctx.strokeStyle = curCol;
+        ctx.shadowColor = curCol;
+        ctx.shadowBlur = tSize * 0.9;
+        ctx.lineWidth = Math.max(1.5, tSize * b.life * (0.35 + 0.65 * frac));
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // Glowing Circle Cursor (replaces OS mouse for player & used for Bot!)
+    function drawCircleCursor(cx, cy, cCol, isDown, cAnim, isBot) {
       ctx.save();
-      ctx.globalAlpha = b.life * 0.55;
-      ctx.strokeStyle = botMode ? '#ff2bd6' : col;
-      ctx.lineWidth = 6 * b.life;
-      ctx.lineCap = 'round';
+      ctx.translate(cx, cy);
+      const baseR = isDown ? 17 : 14;
+      const haloR = baseR + 6 + cAnim * 16 + (isDown ? 4 : 0);
+
+      // Click / hold outer ripple halo
+      if (cAnim > 0.02 || isDown) {
+        ctx.beginPath();
+        ctx.arc(0, 0, haloR, 0, Math.PI * 2);
+        ctx.strokeStyle = cCol;
+        ctx.lineWidth = 3;
+        ctx.globalAlpha = Math.min(0.85, 0.35 + cAnim * 0.55);
+        ctx.shadowColor = cCol; ctx.shadowBlur = 16;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
+      // Main glowing colored circle
       ctx.beginPath();
-      ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+      ctx.arc(0, 0, baseR, 0, Math.PI * 2);
+      ctx.fillStyle = cCol;
+      ctx.shadowColor = cCol; ctx.shadowBlur = 18;
+      ctx.fill();
+
+      // Crisp white border
+      ctx.shadowBlur = 0;
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#ffffff';
       ctx.stroke();
+
+      // Bright white center dot for pinpoint accuracy
+      ctx.beginPath();
+      ctx.arc(0, 0, 4.2, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+
+      if (isBot) {
+        ctx.font = '900 10px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = cCol;
+        ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+        ctx.lineWidth = 3;
+        ctx.strokeText('BOT', 0, baseR + 14);
+        ctx.fillText('BOT', 0, baseR + 14);
+      }
       ctx.restore();
     }
 
-    // In-game Bot Mouse Cursor (never touches player's real mouse!)
     if (botMode) {
-      ctx.save();
-      ctx.translate(botCur.x, botCur.y);
-      const pulseR = 16 + botCur.clickAnim * 22 + (botCur.down ? 8 : 0);
-      ctx.beginPath();
-      ctx.arc(0, 0, pulseR, 0, Math.PI * 2);
-      ctx.strokeStyle = botCur.down ? '#ffd400' : '#ff2bd6';
-      ctx.lineWidth = 3.5;
-      ctx.globalAlpha = 0.45 + botCur.clickAnim * 0.5;
-      ctx.shadowColor = '#ff2bd6'; ctx.shadowBlur = 16;
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-
-      // Crisp glowing in-game mouse pointer arrow
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(0, 28);
-      ctx.lineTo(8, 21);
-      ctx.lineTo(14, 33);
-      ctx.lineTo(19, 30);
-      ctx.lineTo(13, 19);
-      ctx.lineTo(23, 19);
-      ctx.closePath();
-      ctx.fillStyle = botCur.down ? '#ffd400' : '#ffffff';
-      ctx.shadowColor = '#00e5ff'; ctx.shadowBlur = 14;
-      ctx.fill();
-      ctx.lineWidth = 2.5;
-      ctx.strokeStyle = '#060914';
-      ctx.stroke();
-
-      ctx.shadowBlur = 0;
-      ctx.font = '900 10px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#f9a8d4';
-      ctx.fillText('BOT', 10, 44);
-      ctx.restore();
+      drawCircleCursor(botCur.x, botCur.y, cursorCfg.botCol, botCur.down, botCur.clickAnim, true);
+    } else if (state === 'play') {
+      drawCircleCursor(pointerPos.x, pointerPos.y, cursorCfg.playerCol, pointerPos.active, playerClickAnim, false);
     }
 
     ctx.restore();
@@ -3056,6 +3210,8 @@
     getState: () => ({
       state, songTime, score, combo, maxCombo, misses, n300, n100, n50,
       botMode, practiceMode, botCur: Object.assign({}, botCur),
+      cursorCfg: Object.assign({}, cursorCfg),
+      trailCount: cursorTrail.length,
       bestMap: Object.assign({}, bestMap),
       noteCount: notes.length,
       sliders: notes.filter(n => n.type === 'slider').length,
