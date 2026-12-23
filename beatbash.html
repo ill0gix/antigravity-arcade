@@ -665,9 +665,9 @@
 </div>
 
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261223i"></script>
-<script src="./ug-account.js?v=20261223i"></script>
-<script src="./beatbash-songs.js?v=20261223i"></script>
+<script src="./orb-wars-net.js?v=20261223j"></script>
+<script src="./ug-account.js?v=20261223j"></script>
+<script src="./beatbash-songs.js?v=20261223j"></script>
 <script>
 (() => {
   'use strict';
@@ -1411,7 +1411,7 @@
 
   function syncModeButtons() {
     const adm = isUgAdmin();
-    if (txtBotMode) txtBotMode.textContent = adm ? '🤖 BOT MODE' : '🧪 AUTOTEST';
+    if (txtBotMode) txtBotMode.textContent = adm ? 'Optimal Mode idk' : '🧪 AUTOTEST';
     if (txtBotCur) txtBotCur.textContent = adm ? '🤖 Bot Cursor' : '🧪 AutoTest Cursor';
     btnBotMode.classList.toggle('on-bot', botMode);
     lblBotMode.textContent = botMode ? 'ON' : 'OFF';
@@ -1729,7 +1729,7 @@
       state = 'pause';
       if (audioEl) try { audioEl.pause(); } catch (_) {}
       const backEd = curLv && curLv.fromBuilder ? `<button class="bb-btn" style="--c:#b84dff" id="m-ed">🛠 BUILDER</button>` : '';
-      const botLbl = isUgAdmin() ? '🤖 BOT' : '🧪 AUTOTEST';
+      const botLbl = isUgAdmin() ? 'Optimal Mode idk' : '🧪 AUTOTEST';
       modalCard.innerHTML = `
         <h2 style="color:#00e5ff">PAUSED</h2>
         <p>${curLv.name} · ${curLv.diff}</p>
@@ -1748,7 +1748,7 @@
         botMode = !botMode;
         if (botMode) runUsedBot = true;
         syncModeButtons(); updateHud();
-        document.getElementById('m-bot').textContent = (isUgAdmin() ? '🤖 BOT: ' : '🧪 AUTOTEST: ') + (botMode ? 'ON' : 'OFF');
+        document.getElementById('m-bot').textContent = (isUgAdmin() ? 'Optimal Mode idk: ' : '🧪 AUTOTEST: ') + (botMode ? 'ON' : 'OFF');
       };
       document.getElementById('m-prac').onclick = () => {
         practiceMode = !practiceMode;
