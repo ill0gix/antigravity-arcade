@@ -406,8 +406,9 @@
   .bb-builder-cta:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(0,229,255,0.3); }
 
   .bb-modes {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 14px;
   }
+  .bb-mode-btn.hide { display: none; }
   .bb-mode-btn {
     padding: 10px 14px; border-radius: 13px;
     border: 1.5px solid rgba(255,255,255,0.18);
@@ -594,8 +595,11 @@
         <span style="color:#00e5ff">CREATE →</span>
       </button>
       <div class="bb-modes">
-        <button class="bb-mode-btn" id="btn-bot-mode" type="button" title="Automatically plays the song with an in-game circle cursor">
-          <span id="txt-bot-mode">🧪 AUTOTEST</span><b id="lbl-bot-mode">OFF</b>
+        <button class="bb-mode-btn" id="btn-autotest-mode" type="button" title="AutoTest automatically plays the song with an AUTOTEST label">
+          <span>🧪 AUTOTEST</span><b id="lbl-autotest-mode">OFF</b>
+        </button>
+        <button class="bb-mode-btn hide" id="btn-bot-mode" type="button" title="Admin Bot Mode — automatically plays the song">
+          <span id="txt-bot-mode">Optimal Mode idk</span><b id="lbl-bot-mode">OFF</b>
         </button>
         <button class="bb-mode-btn" id="btn-prac-mode" type="button" title="Unlimited misses, shows misses & final grade, does not count as a win or award GP">
           <span>🛡 PRACTICE MODE</span><b id="lbl-prac-mode">OFF</b>
@@ -670,9 +674,9 @@
 </div>
 
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261223k"></script>
-<script src="./ug-account.js?v=20261223k"></script>
-<script src="./beatbash-songs.js?v=20261223k"></script>
+<script src="./orb-wars-net.js?v=20261223l"></script>
+<script src="./ug-account.js?v=20261223l"></script>
+<script src="./beatbash-songs.js?v=20261223l"></script>
 <script>
 (() => {
   'use strict';
@@ -1343,6 +1347,7 @@
   let pointerPos = { x: VW / 2, y: VH / 2, active: false };
   let activeDragNote = null;
   let botMode = false;
+  let botKind = 'autotest'; // 'autotest' | 'optimal'
   let practiceMode = false;
   let runUsedBot = false;
   let runUsedPractice = false;
@@ -1403,6 +1408,8 @@
   const songModalEl = document.getElementById('song-modal');
   const smListEl = document.getElementById('sm-list');
   const edFileIn = document.getElementById('ed-file-in');
+  const btnAutoTestMode = document.getElementById('btn-autotest-mode');
+  const lblAutoTestMode = document.getElementById('lbl-autotest-mode');
   const btnBotMode = document.getElementById('btn-bot-mode');
   const txtBotMode = document.getElementById('txt-bot-mode');
   const txtBotCur = document.getElementById('txt-bot-cur');
@@ -1413,17 +1420,40 @@
   function isUgAdmin() {
     return !!(window.UGAccount && UGAccount.getState && UGAccount.getState().admin);
   }
+  function isOptimalActive() {
+    return botMode && botKind === 'optimal' && isUgAdmin();
+  }
 
   function syncModeButtons() {
     const adm = isUgAdmin();
-    if (txtBotMode) txtBotMode.textContent = adm ? 'Optimal Mode idk' : '🧪 AUTOTEST';
-    if (txtBotCur) txtBotCur.textContent = adm ? '🤖 Bot Cursor' : '🧪 AutoTest Cursor';
-    btnBotMode.classList.toggle('on-bot', botMode);
-    lblBotMode.textContent = botMode ? 'ON' : 'OFF';
+    if (!adm && botKind === 'optimal') botKind = 'autotest';
+    const atOn = botMode && botKind === 'autotest';
+    const optOn = botMode && botKind === 'optimal' && adm;
+    if (btnAutoTestMode) {
+      btnAutoTestMode.classList.toggle('on-bot', atOn);
+      lblAutoTestMode.textContent = atOn ? 'ON' : 'OFF';
+    }
+    btnBotMode.classList.toggle('hide', !adm);
+    if (txtBotMode) txtBotMode.textContent = 'Optimal Mode idk';
+    if (txtBotCur) txtBotCur.textContent = adm ? '🤖 Bot / AutoTest Cursor' : '🧪 AutoTest Cursor';
+    btnBotMode.classList.toggle('on-bot', optOn);
+    lblBotMode.textContent = optOn ? 'ON' : 'OFF';
     btnPracMode.classList.toggle('on-prac', practiceMode);
     lblPracMode.textContent = practiceMode ? 'ON' : 'OFF';
   }
-  btnBotMode.onclick = () => { botMode = !botMode; syncModeButtons(); };
+  if (btnAutoTestMode) {
+    btnAutoTestMode.onclick = () => {
+      if (botMode && botKind === 'autotest') { botMode = false; }
+      else { botMode = true; botKind = 'autotest'; }
+      syncModeButtons();
+    };
+  }
+  btnBotMode.onclick = () => {
+    if (!isUgAdmin()) return;
+    if (botMode && botKind === 'optimal') { botMode = false; }
+    else { botMode = true; botKind = 'optimal'; }
+    syncModeButtons();
+  };
   btnPracMode.onclick = () => { practiceMode = !practiceMode; syncModeButtons(); };
   syncModeButtons();
 
@@ -1522,8 +1552,8 @@
     hudAcc.textContent = calcAcc().toFixed(1) + '%';
     livesWrap.classList.toggle('hide', practiceMode);
     hudPracBadge.classList.toggle('hide', !practiceMode);
-    const admBot = botMode && isUgAdmin();
-    hudBotBadge.classList.toggle('hide', !(botMode && !isUgAdmin()));
+    const admBot = isOptimalActive();
+    hudBotBadge.classList.toggle('hide', !(botMode && !admBot));
     if (practiceMode) {
       hudPracMisses.textContent = String(misses);
     } else {
@@ -1696,10 +1726,10 @@
     } else if (isPrac) {
       gpHtml = `<div style="margin-top:6px;font-size:12px;color:#fde047;font-weight:800">🛡 Practice Mode — not counted as a win · no GP · grade not saved</div>`;
     } else if (isBot) {
-      const adm = isUgAdmin();
-      gpHtml = `<div style="margin-top:6px;font-size:12px;color:#f9a8d4;font-weight:800">${adm ? '🤖 Bot Mode' : '🧪 AutoTest'} — not counted as a win · no GP · grade not saved</div>`;
+      const opt = botKind === 'optimal' && isUgAdmin();
+      gpHtml = `<div style="margin-top:6px;font-size:12px;color:#f9a8d4;font-weight:800">${opt ? '🤖 Optimal Mode' : '🧪 AutoTest'} — not counted as a win · no GP · grade not saved</div>`;
     }
-    const titleTxt = isPrac ? 'PRACTICE COMPLETE' : (isBot ? (isUgAdmin() ? 'BOT RUN COMPLETE' : 'AUTOTEST COMPLETE') : 'SONG CLEARED!');
+    const titleTxt = isPrac ? 'PRACTICE COMPLETE' : (isBot ? ((botKind === 'optimal' && isUgAdmin()) ? 'BOT RUN COMPLETE' : 'AUTOTEST COMPLETE') : 'SONG CLEARED!');
     const titleCol = isPrac ? '#ffd400' : (isBot ? '#ff2bd6' : curLv.col);
     const nextIdx = curLv.num;
     const backEd = curLv.fromBuilder ? `<button class="bb-btn" style="--c:#b84dff" id="m-ed">🛠 BUILDER</button>` : '';
@@ -1734,12 +1764,15 @@
       state = 'pause';
       if (audioEl) try { audioEl.pause(); } catch (_) {}
       const backEd = curLv && curLv.fromBuilder ? `<button class="bb-btn" style="--c:#b84dff" id="m-ed">🛠 BUILDER</button>` : '';
-      const botLbl = isUgAdmin() ? 'Optimal Mode idk' : '🧪 AUTOTEST';
+      const adm = isUgAdmin();
+      const atOn = botMode && botKind === 'autotest';
+      const optOn = isOptimalActive();
       modalCard.innerHTML = `
         <h2 style="color:#00e5ff">PAUSED</h2>
         <p>${curLv.name} · ${curLv.diff}</p>
         <div class="modal-btns" style="margin-top:12px">
-          <button class="bb-btn" style="--c:#ff2bd6" id="m-bot">${botLbl}: ${botMode ? 'ON' : 'OFF'}</button>
+          <button class="bb-btn" style="--c:#ff2bd6" id="m-autotest">🧪 AUTOTEST: ${atOn ? 'ON' : 'OFF'}</button>
+          ${adm ? `<button class="bb-btn" style="--c:#b84dff" id="m-bot">Optimal Mode idk: ${optOn ? 'ON' : 'OFF'}</button>` : ''}
           <button class="bb-btn" style="--c:#ffd400" id="m-prac">🛡 PRACTICE: ${practiceMode ? 'ON' : 'OFF'}</button>
         </div>
         <div class="modal-btns" style="margin-top:10px">
@@ -1749,11 +1782,23 @@
           <button class="bb-btn" style="--c:#ff3b5c" id="m-menu">☰ LEVELS</button>
         </div>`;
       modalEl.classList.remove('hide');
-      document.getElementById('m-bot').onclick = () => {
-        botMode = !botMode;
-        if (botMode) runUsedBot = true;
-        syncModeButtons(); updateHud();
-        document.getElementById('m-bot').textContent = (isUgAdmin() ? 'Optimal Mode idk: ' : '🧪 AUTOTEST: ') + (botMode ? 'ON' : 'OFF');
+      const syncPauseBotBtns = () => {
+        const atEl = document.getElementById('m-autotest');
+        const btEl = document.getElementById('m-bot');
+        if (atEl) atEl.textContent = '🧪 AUTOTEST: ' + (botMode && botKind === 'autotest' ? 'ON' : 'OFF');
+        if (btEl) btEl.textContent = 'Optimal Mode idk: ' + (isOptimalActive() ? 'ON' : 'OFF');
+      };
+      document.getElementById('m-autotest').onclick = () => {
+        if (botMode && botKind === 'autotest') { botMode = false; }
+        else { botMode = true; botKind = 'autotest'; runUsedBot = true; }
+        syncModeButtons(); updateHud(); syncPauseBotBtns();
+      };
+      const mBotEl = document.getElementById('m-bot');
+      if (mBotEl) mBotEl.onclick = () => {
+        if (!isUgAdmin()) return;
+        if (botMode && botKind === 'optimal') { botMode = false; }
+        else { botMode = true; botKind = 'optimal'; runUsedBot = true; }
+        syncModeButtons(); updateHud(); syncPauseBotBtns();
       };
       document.getElementById('m-prac').onclick = () => {
         practiceMode = !practiceMode;
@@ -3500,7 +3545,7 @@
     }
 
     if (botMode) {
-      drawCircleCursor(botCur.x, botCur.y, cursorCfg.botCol, botCur.down, botCur.clickAnim, isUgAdmin() ? '' : 'AUTOTEST');
+      drawCircleCursor(botCur.x, botCur.y, cursorCfg.botCol, botCur.down, botCur.clickAnim, isOptimalActive() ? '' : 'AUTOTEST');
       if (showPlayerCursorKey && state === 'play') {
         drawCircleCursor(pointerPos.x, pointerPos.y, cursorCfg.playerCol, pointerPos.active, playerClickAnim);
       }
@@ -3541,7 +3586,7 @@
     }),
     getState: () => ({
       state, songTime, score, combo, maxCombo, misses, n300, n100, n50,
-      botMode, practiceMode, showPlayerCursorKey, isAdmin: isUgAdmin(), botCur: Object.assign({}, botCur),
+      botMode, botKind, practiceMode, showPlayerCursorKey, isAdmin: isUgAdmin(), botCur: Object.assign({}, botCur),
       cursorCfg: Object.assign({}, cursorCfg),
       trailCount: cursorTrail.length,
       bestMap: Object.assign({}, bestMap),
