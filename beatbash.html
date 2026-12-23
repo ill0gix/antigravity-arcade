@@ -122,6 +122,12 @@
     display: block; font-size: 12px; font-style: normal;
     letter-spacing: 0.14em; color: #94a3b8; text-shadow: none;
   }
+  #combo-corner.bot-tint {
+    text-shadow: 0 0 18px rgba(255, 65, 95, 0.85), 0 4px 12px rgba(0,0,0,0.7);
+  }
+  #combo-corner.bot-tint small {
+    color: #fca5a5;
+  }
 
   /* ---- Menu & Overlay ---- */
   #menu-screen {
@@ -659,9 +665,9 @@
 </div>
 
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261223g"></script>
-<script src="./ug-account.js?v=20261223g"></script>
-<script src="./beatbash-songs.js?v=20261223g"></script>
+<script src="./orb-wars-net.js?v=20261223h"></script>
+<script src="./ug-account.js?v=20261223h"></script>
+<script src="./beatbash-songs.js?v=20261223h"></script>
 <script>
 (() => {
   'use strict';
@@ -1424,6 +1430,7 @@
     try { localStorage.setItem(CUR_KEY, JSON.stringify(cursorCfg)); } catch (_) {}
   }
   let playerClickAnim = 0;
+  let showPlayerCursorKey = false;
 
   function pushTrail(x, y) {
     const maxLen = Math.round(cursorCfg.trailLen || 0);
@@ -1501,7 +1508,7 @@
     hudAcc.textContent = calcAcc().toFixed(1) + '%';
     livesWrap.classList.toggle('hide', practiceMode);
     hudPracBadge.classList.toggle('hide', !practiceMode);
-    hudBotBadge.classList.toggle('hide', !botMode);
+    hudBotBadge.classList.add('hide');
     if (practiceMode) {
       hudPracMisses.textContent = String(misses);
     } else {
@@ -1510,8 +1517,11 @@
         pips[i].classList.toggle('lost', i >= MAX_MISSES - misses);
       }
     }
+    comboCorner.classList.toggle('bot-tint', botMode);
     comboNum.textContent = combo + 'x';
-    comboNum.style.color = combo >= 25 ? '#ffd400' : (combo >= 10 ? '#00e5ff' : '#fff');
+    comboNum.style.color = botMode
+      ? (combo >= 25 ? '#ff9a8b' : (combo >= 10 ? '#ff8da1' : '#ffbac5'))
+      : (combo >= 25 ? '#ffd400' : (combo >= 10 ? '#00e5ff' : '#fff'));
     if (curLv) {
       progFill.style.width = Math.max(0, Math.min(100, (songTime / curLv.dur) * 100)).toFixed(1) + '%';
     }
@@ -2454,6 +2464,12 @@
       }
       return;
     }
+    if (e.key === '=' || e.code === 'Equal') {
+      e.preventDefault();
+      showPlayerCursorKey = !showPlayerCursorKey;
+      cv.classList.toggle('hide-cursor', state === 'play' && !showPlayerCursorKey);
+      return;
+    }
     if (e.key === 'Escape' || e.key === ' ') {
       if (state === 'play' || state === 'pause') { e.preventDefault(); togglePause(); }
       return;
@@ -2821,7 +2837,7 @@
       shockwaves[i].life -= 2.6 * dt;
       if (shockwaves[i].life <= 0) shockwaves.splice(i, 1);
     }
-    cv.classList.toggle('hide-cursor', state === 'play');
+    cv.classList.toggle('hide-cursor', state === 'play' && !showPlayerCursorKey);
     playerClickAnim = Math.max(0, playerClickAnim - dt * 5.5);
     const tDecay = cursorCfg.trailLen <= 0 ? 99 : Math.max(1.1, 110 / Math.max(6, cursorCfg.trailLen));
     for (let i = cursorTrail.length - 1; i >= 0; i--) {
@@ -3447,23 +3463,16 @@
       ctx.arc(0, 0, 4.2, 0, Math.PI * 2);
       ctx.fillStyle = '#ffffff';
       ctx.fill();
-
-      if (isBot) {
-        ctx.font = '900 10px system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillStyle = cCol;
-        ctx.strokeStyle = 'rgba(0,0,0,0.85)';
-        ctx.lineWidth = 3;
-        ctx.strokeText('BOT', 0, baseR + 14);
-        ctx.fillText('BOT', 0, baseR + 14);
-      }
       ctx.restore();
     }
 
     if (botMode) {
-      drawCircleCursor(botCur.x, botCur.y, cursorCfg.botCol, botCur.down, botCur.clickAnim, true);
+      drawCircleCursor(botCur.x, botCur.y, cursorCfg.botCol, botCur.down, botCur.clickAnim);
+      if (showPlayerCursorKey && state === 'play') {
+        drawCircleCursor(pointerPos.x, pointerPos.y, cursorCfg.playerCol, pointerPos.active, playerClickAnim);
+      }
     } else if (state === 'play') {
-      drawCircleCursor(pointerPos.x, pointerPos.y, cursorCfg.playerCol, pointerPos.active, playerClickAnim, false);
+      drawCircleCursor(pointerPos.x, pointerPos.y, cursorCfg.playerCol, pointerPos.active, playerClickAnim);
     }
 
     ctx.restore();
@@ -3499,7 +3508,7 @@
     }),
     getState: () => ({
       state, songTime, score, combo, maxCombo, misses, n300, n100, n50,
-      botMode, practiceMode, botCur: Object.assign({}, botCur),
+      botMode, practiceMode, showPlayerCursorKey, botCur: Object.assign({}, botCur),
       cursorCfg: Object.assign({}, cursorCfg),
       trailCount: cursorTrail.length,
       bestMap: Object.assign({}, bestMap),
