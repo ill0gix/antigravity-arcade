@@ -48,9 +48,9 @@
       v = !!(v.verified || v.ver);
     }
     const items = [];
-    if (adm) items.push('<span class="ug-b-ic" title="Admin"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#e53935"/><path fill="#fff" d="M10.65 5.4h2.7L17.6 18h-2.55l-.85-2.75H9.8L8.95 18H6.4l4.25-12.6zm-.15 7.65h3L12 8.2l-1.5 4.85z"/></svg></span>');
-    if (vip) items.push('<span class="ug-b-ic" title="VIP" style="filter:drop-shadow(0 0 3px rgba(255,212,0,.55))"><svg viewBox="0 0 24 24"><polygon points="12,1.2 22.8,12 12,22.8 1.2,12" fill="#f5b800" stroke="#ffe885" stroke-width="1.4"/><polygon points="12,5.4 18.6,12 12,18.6 5.4,12" fill="#fff2a8" opacity=".45"/></svg></span>');
-    if (v) items.push('<span class="ug-b-ic" title="Verified"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#2d95ff"/><path fill="#fff" d="M9.5 16.5 5 12l1.45-1.45L9.5 13.6 17.55 5.55 19 7z"/></svg></span>');
+    if (adm) items.push('<span class="ug-b-ic" title="Admin"><svg width="15" height="15" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#e53935"/><path fill="#fff" d="M10.65 5.4h2.7L17.6 18h-2.55l-.85-2.75H9.8L8.95 18H6.4l4.25-12.6zm-.15 7.65h3L12 8.2l-1.5 4.85z"/></svg></span>');
+    if (vip) items.push('<span class="ug-b-ic" title="VIP" style="filter:drop-shadow(0 0 3px rgba(255,212,0,.55))"><svg width="15" height="15" viewBox="0 0 24 24"><polygon points="12,1.2 22.8,12 12,22.8 1.2,12" fill="#f5b800" stroke="#ffe885" stroke-width="1.4"/><polygon points="12,5.4 18.6,12 12,18.6 5.4,12" fill="#fff2a8" opacity=".45"/></svg></span>');
+    if (v) items.push('<span class="ug-b-ic" title="Verified"><svg width="15" height="15" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#2d95ff"/><path fill="#fff" d="M9.5 16.5 5 12l1.45-1.45L9.5 13.6 17.55 5.55 19 7z"/></svg></span>');
     return items.length ? '<span class="ug-b-wrap">' + items.join('') + '</span>' : '';
   }
 
