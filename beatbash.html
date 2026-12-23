@@ -674,9 +674,9 @@
 </div>
 
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261223m"></script>
-<script src="./ug-account.js?v=20261223m"></script>
-<script src="./beatbash-songs.js?v=20261223m"></script>
+<script src="./orb-wars-net.js?v=20261223n"></script>
+<script src="./ug-account.js?v=20261223n"></script>
+<script src="./beatbash-songs.js?v=20261223n"></script>
 <script>
 (() => {
   'use strict';
@@ -2089,7 +2089,7 @@
     edFillEl.style.width = pct.toFixed(2) + '%';
     edHeadEl.style.left = pct.toFixed(2) + '%';
     edTimeEl.textContent = `${fmtTime(edTime)} / ${fmtTime(dur)}`;
-    edCountEl.textContent = `${edBlocks.length} block${edBlocks.length === 1 ? '' : 's'}`;
+    edCountEl.textContent = `${edBlocks.length} block${edBlocks.length === 1 ? '' : 's'} · ${(edBlocks.length / dur).toFixed(2)} blk/s`;
     edPlayBtn.textContent = edPlaying ? '⏸ PAUSE' : '▶ PLAY SONG';
     edPlayBtn.classList.toggle('go', !edPlaying);
     edPlayBtn.classList.toggle('on', edPlaying);
@@ -2712,9 +2712,24 @@
   const onlineListEl = document.getElementById('online-list');
   const reviewListEl = document.getElementById('review-list');
 
+  function getCustomDur(cl) {
+    let lastEnd = 0;
+    const blks = (cl && cl.blocks) || [];
+    for (let i = 0; i < blks.length; i++) {
+      const b = blks[i];
+      const end = (+b.hitTime || 0) + (b.type === 'slider' ? Math.max(0.55, +b.dur || 1.1) : 0);
+      if (end > lastEnd) lastEnd = end;
+    }
+    return Math.max(1, (cl && cl.song && +cl.song.dur) || lastEnd || 60);
+  }
+  function fmtBps(cnt, dur) {
+    return (cnt / Math.max(1, dur)).toFixed(2) + ' avg blk/s';
+  }
+
   function renderOnlineRow(l, isPending, isAdm) {
     const sName = (l.song && l.song.name) || 'Song';
     const cnt = (l.blocks && l.blocks.length) || 0;
+    const bps = fmtBps(cnt, getCustomDur(l));
     const av = window.UGAccount && UGAccount.avatarHtml
       ? UGAccount.avatarHtml(UGAccount.getAvatar ? UGAccount.getAvatar(l.authorUid, l.authorUser) : '', l.authorDisp || l.authorUser || 'Player', 18) + ' '
       : '';
@@ -2738,7 +2753,7 @@
           <div class="lv-meta">
             <span>by ${bd}${av}${bbEsc(l.authorDisp || l.authorUser || 'Player')}${dot} <span style="opacity:.65">@${bbEsc(l.authorUser || '')}</span></span>
             <span>♪ ${bbEsc(sName)}</span>
-            <span>${cnt} blocks</span>
+            <span>${cnt} blocks · ${bps}</span>
           </div>
         </div>
         <div class="lv-acts">${acts}</div>
@@ -2790,6 +2805,7 @@
     });
 
     lvListEl.innerHTML = LEVELS.map((lv, idx) => {
+      if (typeof lv._blockCount !== 'number') lv._blockCount = makeBeatmap(lv).length;
       const b = bestMap[lv.id];
       const stars = '★'.repeat(lv.stars) + '☆'.repeat(5 - lv.stars);
       const bestTxt = b
@@ -2808,6 +2824,7 @@
             <div class="lv-meta">
               <span>♪ ${lv.artist}</span>
               <span>${Math.round(lv.bpm)} BPM · ${Math.round(lv.dur)}s</span>
+              <span>${lv._blockCount} blocks · ${fmtBps(lv._blockCount, lv.dur)}</span>
               <span>+${lv.gp} GP</span>
               ${bestTxt}
             </div>
@@ -2832,6 +2849,7 @@
       customListEl.innerHTML = customLevels.map(cl => {
         const sName = (cl.song && cl.song.name) || 'Custom Song';
         const cnt = (cl.blocks && cl.blocks.length) || 0;
+        const bps = fmtBps(cnt, getCustomDur(cl));
         const b = bestMap[cl.id];
         const bTxt = b ? `<span class="lv-best">Best: <b style="color:#00e5ff">${b.grade}</b> · ${b.score.toLocaleString()}</span>` : '';
         return `
@@ -2844,7 +2862,7 @@
               </div>
               <div class="lv-meta">
                 <span>♪ ${bbEsc(sName)}</span>
-                <span>${cnt} blocks</span>
+                <span>${cnt} blocks · ${bps}</span>
                 ${bTxt}
               </div>
             </div>
