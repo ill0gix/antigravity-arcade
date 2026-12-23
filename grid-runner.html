@@ -124,8 +124,8 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
 .sp-row .sp-r{flex-shrink:0;font-weight:700;display:flex;gap:.4em}
 </style>
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261222y"></script>
-<script src="./ug-account.js?v=20261222y"></script>
+<script src="./orb-wars-net.js?v=20261222z"></script>
+<script src="./ug-account.js?v=20261222z"></script>
 </head><body>
 <div class="bg-stage" aria-hidden="true">
   <div class="bg-orb a"></div>
@@ -746,7 +746,7 @@ function renderMusicLib(rebuildShell){
 let gmMatches=[],gmPlayers={},gmActiveId='',gmSelVal='main:0',gmCdEndLocal=0,gmCdForId='',gmLaunchedForId='',gmCdTimer=0,gmLastSyncT=0,gmLastPosSendT=0,gmMyVx=0,gmMyVy=0,gmPosSubDone=false;
 let gmSpectating=false,gmSpecUid='',gmGhostPos={};
 let gmMy={lives:5,bestPct:0,curPct:0,cleared:false,clearMs:null,done:false,startedAt:0};
-const GM_MAX_LIVES=5,GM_LOBBY_TTL_MS=2*60*1000,GM_PLAY_TTL_MS=3*60*1000,GM_PLAYER_STALE_MS=45*1000,GM_INTERP_DELAY=100;
+const GM_MAX_LIVES=5,GM_LOBBY_TTL_MS=2*60*1000,GM_PLAY_TTL_MS=3*60*1000,GM_PLAYER_STALE_MS=45*1000,GM_INTERP_DELAY=140;
 const GM_COLORS=['#2ee66b','#00e5ff','#ff2bd6','#ffd400','#ff6a2a','#b84dff','#38bdf8','#a3e635','#fb7185','#f97316','#2dd4bf','#e879f9'];
 function gmMyIdentity(){
  const stA=window.UGAccount?UGAccount.getState():{signedIn:false};
@@ -855,6 +855,7 @@ function gmSendPosTransient(force){
  const me=gmMyIdentity();
  AGOrbNet.broadcastTransient('gr_pos',{
   mid:gmActiveId,uid:me.uid,
+  t:Math.round(now),
   x:Math.round(px*1000)/1000,
   y:Math.round(py*1000)/1000,
   vx:st==='play'?Math.round(gmMyVx*100)/100:0,
@@ -864,20 +865,29 @@ function gmSendPosTransient(force){
   curPct:gmMy.curPct||0
  });
 }
-function gmPushGhostSample(uid,x,y,vx,vy,runId,alive,rx){
+function gmPushGhostSample(uid,x,y,vx,vy,runId,alive,rx,srcT){
  if(!uid||x==null||y==null)return;
  const rid=runId||1;
  let g=gmGhostPos[uid];
  if(!g||rid!==g.runId){
-  gmGhostPos[uid]={x,y,vx:vx||0,vy:vy||0,runId:rid,alive:!!alive,lastDbT:0,lastTrRx:rx,buf:[{rx,x,y,vx:vx||0,vy:vy||0,alive:!!alive}]};
+  const clkOff=(srcT!=null&&isFinite(srcT))?(rx-srcT):null;
+  const ts=(clkOff!=null)?(srcT+clkOff):rx;
+  gmGhostPos[uid]={x,y,vx:vx||0,vy:vy||0,runId:rid,alive:!!alive,lastDbT:0,lastTrRx:rx,clkOff,buf:[{rx:ts,x,y,vx:vx||0,vy:vy||0,alive:!!alive}]};
   return;
+ }
+ let ts=rx;
+ if(srcT!=null&&isFinite(srcT)){
+  const sampleOff=rx-srcT;
+  if(g.clkOff==null||Math.abs(sampleOff-g.clkOff)>1500)g.clkOff=sampleOff;
+  else g.clkOff+=(sampleOff-g.clkOff)*0.03;
+  ts=srcT+g.clkOff;
  }
  const b=g.buf;
  const prev=b.length?b[b.length-1]:null;
  if(prev&&y<prev.y-0.02)return;
- if(prev&&rx<=prev.rx)rx=prev.rx+1;
- b.push({rx,x,y,vx:vx||0,vy:vy||0,alive:!!alive});
- if(b.length>16)b.shift();
+ if(prev&&ts<=prev.rx)ts=prev.rx+1;
+ b.push({rx:ts,x,y,vx:vx||0,vy:vy||0,alive:!!alive});
+ if(b.length>24)b.shift();
  g.vx=vx||0;g.vy=vy||0;g.alive=!!alive;g.lastTrRx=rx;
 }
 function gmOnPosPacket(pkt){
@@ -885,7 +895,7 @@ function gmOnPosPacket(pkt){
  const me=gmMyIdentity();
  if(!gmSpectating&&st!=='spectate'&&pkt.uid===me.uid)return;
  const rx=performance.now();
- gmPushGhostSample(pkt.uid,pkt.x,pkt.y,pkt.vx,pkt.vy,pkt.runId,pkt.alive,rx);
+ gmPushGhostSample(pkt.uid,pkt.x,pkt.y,pkt.vx,pkt.vy,pkt.runId,pkt.alive,rx,pkt.t);
  const pls=gmPlayers[gmActiveId];
  if(pls){
   const p=pls.find(q=>q&&q.uid===pkt.uid);
@@ -902,7 +912,7 @@ function gmOnPosPacket(pkt){
 async function gmSyncMyPlayer(force){
  if(!gmActiveId||gmSpectating)return;
  const now=Date.now();
- if(!force&&now-gmLastSyncT<1500)return;
+ if(!force&&now-gmLastSyncT<10000)return;
  gmLastSyncT=now;
  const db=window.UGAccount&&UGAccount.getDb();if(!db)return;
  const me=gmMyIdentity();
@@ -910,7 +920,7 @@ async function gmSyncMyPlayer(force){
  const vx=(st==='play'&&G)?Math.round(gmMyVx*100)/100:0;
  const vy=(st==='play'&&G)?Math.round((gmMyVy||G.v*mAt(G.por,py))*100)/100:0;
  const doc={
-  mid:gmActiveId,uid:me.uid,name:me.name,disp:me.disp,avatar:me.avatar,
+  mid:gmActiveId,uid:me.uid,name:me.name,disp:me.disp,avatar:'',
   ver:me.ver,vip:me.vip,adm:me.adm,color:col,
   px:Math.round(px*100)/100,py:Math.round(py*100)/100,vx,vy,runId:gmMy.runId||1,alive:(st==='play'),
   lives:gmMy.lives,bestPct:gmMy.bestPct,curPct:gmMy.curPct,
@@ -1128,7 +1138,7 @@ function gmShowStatBoard(force){
  const rows=pls.map((p,idx)=>{
   const rank=medals[idx]||('#'+(idx+1));
   const col=gmPlayerColor(m.id,p.uid,pls);
-  const av=window.UGAccount&&UGAccount.avatarHtml?UGAccount.avatarHtml(p.avatar,p.disp||p.name,20):'';
+  const av=window.UGAccount&&UGAccount.avatarHtml?UGAccount.avatarHtml(p.avatar||(UGAccount.getAvatar?UGAccount.getAvatar(p.uid,p.name):''),p.disp||p.name,20):'';
   const bd=window.UGAccount&&UGAccount.badgeHtml?UGAccount.badgeHtml(p.ver,p.vip,p.adm):'';
   const statTxt=p.cleared
    ? `<span style="color:#2ee66b">100%</span><span style="color:#ffd400">✓ ${gmFormatMs(p.clearMs)}</span>`
@@ -1379,7 +1389,7 @@ function renderMenu(force){
    const stBadge=curM.status==='lobby'?'<span class="gm-badge lobby">LOBBY OPEN</span>':(curM.status==='countdown'?'<span class="gm-badge cd">STARTING…</span>':(curM.status==='playing'?'<span class="gm-badge play">IN PROGRESS</span>':'<span class="gm-badge end">ENDED</span>'));
    const pRows=pls.map((p,idx)=>{
     const col=gmPlayerColor(curM.id,p.uid,pls);
-    const av=window.UGAccount&&UGAccount.avatarHtml?UGAccount.avatarHtml(p.avatar,p.disp||p.name,18):'';
+    const av=window.UGAccount&&UGAccount.avatarHtml?UGAccount.avatarHtml(p.avatar||(UGAccount.getAvatar?UGAccount.getAvatar(p.uid,p.name):''),p.disp||p.name,18):'';
     const bd=window.UGAccount&&UGAccount.badgeHtml?UGAccount.badgeHtml(p.ver,p.vip,p.adm):'';
     const crown=p.uid===curM.hostUid?'👑 ':'';
     const right=curM.status==='ended'||curM.status==='playing'
@@ -1489,23 +1499,24 @@ function upd(dt){if(pv)pvUpd(dt);
    if(!g){
     gmPushGhostSample(p.uid,p.px,p.py,p.vx||0,p.vy||0,rid,p.alive,nowMs);
     g=gmGhostPos[p.uid];if(g)g.lastDbT=pt_;
-   }else if(pt_>(g.lastDbT||0)&&(rid!==g.runId||nowMs-(g.lastTrRx||0)>600)){
-    gmPushGhostSample(p.uid,p.px,p.py,p.vx||0,p.vy||0,rid,p.alive,nowMs);
+   }else if(pt_>(g.lastDbT||0)&&(rid!==g.runId||nowMs-(g.lastTrRx||0)>2500)){
+    gmPushGhostSample(p.uid,p.px,p.py,p.vx||0,p.vy||0,rid,p.alive,nowMs,null);
     g=gmGhostPos[p.uid];if(g)g.lastDbT=pt_;
    }
   }
   for(const uid in gmGhostPos){
    const g=gmGhostPos[uid],b=g&&g.buf;
    if(!b||!b.length)continue;
-   while(b.length>2&&b[1].rx<=renderT-300)b.shift();
+   while(b.length>2&&b[1].rx<=renderT-400)b.shift();
    let nx=g.x,ny=g.y;
    if(b.length===1||renderT<=b[0].rx){
     nx=b[0].x;ny=b[0].y;
    }else if(renderT>=b[b.length-1].rx){
     const last=b[b.length-1];
     if(last.alive){
-     const dtEx=Math.min(0.25,(renderT-last.rx)/1000);
-     nx=cl(last.x+(last.vx||0)*dtEx,RP,10-RP);
+     const dtEx=Math.min(0.6,(renderT-last.rx)/1000);
+     const dampX=(last.vx||0)*(1-Math.exp(-3.5*dtEx))/3.5;
+     nx=cl(last.x+dampX,RP,10-RP);
      const vyEx=last.vy||(G?G.v*mAt(G.por,last.y):0);
      ny=Math.min(G?G.ye:last.y+vyEx*dtEx,last.y+vyEx*dtEx);
     }else{
