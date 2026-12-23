@@ -2023,6 +2023,259 @@
     }
   }
 
+  // ---- Universal Fullscreen Zoomable Profile Picture Viewer ----
+  let avViewerEl = null;
+  function closeAvatarViewer() {
+    if (!avViewerEl) return;
+    avViewerEl.classList.remove('open');
+    avViewerEl.setAttribute('aria-hidden', 'true');
+  }
+
+  function ensureAvatarViewer() {
+    if (typeof document === 'undefined') return null;
+    if (!document.getElementById('ug-av-viewer-style')) {
+      const st = document.createElement('style');
+      st.id = 'ug-av-viewer-style';
+      st.textContent = `
+        .ug-av-img, .pm-av-big img, .ug-av-big img, .ug-av-zoomable { cursor: zoom-in; }
+        #ug-av-viewer {
+          position: fixed; inset: 0; z-index: 2147483647;
+          display: none; flex-direction: column;
+          background: rgba(2, 5, 14, 0.96);
+          color: #f4f7ff; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+          touch-action: none; user-select: none; -webkit-user-select: none;
+        }
+        #ug-av-viewer.open { display: flex; }
+        #ug-av-viewer .ug-avv-top {
+          display: flex; align-items: center; justify-content: space-between; gap: 10px;
+          padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 10px;
+          background: linear-gradient(180deg, rgba(6,10,22,.92), rgba(6,10,22,0));
+          z-index: 2; flex-shrink: 0;
+        }
+        #ug-av-viewer .ug-avv-name {
+          font-weight: 800; font-size: 15px; color: #f4f7ff;
+          overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1;
+        }
+        #ug-av-viewer .ug-avv-pct {
+          font-size: 12px; font-weight: 800; color: #7dd3fc;
+          padding: 4px 9px; border-radius: 999px;
+          background: rgba(56,189,248,.14); border: 1px solid rgba(56,189,248,.4);
+        }
+        #ug-av-viewer .ug-avv-x {
+          width: 38px; height: 38px; border-radius: 50%;
+          border: 1px solid rgba(255,255,255,.22); background: rgba(15,23,42,.85);
+          color: #fff; font-size: 22px; line-height: 1; cursor: pointer;
+          display: grid; place-items: center; flex-shrink: 0;
+        }
+        #ug-av-viewer .ug-avv-stage {
+          flex: 1; min-height: 0; position: relative; overflow: hidden;
+          display: flex; align-items: center; justify-content: center;
+          touch-action: none; cursor: grab;
+        }
+        #ug-av-viewer .ug-avv-stage.grabbing { cursor: grabbing; }
+        #ug-av-viewer .ug-avv-img {
+          max-width: min(88vw, 520px); max-height: 70vh;
+          width: min(82vw, 420px); height: min(82vw, 420px);
+          object-fit: cover; border-radius: 22px;
+          border: 2px solid rgba(56,189,248,.45);
+          box-shadow: 0 20px 60px rgba(0,0,0,.75), 0 0 36px rgba(56,189,248,.22);
+          transform-origin: center center; will-change: transform;
+          pointer-events: none; -webkit-user-drag: none;
+        }
+        #ug-av-viewer .ug-avv-bar {
+          display: flex; align-items: center; justify-content: center; gap: 10px;
+          padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+          z-index: 2; flex-shrink: 0;
+        }
+        #ug-av-viewer .ug-avv-btn {
+          min-width: 46px; height: 42px; padding: 0 14px; border-radius: 12px;
+          border: 1px solid rgba(56,189,248,.45); background: rgba(15,23,42,.92);
+          color: #e0f2fe; font-weight: 800; font-size: 16px; cursor: pointer;
+          display: inline-flex; align-items: center; justify-content: center;
+        }
+        #ug-av-viewer .ug-avv-btn:active { transform: scale(.94); }
+        #ug-av-viewer .ug-avv-hint {
+          position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+          font-size: 11px; color: rgba(203,213,225,.65); pointer-events: none; white-space: nowrap;
+        }
+      `;
+      (document.head || document.documentElement).appendChild(st);
+    }
+
+    if (avViewerEl && document.body && document.body.contains(avViewerEl)) return avViewerEl;
+    avViewerEl = document.createElement('div');
+    avViewerEl.id = 'ug-av-viewer';
+    avViewerEl.setAttribute('role', 'dialog');
+    avViewerEl.setAttribute('aria-modal', 'true');
+    avViewerEl.setAttribute('aria-hidden', 'true');
+    avViewerEl.innerHTML = `
+      <div class="ug-avv-top">
+        <div class="ug-avv-name" id="ug-avv-name">Profile Picture</div>
+        <span class="ug-avv-pct" id="ug-avv-pct">100%</span>
+        <button type="button" class="ug-avv-x" id="ug-avv-x" aria-label="Close">&times;</button>
+      </div>
+      <div class="ug-avv-stage" id="ug-avv-stage">
+        <img class="ug-avv-img" id="ug-avv-img" alt="Profile picture">
+        <div class="ug-avv-hint">Pinch, scroll, or double-tap to zoom</div>
+      </div>
+      <div class="ug-avv-bar">
+        <button type="button" class="ug-avv-btn" id="ug-avv-out" aria-label="Zoom out">&minus;</button>
+        <button type="button" class="ug-avv-btn" id="ug-avv-rst" style="font-size:13px">Reset</button>
+        <button type="button" class="ug-avv-btn" id="ug-avv-in" aria-label="Zoom in">+</button>
+      </div>
+    `;
+    document.body.appendChild(avViewerEl);
+
+    const stage = avViewerEl.querySelector('#ug-avv-stage');
+    const img = avViewerEl.querySelector('#ug-avv-img');
+    const pctEl = avViewerEl.querySelector('#ug-avv-pct');
+    let scale = 1, tx = 0, ty = 0;
+
+    function clampPan() {
+      if (scale <= 1) { tx = 0; ty = 0; return; }
+      const maxX = Math.max(80, (img.offsetWidth * (scale - 1)) / 2 + 40);
+      const maxY = Math.max(80, (img.offsetHeight * (scale - 1)) / 2 + 40);
+      tx = Math.max(-maxX, Math.min(maxX, tx));
+      ty = Math.max(-maxY, Math.min(maxY, ty));
+    }
+    function applyTransform() {
+      clampPan();
+      img.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${scale})`;
+      pctEl.textContent = Math.round(scale * 100) + '%';
+    }
+    function setZoom(nextScale) {
+      scale = Math.max(1, Math.min(5, +nextScale || 1));
+      applyTransform();
+    }
+    avViewerEl._resetZoom = () => { scale = 1; tx = 0; ty = 0; applyTransform(); };
+    avViewerEl._setZoom = setZoom;
+    avViewerEl._getZoom = () => scale;
+
+    avViewerEl.querySelector('#ug-avv-x').onclick = closeAvatarViewer;
+    avViewerEl.querySelector('#ug-avv-in').onclick = () => setZoom(scale + 0.5);
+    avViewerEl.querySelector('#ug-avv-out').onclick = () => setZoom(scale - 0.5);
+    avViewerEl.querySelector('#ug-avv-rst').onclick = () => avViewerEl._resetZoom();
+
+    // Mouse wheel zoom
+    stage.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      setZoom(scale + (e.deltaY < 0 ? 0.3 : -0.3));
+    }, { passive: false });
+
+    // Double-click zoom toggle on desktop
+    stage.addEventListener('dblclick', (e) => {
+      e.preventDefault();
+      setZoom(scale > 1.2 ? 1 : 2.5);
+    });
+
+    // Mouse drag pan
+    let dragging = false, dragMoved = false, sx = 0, sy = 0, stx = 0, sty = 0;
+    stage.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      dragging = true; dragMoved = false; sx = e.clientX; sy = e.clientY; stx = tx; sty = ty;
+      stage.classList.add('grabbing');
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (Math.abs(dx) > 4 || Math.abs(dy) > 4) dragMoved = true;
+      if (scale > 1) { tx = stx + dx; ty = sty + dy; applyTransform(); }
+    });
+    window.addEventListener('mouseup', () => {
+      if (!dragging) return;
+      dragging = false;
+      stage.classList.remove('grabbing');
+    });
+    stage.addEventListener('click', (e) => {
+      if (dragMoved) { dragMoved = false; return; }
+      if (scale <= 1 && e.target === stage) {
+        const r = img.getBoundingClientRect();
+        const insideImg = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+        if (!insideImg) closeAvatarViewer();
+      }
+    });
+
+    // Touch pinch-to-zoom, 1-finger pan, and double-tap zoom
+    let pinchStartDist = 0, pinchStartScale = 1;
+    let touchPanning = false, tsx = 0, tsy = 0, tstx = 0, tsty = 0, lastTapT = 0;
+    const dist2 = (a, b) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+
+    stage.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 2) {
+        e.preventDefault();
+        touchPanning = false;
+        pinchStartDist = dist2(e.touches[0], e.touches[1]) || 1;
+        pinchStartScale = scale;
+      } else if (e.touches.length === 1) {
+        const now = Date.now();
+        if (now - lastTapT < 300) {
+          e.preventDefault();
+          lastTapT = 0;
+          setZoom(scale > 1.2 ? 1 : 2.5);
+          return;
+        }
+        lastTapT = now;
+        touchPanning = true;
+        tsx = e.touches[0].clientX; tsy = e.touches[0].clientY;
+        tstx = tx; tsty = ty;
+      }
+    }, { passive: false });
+
+    stage.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 2 && pinchStartDist > 0) {
+        e.preventDefault();
+        const d = dist2(e.touches[0], e.touches[1]);
+        setZoom(pinchStartScale * (d / pinchStartDist));
+      } else if (e.touches.length === 1 && touchPanning && scale > 1) {
+        e.preventDefault();
+        tx = tstx + (e.touches[0].clientX - tsx);
+        ty = tsty + (e.touches[0].clientY - tsy);
+        applyTransform();
+      }
+    }, { passive: false });
+
+    stage.addEventListener('touchend', (e) => {
+      if (e.touches.length < 2) pinchStartDist = 0;
+      if (e.touches.length === 0) touchPanning = false;
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (!avViewerEl || !avViewerEl.classList.contains('open')) return;
+      if (e.key === 'Escape') { e.preventDefault(); closeAvatarViewer(); }
+      else if (e.key === '+' || e.key === '=') setZoom(scale + 0.5);
+      else if (e.key === '-' || e.key === '_') setZoom(scale - 0.5);
+      else if (e.key === '0') avViewerEl._resetZoom();
+    });
+
+    return avViewerEl;
+  }
+
+  function openAvatarViewer(src, name) {
+    if (!src || !isSafeAvatar(src)) return false;
+    const el = ensureAvatarViewer();
+    if (!el) return false;
+    el.querySelector('#ug-avv-img').src = src;
+    el.querySelector('#ug-avv-name').textContent = (name && name !== 'Avatar' && name !== 'Profile picture') ? name : 'Profile Picture';
+    el._resetZoom();
+    el.classList.add('open');
+    el.setAttribute('aria-hidden', 'false');
+    return true;
+  }
+
+  // Delegated tap/click on any profile picture across UltimateGames
+  if (typeof document !== 'undefined') {
+    document.addEventListener('click', (e) => {
+      const img = e.target && e.target.closest && e.target.closest('img.ug-av-img, .pm-av-big img, .ug-av-big img, img.ug-av-zoomable');
+      if (!img) return;
+      if (img.closest('#ug-av-viewer') || img.closest('#ug-acc-btn')) return;
+      const src = img.getAttribute('src') || '';
+      if (!isSafeAvatar(src)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      openAvatarViewer(src, img.getAttribute('alt') || 'Profile Picture');
+    }, true);
+  }
+
   onChange(() => updateGPHud());
 
   if (typeof document !== 'undefined') {
@@ -2037,6 +2290,8 @@
     isOptimized,
     setOptimized,
     toggleOptimized,
+    openAvatarViewer,
+    closeAvatarViewer,
     getState,
     isAdminAccount,
     isBanned: () => !!state.banned,

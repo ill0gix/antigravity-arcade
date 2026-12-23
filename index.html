@@ -823,8 +823,8 @@
   }
 </style>
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261222r"></script>
-<script src="./ug-account.js?v=20261222r"></script>
+<script src="./orb-wars-net.js?v=20261222s"></script>
+<script src="./ug-account.js?v=20261222s"></script>
 </head>
 <body>
 <div class="bg-stage" aria-hidden="true">
@@ -869,7 +869,7 @@
       <div class="header-actions">
         <span class="pill-stat" id="count-pill">8 Playable Games</span>
         <span class="rgb-btn-shell" id="ug-admin-shell" style="display:none">
-          <a class="icon-btn" id="ug-admin-btn" href="./admin.html?v=20261222r" style="text-decoration:none;color:#fca5a5;border-color:rgba(248,113,113,.55)">Admin</a>
+          <a class="icon-btn" id="ug-admin-btn" href="./admin.html?v=20261222s" style="text-decoration:none;color:#fca5a5;border-color:rgba(248,113,113,.55)">Admin</a>
         </span>
         <span class="rgb-btn-shell">
           <button class="ug-acc-btn" id="ug-acc-btn" type="button">Account / Sign In</button>
@@ -1202,7 +1202,7 @@ function renderTrending() {
     const g = item.g;
     const rank = idx + 1;
     const rc = rank === 1 ? 'r1' : (rank === 2 ? 'r2' : (rank === 3 ? 'r3' : ''));
-    const url = './' + g.file + '?v=20261222r';
+    const url = './' + g.file + '?v=20261222s';
     return `
       <div class="trend-row">
         <div class="trend-rank ${rc}">#${rank}</div>
@@ -1240,7 +1240,7 @@ function render() {
   countPill.textContent = gameCount ? `${gameCount} Playable ${gameCount === 1 ? 'Game' : 'Games'}` : 'Chat App';
   grid.innerHTML = '';
   list.forEach((g, idx) => {
-    const soloUrl = './' + g.file + '?v=20261222r';
+    const soloUrl = './' + g.file + '?v=20261222s';
     const ps = getGamePlays(g.id);
     const card = document.createElement('article');
     card.className = 'card';
@@ -1577,7 +1577,7 @@ render();
           <button class="ug-x" id="ug-close" type="button" aria-label="Close">&times;</button>
         </div>
         <div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:6px 0 4px">
-          <div style="width:96px;height:96px;border-radius:50%;overflow:hidden;display:grid;place-items:center;font-size:38px;font-weight:900;color:#040814;background:linear-gradient(135deg,#00e5ff,#8b5cf6);border:3px solid rgba(56,189,248,.7);box-shadow:0 0 26px rgba(56,189,248,.35)">${hasAv ? `<img src="${st.avatar}" alt="Profile picture" style="width:100%;height:100%;object-fit:cover;display:block">` : esc(initLetter)}</div>
+          <div style="width:96px;height:96px;border-radius:50%;overflow:hidden;display:grid;place-items:center;font-size:38px;font-weight:900;color:#040814;background:linear-gradient(135deg,#00e5ff,#8b5cf6);border:3px solid rgba(56,189,248,.7);box-shadow:0 0 26px rgba(56,189,248,.35)">${hasAv ? `<img class="ug-av-zoomable" src="${st.avatar}" alt="${esc(st.disp || st.user)}" title="Tap to view fullscreen" style="width:100%;height:100%;object-fit:cover;display:block">` : esc(initLetter)}</div>
           <div style="font-size:26px;font-weight:900;line-height:1.15;word-break:break-word;display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px">${profBadges}<span>${esc(st.disp || st.user)}</span></div>
           <div style="font-size:13.5px;color:#94a3b8">@${esc(st.user)}</div>
           <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px">
