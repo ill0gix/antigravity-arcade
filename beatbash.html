@@ -518,7 +518,7 @@
         <span class="life-pip"></span><span class="life-pip"></span><span class="life-pip"></span><span class="life-pip"></span><span class="life-pip"></span>
       </div>
       <div class="hud-badge prac hide" id="hud-prac-badge">🛡 PRACTICE · MISSES: <b id="hud-prac-misses">0</b></div>
-      <div class="hud-badge bot hide" id="hud-bot-badge">🤖 BOT</div>
+      <div class="hud-badge bot hide" id="hud-bot-badge">AUTOTEST</div>
       <div class="hud-stat">SCORE <b id="hud-score">0</b></div>
       <div class="hud-stat">ACC <b id="hud-acc">100%</b></div>
     </div>
@@ -589,8 +589,8 @@
         <span style="color:#00e5ff">CREATE →</span>
       </button>
       <div class="bb-modes">
-        <button class="bb-mode-btn" id="btn-bot-mode" type="button" title="Bot controls an in-game circle cursor and plays the song">
-          <span>🤖 BOT MODE</span><b id="lbl-bot-mode">OFF</b>
+        <button class="bb-mode-btn" id="btn-bot-mode" type="button" title="Automatically plays the song with an in-game circle cursor">
+          <span id="txt-bot-mode">🧪 AUTOTEST</span><b id="lbl-bot-mode">OFF</b>
         </button>
         <button class="bb-mode-btn" id="btn-prac-mode" type="button" title="Unlimited misses, shows misses & final grade, does not count as a win or award GP">
           <span>🛡 PRACTICE MODE</span><b id="lbl-prac-mode">OFF</b>
@@ -604,9 +604,9 @@
           </div>
         </div>
         <div class="bb-cur-item">
-          <span>🤖 Bot Cursor</span>
+          <span id="txt-bot-cur">🧪 AutoTest Cursor</span>
           <div class="bb-cur-ctrl" id="sw-bot">
-            <input type="color" class="bb-col-in" id="col-bot" value="#ff2bd6" title="Pick bot cursor circle color">
+            <input type="color" class="bb-col-in" id="col-bot" value="#ff2bd6" title="Pick bot/autotest cursor circle color">
           </div>
         </div>
         <div class="bb-cur-item">
@@ -665,9 +665,9 @@
 </div>
 
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261223h"></script>
-<script src="./ug-account.js?v=20261223h"></script>
-<script src="./beatbash-songs.js?v=20261223h"></script>
+<script src="./orb-wars-net.js?v=20261223i"></script>
+<script src="./ug-account.js?v=20261223i"></script>
+<script src="./beatbash-songs.js?v=20261223i"></script>
 <script>
 (() => {
   'use strict';
@@ -1399,11 +1399,20 @@
   const smListEl = document.getElementById('sm-list');
   const edFileIn = document.getElementById('ed-file-in');
   const btnBotMode = document.getElementById('btn-bot-mode');
+  const txtBotMode = document.getElementById('txt-bot-mode');
+  const txtBotCur = document.getElementById('txt-bot-cur');
   const lblBotMode = document.getElementById('lbl-bot-mode');
   const btnPracMode = document.getElementById('btn-prac-mode');
   const lblPracMode = document.getElementById('lbl-prac-mode');
 
+  function isUgAdmin() {
+    return !!(window.UGAccount && UGAccount.getState && UGAccount.getState().admin);
+  }
+
   function syncModeButtons() {
+    const adm = isUgAdmin();
+    if (txtBotMode) txtBotMode.textContent = adm ? '🤖 BOT MODE' : '🧪 AUTOTEST';
+    if (txtBotCur) txtBotCur.textContent = adm ? '🤖 Bot Cursor' : '🧪 AutoTest Cursor';
     btnBotMode.classList.toggle('on-bot', botMode);
     lblBotMode.textContent = botMode ? 'ON' : 'OFF';
     btnPracMode.classList.toggle('on-prac', practiceMode);
@@ -1508,7 +1517,8 @@
     hudAcc.textContent = calcAcc().toFixed(1) + '%';
     livesWrap.classList.toggle('hide', practiceMode);
     hudPracBadge.classList.toggle('hide', !practiceMode);
-    hudBotBadge.classList.add('hide');
+    const admBot = botMode && isUgAdmin();
+    hudBotBadge.classList.toggle('hide', !(botMode && !isUgAdmin()));
     if (practiceMode) {
       hudPracMisses.textContent = String(misses);
     } else {
@@ -1517,9 +1527,9 @@
         pips[i].classList.toggle('lost', i >= MAX_MISSES - misses);
       }
     }
-    comboCorner.classList.toggle('bot-tint', botMode);
+    comboCorner.classList.toggle('bot-tint', admBot);
     comboNum.textContent = combo + 'x';
-    comboNum.style.color = botMode
+    comboNum.style.color = admBot
       ? (combo >= 25 ? '#ff9a8b' : (combo >= 10 ? '#ff8da1' : '#ffbac5'))
       : (combo >= 25 ? '#ffd400' : (combo >= 10 ? '#00e5ff' : '#fff'));
     if (curLv) {
@@ -1681,9 +1691,10 @@
     } else if (isPrac) {
       gpHtml = `<div style="margin-top:6px;font-size:12px;color:#fde047;font-weight:800">🛡 Practice Mode — not counted as a win · no GP · grade not saved</div>`;
     } else if (isBot) {
-      gpHtml = `<div style="margin-top:6px;font-size:12px;color:#f9a8d4;font-weight:800">🤖 Bot Mode — not counted as a win · no GP · grade not saved</div>`;
+      const adm = isUgAdmin();
+      gpHtml = `<div style="margin-top:6px;font-size:12px;color:#f9a8d4;font-weight:800">${adm ? '🤖 Bot Mode' : '🧪 AutoTest'} — not counted as a win · no GP · grade not saved</div>`;
     }
-    const titleTxt = isPrac ? 'PRACTICE COMPLETE' : (isBot ? 'BOT RUN COMPLETE' : 'SONG CLEARED!');
+    const titleTxt = isPrac ? 'PRACTICE COMPLETE' : (isBot ? (isUgAdmin() ? 'BOT RUN COMPLETE' : 'AUTOTEST COMPLETE') : 'SONG CLEARED!');
     const titleCol = isPrac ? '#ffd400' : (isBot ? '#ff2bd6' : curLv.col);
     const nextIdx = curLv.num;
     const backEd = curLv.fromBuilder ? `<button class="bb-btn" style="--c:#b84dff" id="m-ed">🛠 BUILDER</button>` : '';
@@ -1718,11 +1729,12 @@
       state = 'pause';
       if (audioEl) try { audioEl.pause(); } catch (_) {}
       const backEd = curLv && curLv.fromBuilder ? `<button class="bb-btn" style="--c:#b84dff" id="m-ed">🛠 BUILDER</button>` : '';
+      const botLbl = isUgAdmin() ? '🤖 BOT' : '🧪 AUTOTEST';
       modalCard.innerHTML = `
         <h2 style="color:#00e5ff">PAUSED</h2>
         <p>${curLv.name} · ${curLv.diff}</p>
         <div class="modal-btns" style="margin-top:12px">
-          <button class="bb-btn" style="--c:#ff2bd6" id="m-bot">🤖 BOT: ${botMode ? 'ON' : 'OFF'}</button>
+          <button class="bb-btn" style="--c:#ff2bd6" id="m-bot">${botLbl}: ${botMode ? 'ON' : 'OFF'}</button>
           <button class="bb-btn" style="--c:#ffd400" id="m-prac">🛡 PRACTICE: ${practiceMode ? 'ON' : 'OFF'}</button>
         </div>
         <div class="modal-btns" style="margin-top:10px">
@@ -1736,7 +1748,7 @@
         botMode = !botMode;
         if (botMode) runUsedBot = true;
         syncModeButtons(); updateHud();
-        document.getElementById('m-bot').textContent = '🤖 BOT: ' + (botMode ? 'ON' : 'OFF');
+        document.getElementById('m-bot').textContent = (isUgAdmin() ? '🤖 BOT: ' : '🧪 AUTOTEST: ') + (botMode ? 'ON' : 'OFF');
       };
       document.getElementById('m-prac').onclick = () => {
         practiceMode = !practiceMode;
@@ -2625,9 +2637,15 @@
           if (state === 'menu') renderMenu();
         }, () => {});
       }
+      syncModeButtons();
       if (state === 'menu') renderMenu();
+      else updateHud();
     });
-    UGAccount.onChange(() => { if (state === 'menu') renderMenu(); });
+    UGAccount.onChange(() => {
+      syncModeButtons();
+      if (state === 'menu') renderMenu();
+      else updateHud();
+    });
   }
 
   // ---- Menu Renderer ----
@@ -3426,8 +3444,8 @@
       }
     }
 
-    // Glowing Circle Cursor (replaces OS mouse for player & used for Bot!)
-    function drawCircleCursor(cx, cy, cCol, isDown, cAnim, isBot) {
+    // Glowing Circle Cursor (replaces OS mouse for player & used for Bot/AutoTest!)
+    function drawCircleCursor(cx, cy, cCol, isDown, cAnim, label) {
       ctx.save();
       ctx.translate(cx, cy);
       const baseR = isDown ? 17 : 14;
@@ -3463,11 +3481,21 @@
       ctx.arc(0, 0, 4.2, 0, Math.PI * 2);
       ctx.fillStyle = '#ffffff';
       ctx.fill();
+
+      if (label) {
+        ctx.font = '900 10px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = cCol;
+        ctx.strokeStyle = 'rgba(0,0,0,0.88)';
+        ctx.lineWidth = 3;
+        ctx.strokeText(label, 0, baseR + 14);
+        ctx.fillText(label, 0, baseR + 14);
+      }
       ctx.restore();
     }
 
     if (botMode) {
-      drawCircleCursor(botCur.x, botCur.y, cursorCfg.botCol, botCur.down, botCur.clickAnim);
+      drawCircleCursor(botCur.x, botCur.y, cursorCfg.botCol, botCur.down, botCur.clickAnim, isUgAdmin() ? '' : 'AUTOTEST');
       if (showPlayerCursorKey && state === 'play') {
         drawCircleCursor(pointerPos.x, pointerPos.y, cursorCfg.playerCol, pointerPos.active, playerClickAnim);
       }
@@ -3508,7 +3536,7 @@
     }),
     getState: () => ({
       state, songTime, score, combo, maxCombo, misses, n300, n100, n50,
-      botMode, practiceMode, showPlayerCursorKey, botCur: Object.assign({}, botCur),
+      botMode, practiceMode, showPlayerCursorKey, isAdmin: isUgAdmin(), botCur: Object.assign({}, botCur),
       cursorCfg: Object.assign({}, cursorCfg),
       trailCount: cursorTrail.length,
       bestMap: Object.assign({}, bestMap),
