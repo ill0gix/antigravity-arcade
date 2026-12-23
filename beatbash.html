@@ -674,9 +674,9 @@
 </div>
 
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261223n"></script>
-<script src="./ug-account.js?v=20261223n"></script>
-<script src="./beatbash-songs.js?v=20261223n"></script>
+<script src="./orb-wars-net.js?v=20261223o"></script>
+<script src="./ug-account.js?v=20261223o"></script>
+<script src="./beatbash-songs.js?v=20261223o"></script>
 <script>
 (() => {
   'use strict';
@@ -1945,12 +1945,22 @@
   }
 
   // ---- Input Handling (Mouse, Multi-Touch, and osu! Z/X Keys) ----
-  function handlePress(vx, vy, pointerId) {
+  function isMobilePlayer(pointerType) {
+    if (pointerType === 'touch') return true;
+    if (pointerType === 'mouse' || pointerType === 'pen' || pointerType === 'key') return false;
+    return (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
+           /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+  }
+  function getHitboxScale(pointerType) {
+    return isMobilePlayer(pointerType) ? 0.85 : 1.33;
+  }
+
+  function handlePress(vx, vy, pointerId, pointerType) {
     if (state !== 'play' || !curLv || botMode) return;
     pointerPos.x = vx; pointerPos.y = vy; pointerPos.active = true;
     playerClickAnim = 1;
     pushTrail(vx, vy);
-    const hitR = curLv.radius * 1.24; // Slightly forgiving touch/mouse hitbox
+    const hitR = curLv.radius * 1.24 * getHitboxScale(pointerType); // +33% PC, -15% mobile
 
     // Find the earliest active pending note under cursor (osu! priority)
     let target = null;
@@ -1987,7 +1997,7 @@
     }
   }
 
-  function handleMove(vx, vy, pointerId) {
+  function handleMove(vx, vy, pointerId, pointerType) {
     pointerPos.x = vx; pointerPos.y = vy;
     if (state !== 'play' || botMode) return;
     pushTrail(vx, vy);
@@ -1996,7 +2006,7 @@
         (activeDragNote.pointerId === pointerId || activeDragNote.pointerId === 'key')) {
       const n = activeDragNote;
       const res = closestSliderT(n, vx, vy);
-      const trackTol = curLv.radius * 1.52;
+      const trackTol = curLv.radius * 1.52 * getHitboxScale(pointerType);
 
       // STRICT RULE: If you drag off the slider track/circle -> MISS!
       if (res.dist > trackTol) {
@@ -2449,7 +2459,7 @@
       }
       return;
     }
-    handlePress(p.x, p.y, e.pointerId);
+    handlePress(p.x, p.y, e.pointerId, e.pointerType);
   });
   cv.addEventListener('pointermove', e => {
     const p = screenToVirtual(e.clientX, e.clientY);
@@ -2469,7 +2479,7 @@
       }
       return;
     }
-    handleMove(p.x, p.y, e.pointerId);
+    handleMove(p.x, p.y, e.pointerId, e.pointerType);
   });
   cv.addEventListener('pointerup', e => {
     if (state === 'build') {
@@ -2542,7 +2552,7 @@
       return;
     }
     if ((e.key === 'z' || e.key === 'Z' || e.key === 'x' || e.key === 'X') && state === 'play') {
-      handlePress(pointerPos.x, pointerPos.y, 'key');
+      handlePress(pointerPos.x, pointerPos.y, 'key', 'key');
     }
   });
   window.addEventListener('keyup', e => {
@@ -3619,9 +3629,10 @@
       activeDrag: !!activeDragNote
     }),
     getNotes: () => notes,
+    getHitboxScale,
     setSongTimeForTest: t => { useFallbackClock = true; fallbackStartPerf = performance.now() - t * 1000; songTime = t; },
-    simPress: (x, y, id) => handlePress(x, y, id || 1),
-    simMove: (x, y, id) => handleMove(x, y, id || 1),
+    simPress: (x, y, id, pt) => handlePress(x, y, id || 1, pt),
+    simMove: (x, y, id, pt) => handleMove(x, y, id || 1, pt),
     simRelease: id => handleRelease(id || 1)
   };
 })();
