@@ -111,10 +111,21 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
 .gm-badge.end{color:#f472b6;border-color:rgba(244,114,182,.5);background:rgba(244,114,182,.14)}
 .gm-board{width:88%;max-height:54vh;overflow-y:auto;display:flex;flex-direction:column;gap:.32em;margin:.2em 0}
 .gm-winner{font-size:1.05em;font-weight:900;color:#ffd400;text-shadow:0 0 16px rgba(255,212,0,.55);padding:.45em .8em;border-radius:10px;background:rgba(255,212,0,.13);border:1.5px solid rgba(255,212,0,.55);width:84%}
+#specbar{position:absolute;left:0;right:0;bottom:0;z-index:25;background:rgba(4,8,20,.92);border-top:1.5px solid rgba(0,229,255,.45);padding:.45em .55em;display:flex;flex-direction:column;gap:.35em;font-size:.82em}
+#specbar.hide{display:none}
+.sp-top{display:flex;align-items:center;justify-content:space-between;gap:.3em}
+.sp-who{flex:1;min-width:0;display:flex;align-items:center;gap:.35em;font-weight:800;color:#fff;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.sp-dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex-shrink:0;box-shadow:0 0 8px currentColor}
+.sp-top button{width:auto;padding:.3em .52em;font:inherit;font-size:.82em;color:#fff;background:rgba(12,18,36,.95);border:1px solid rgba(0,229,255,.5);border-radius:6px;cursor:pointer;flex-shrink:0}
+.sp-list{display:flex;flex-direction:column;gap:.22em;max-height:7.6em;overflow-y:auto}
+.sp-row{display:flex;align-items:center;justify-content:space-between;gap:.35em;padding:.28em .45em;border-radius:6px;background:rgba(12,20,40,.85);border:1px solid rgba(255,255,255,.12);cursor:pointer;font-size:.86em;color:#e2e8f0;width:100%;font-family:inherit;text-align:left}
+.sp-row.on{border-color:#00e5ff;background:rgba(0,229,255,.16);color:#fff}
+.sp-row .sp-l{display:flex;align-items:center;gap:.32em;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:1}
+.sp-row .sp-r{flex-shrink:0;font-weight:700;display:flex;gap:.4em}
 </style>
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261222u"></script>
-<script src="./ug-account.js?v=20261222u"></script>
+<script src="./orb-wars-net.js?v=20261222v"></script>
+<script src="./ug-account.js?v=20261222v"></script>
 </head><body>
 <div class="bg-stage" aria-hidden="true">
   <div class="bg-orb a"></div>
@@ -133,10 +144,10 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
 <div id="stage"><canvas id="c" width="500" height="750"></canvas>
 <button id="mb" data-a="menu">MENU</button><button id="pb" data-a="pause">PAUSE</button>
 <div id="tb" class="hide"><button data-t="b">SPIKE</button><button data-t="s">SOLID</button><button data-t="e">ERASE</button><button data-t="1">1×</button><button data-t="1.25">1.25×</button><button data-t="1.5">1.5×</button><button data-t="2">2×</button><button data-t="3">3×</button><button data-t="4">4×</button><button data-t="5">5×</button><button data-t="6">6×</button><button data-t="7">7×</button><button data-t="8">8×</button><button data-t="9">9×</button><button data-t="10">10×</button><button data-t="m">MOVE</button><button data-t="t">TEXT</button><input id="ni" maxlength="24" placeholder="level name"><input id="ti" maxlength="60" placeholder="words to show on screen (then pick TEXT and tap a row)"><button data-a="up">▲</button><button data-a="down">▼</button><button data-a="base" style="display:none">BASE 4</button><button data-a="music">♪ MUSIC</button><button data-a="ear">👂</button><input id="fi" type="file" accept="audio/*" style="display:none"><button data-a="play">▶ PLAY</button><button data-a="upload" style="border-color:#00e5ff;color:#00e5ff">↑ UPLOAD</button><button data-a="admsave" style="display:none;border-color:#ffd400;color:#ffd400">💾 SAVE ONLINE</button><button data-a="admapprove" style="display:none;border-color:#2ee66b;color:#2ee66b">✓ ACCEPT</button><button data-a="tips">TIPS</button><button data-a="clear">CLEAR</button></div>
-<div id="menu" class="ov"></div><div id="over" class="ov hide"></div><div id="mlib" class="ov hide"></div></div>
+<div id="menu" class="ov"></div><div id="over" class="ov hide"></div><div id="mlib" class="ov hide"></div><div id="specbar" class="hide"></div></div>
 <script>
 const W=500,H=750,C=50,COLS=10,NP=92,GX=.1,DT=.1/4.2,RV=.42,RP=.33;
-const cv=document.getElementById('c'),x=cv.getContext('2d'),stage=document.getElementById('stage'),menu=document.getElementById('menu'),over=document.getElementById('over'),mlib=document.getElementById('mlib');
+const cv=document.getElementById('c'),x=cv.getContext('2d'),stage=document.getElementById('stage'),menu=document.getElementById('menu'),over=document.getElementById('over'),mlib=document.getElementById('mlib'),specbar=document.getElementById('specbar');
 const LV=[
 {n:'EASY',v:2.5,col:'#2ee66b',song:'Ode to Joy - Beethoven',bpm:108,t:48,r:55,pr:[0,0,7,0],mel:'9-9-a-c-c-a-9-7-5-5-7-9-9--77---9-9-a-c-c-a-9-7-5-5-7-9-7--55---7-7-9-5-7-9a9-5-7-9a9-7-5-7-0---9-9-a-c-c-a-9-7-5-5-7-9-7--55---',sec:[[8,1,'gates'],[8,1,'scatter'],[8,1.25,'corridor'],[8,1.5,'lattice'],[8,1,'stairs'],[8,1.25,'mix']],pool:['gates','scatter','corridor','lattice','stairs'],ph:['gates','scatter','corridor','lattice','stairs','mix']},
 {n:'NORMAL',v:3.2,col:'#c8f03a',song:'Fur Elise - Beethoven',bpm:126,t:45,r:60,pr:[0,7,0,7,0,7],mel:'gfgfgbec9-049b-.48bc-...gfgfgbec9-049b-.4cb9-...',sec:[[8,1,'gates'],[8,1.25,'corridor'],[8,1,'slalom'],[8,1.5,'lattice'],[8,1.25,'bricks'],[8,1.5,'mix']],pool:['gates','corridor','slalom','lattice','bricks','stairs'],ph:['gates','corridor','slalom','lattice','bricks','mix']},
@@ -281,9 +292,14 @@ function edBtn(b){const a=b.dataset.a;
  else if(a=='gmopen'){menuTab='match';renderMenu()}
  else if(a=='gmcreate'){gmCreateMatch()}
  else if(a=='gmjoin'){gmJoinMatch(b.dataset.mid)}
+ else if(a=='gmspecjoin'){gmSpectateMatch(b.dataset.mid)}
+ else if(a=='gmspec'){gmEnterSpectate()}
+ else if(a=='gmspecpick'){gmSetSpecTarget(b.dataset.uid)}
+ else if(a=='gmspecprev'){gmCycleSpec(-1)}
+ else if(a=='gmspecnext'){gmCycleSpec(1)}
+ else if(a=='gmspecboard'){gmShowStatBoard()}
  else if(a=='gmstart'){gmStartCountdown()}
  else if(a=='gmleave'){gmLeaveMatch()}
- else if(a=='gmend'){gmEndMatchNow()}
  else if(a=='gmretry'){gmRetryLife()}
  else if(a=='gmrematch'){gmRematch()}
  else if(a=='upload'){uploadCurrentLevel(false)}
@@ -728,8 +744,10 @@ function renderMusicLib(rebuildShell){
  }).join(''):'<p style="margin:1.2em 0;opacity:.7">No matching songs found.</p>';
 }
 let gmMatches=[],gmPlayers={},gmActiveId='',gmSelVal='main:0',gmCdEndLocal=0,gmCdForId='',gmLaunchedForId='',gmCdTimer=0,gmLastSyncT=0;
+let gmSpectating=false,gmSpecUid='',gmGhostPos={};
 let gmMy={lives:5,bestPct:0,curPct:0,cleared:false,clearMs:null,done:false,startedAt:0};
-const GM_MAX_LIVES=5,GM_TTL_MS=30*60*1000;
+const GM_MAX_LIVES=5,GM_LOBBY_TTL_MS=2*60*1000,GM_PLAY_TTL_MS=3*60*1000,GM_PLAYER_STALE_MS=45*1000;
+const GM_COLORS=['#2ee66b','#00e5ff','#ff2bd6','#ffd400','#ff6a2a','#b84dff','#38bdf8','#a3e635','#fb7185','#f97316','#2dd4bf','#e879f9'];
 function gmMyIdentity(){
  const stA=window.UGAccount?UGAccount.getState():{signedIn:false};
  const uid=(stA.uid)||(window.AGOrbNet&&AGOrbNet.getUid?AGOrbNet.getUid():('g_'+Math.random().toString(36).slice(2,8)));
@@ -747,6 +765,27 @@ function gmFormatMs(ms){
  if(ms==null||!isFinite(ms))return'—';
  const sec=ms/1000,m=Math.floor(sec/60),rem=(sec%60).toFixed(2).padStart(5,'0');
  return m>0?(m+':'+rem):(sec.toFixed(2)+'s');
+}
+function gmPlayerColor(mid,uid,list){
+ const pls=(list||gmGetPlayers(mid)).slice().sort((a,b)=>((a.joinedAt||0)-(b.joinedAt||0))||String(a.uid||'').localeCompare(String(b.uid||'')));
+ const idx=pls.findIndex(p=>p&&p.uid===uid);
+ if(idx>=0)return GM_COLORS[idx%GM_COLORS.length];
+ return GM_COLORS[gmTieHash(mid,uid)%GM_COLORS.length];
+}
+function gmIsLiveMatch(m){
+ if(!m||!m.id)return false;
+ const now=Date.now(),age=now-(m.updatedAt||m.createdAt||0);
+ const pls=gmPlayers[m.id]||[];
+ if(m.status==='lobby'||m.status==='countdown'){
+  if(age>GM_LOBBY_TTL_MS)return false;
+  if(pls.length>0&&!pls.some(p=>now-(p.updatedAt||p.joinedAt||0)<GM_LOBBY_TTL_MS))return false;
+  return true;
+ }
+ if(m.status==='playing'){
+  if(age>GM_PLAY_TTL_MS)return false;
+  return pls.some(p=>!p.done&&(now-(p.updatedAt||p.joinedAt||0)<GM_PLAYER_STALE_MS));
+ }
+ return false;
 }
 function gmRankPlayers(m,list){
  const seed=m?m.tieSeed:0;
@@ -799,15 +838,17 @@ function gmBuildGameFromSpec(lvSpec){
  return buildFromOnlineDoc({name:lvSpec.name||'MATCH LEVEL',data:lvSpec.data||{}});
 }
 async function gmSyncMyPlayer(force){
- if(!gmActiveId)return;
+ if(!gmActiveId||gmSpectating)return;
  const now=Date.now();
- if(!force&&now-gmLastSyncT<380)return;
+ if(!force&&now-gmLastSyncT<120)return;
  gmLastSyncT=now;
  const db=window.UGAccount&&UGAccount.getDb();if(!db)return;
  const me=gmMyIdentity();
+ const col=gmPlayerColor(gmActiveId,me.uid);
  const doc={
   mid:gmActiveId,uid:me.uid,name:me.name,disp:me.disp,avatar:me.avatar,
-  ver:me.ver,vip:me.vip,adm:me.adm,
+  ver:me.ver,vip:me.vip,adm:me.adm,color:col,
+  px:Math.round(px*100)/100,py:Math.round(py*100)/100,alive:(st==='play'),
   lives:gmMy.lives,bestPct:gmMy.bestPct,curPct:gmMy.curPct,
   cleared:!!gmMy.cleared,clearMs:gmMy.clearMs,done:!!gmMy.done,
   joinedAt:gmMy.joinedAt||now,updatedAt:now
@@ -829,7 +870,7 @@ async function gmCreateMatch(){
   status:'lobby',level:lvSpec,countdownEnd:0,countdownDur:10000,startAt:0,
   tieSeed:Math.floor(Math.random()*1e9),createdAt:now,updatedAt:now
  };
- gmActiveId=mid;gmCdForId='';gmLaunchedForId='';gmCdEndLocal=0;
+ gmActiveId=mid;gmSpectating=false;gmSpecUid='';gmGhostPos={};gmCdForId='';gmLaunchedForId='';gmCdEndLocal=0;
  gmMy={lives:GM_MAX_LIVES,bestPct:0,curPct:0,cleared:false,clearMs:null,done:false,startedAt:0,joinedAt:now};
  await db.doc('gr_matches/'+mid).set(matchDoc).catch(()=>{});
  await gmSyncMyPlayer(true);
@@ -840,13 +881,86 @@ async function gmJoinMatch(mid){
  if(window.UGAccount)await UGAccount.init();
  const db=window.UGAccount&&UGAccount.getDb();if(!db)return;
  const m=gmGetMatch(mid);if(!m)return;
+ // Playing matches cannot be joined — spectate only!
+ if(m.status==='playing'){gmSpectateMatch(mid);return}
+ if(m.status!=='lobby'&&m.status!=='countdown')return;
  const now=Date.now();
- gmActiveId=mid;gmCdForId='';gmLaunchedForId='';gmCdEndLocal=0;
+ gmActiveId=mid;gmSpectating=false;gmSpecUid='';gmGhostPos={};gmCdForId='';gmLaunchedForId='';gmCdEndLocal=0;
  gmMy={lives:GM_MAX_LIVES,bestPct:0,curPct:0,cleared:false,clearMs:null,done:false,startedAt:0,joinedAt:now};
  await gmSyncMyPlayer(true);
  menuTab='match';
  gmHandleMatchTick();
  if(st==='menu')renderMenu();
+}
+function gmPickDefaultSpec(mid){
+ const m=gmGetMatch(mid);
+ const pls=gmRankPlayers(m,gmGetPlayers(mid));
+ const alive=pls.find(p=>!p.done&&p.alive)||pls.find(p=>!p.done)||pls[0];
+ return alive?alive.uid:'';
+}
+function gmSpectateMatch(mid){
+ const m=gmGetMatch(mid);if(!m)return;
+ gmActiveId=mid;gmSpectating=true;gmGhostPos={};gmCdForId='';gmLaunchedForId=mid;
+ gmEnterSpectate();
+}
+function gmEnterSpectate(){
+ const m=gmGetMatch();if(!m)return;
+ pvStop();stopPreviewSong();closeMusicLib();musicStop();
+ Li=300;curOnlineDoc=null;
+ G=gmBuildGameFromSpec(m.level);
+ const pls=gmGetPlayers(m.id);
+ if(!gmSpecUid||!pls.some(p=>p.uid===gmSpecUid))gmSpecUid=gmPickDefaultSpec(m.id);
+ const tgt=pls.find(p=>p.uid===gmSpecUid);
+ px=tgt&&tgt.px!=null?tgt.px:5;py=tgt&&tgt.py!=null?tgt.py:.5;
+ tb.classList.add('hide');menu.classList.add('hide');over.classList.add('hide');
+ st='spectate';
+ gmRenderSpecBar();
+ musicStart();
+}
+function gmSetSpecTarget(uid){
+ if(!uid)return;
+ gmSpecUid=uid;
+ const tgt=gmGetPlayers().find(p=>p.uid===uid);
+ if(tgt&&tgt.py!=null)py=tgt.py;
+ gmRenderSpecBar();
+}
+function gmCycleSpec(dir){
+ const m=gmGetMatch();
+ const pls=gmRankPlayers(m,gmGetPlayers());
+ if(!pls.length)return;
+ const idx=pls.findIndex(p=>p.uid===gmSpecUid);
+ const next=(idx<0?0:(idx+(dir||1)+pls.length)%pls.length);
+ gmSetSpecTarget(pls[next].uid);
+}
+function gmRenderSpecBar(){
+ if(st!=='spectate'||!gmActiveId){specbar.classList.add('hide');return}
+ const m=gmGetMatch();if(!m){specbar.classList.add('hide');return}
+ const pls=gmRankPlayers(m,gmGetPlayers(m.id));
+ if(!gmSpecUid||!pls.some(p=>p.uid===gmSpecUid))gmSpecUid=gmPickDefaultSpec(m.id);
+ const tgt=pls.find(p=>p.uid===gmSpecUid)||pls[0];
+ const tCol=tgt?gmPlayerColor(m.id,tgt.uid,pls):'#00e5ff';
+ const medals=['🥇','🥈','🥉'];
+ const rows=pls.map((p,idx)=>{
+  const col=gmPlayerColor(m.id,p.uid,pls);
+  const rank=medals[idx]||('#'+(idx+1));
+  const isOn=tgt&&p.uid===tgt.uid;
+  const rTxt=p.cleared
+   ? `<span style="color:#2ee66b">100%</span><span style="color:#ffd400">✓ ${gmFormatMs(p.clearMs)}</span>`
+   : `<span style="color:#00e5ff">${p.bestPct||0}%</span><span style="color:${p.done?'#f87171':'#94a3b8'}">♥${p.lives}</span>`;
+  return `<button type="button" class="sp-row${isOn?' on':''}" data-a="gmspecpick" data-uid="${grEsc(p.uid)}">`
+   +`<span class="sp-l"><b>${rank}</b><span class="sp-dot" style="background:${col};color:${col}"></span><span>${grEsc(p.disp||p.name)}</span></span>`
+   +`<span class="sp-r">${rTxt}</span></button>`;
+ }).join('');
+ const whoTxt=tgt
+  ? `<span class="sp-dot" style="background:${tCol};color:${tCol}"></span><span>👁 ${grEsc(tgt.disp||tgt.name)} · ${tgt.curPct||0}% · ♥${tgt.lives}</span>`
+  : '<span>👁 SPECTATING</span>';
+ specbar.innerHTML=`<div class="sp-top"><div class="sp-who">${whoTxt}</div>`
+  +`<button type="button" data-a="gmspecprev" title="Previous player">◀</button>`
+  +`<button type="button" data-a="gmspecnext" title="Next player">▶</button>`
+  +`<button type="button" data-a="gmspecboard" style="border-color:#ffd400;color:#ffd400" title="Stat Board">📊</button>`
+  +`<button type="button" data-a="gmleave" style="border-color:#ff4455;color:#ff8899" title="Leave">✕</button></div>`
+  +`<div class="sp-list">${rows||'<div style="opacity:.65;padding:.2em">No players</div>'}</div>`;
+ specbar.classList.remove('hide');
 }
 async function gmStartCountdown(){
  const m=gmGetMatch();if(!m)return;
@@ -859,22 +973,21 @@ async function gmStartCountdown(){
  await db.doc('gr_matches/'+m.id).set({...m,level:lvSpec,status:'countdown',countdownDur:dur,countdownEnd:now+dur,startAt:now+dur,updatedAt:now}).catch(()=>{});
 }
 async function gmLeaveMatch(){
- const mid=gmActiveId;
+ const mid=gmActiveId,wasSpec=gmSpectating;
  gmStopCdTimer();
- gmActiveId='';gmCdForId='';gmLaunchedForId='';gmCdEndLocal=0;
- if(mid&&window.UGAccount&&UGAccount.getDb()){
+ specbar.classList.add('hide');
+ gmActiveId='';gmSpectating=false;gmSpecUid='';gmGhostPos={};gmCdForId='';gmLaunchedForId='';gmCdEndLocal=0;
+ if(mid&&!wasSpec&&window.UGAccount&&UGAccount.getDb()){
   const db=UGAccount.getDb(),me=gmMyIdentity(),m=gmGetMatch(mid);
   if(m&&m.status==='lobby'){
    db.doc('gr_mplayers/'+mid+'_'+me.uid).delete().catch(()=>{});
    if(m.hostUid===me.uid)db.doc('gr_matches/'+mid).delete().catch(()=>{});
+  }else if(m&&m.status==='playing'){
+   const cur=gmGetPlayers(mid).find(p=>p.uid===me.uid);
+   if(cur&&!cur.done)db.doc('gr_mplayers/'+mid+'_'+me.uid).set({...cur,done:true,alive:false,updatedAt:Date.now()}).catch(()=>{});
   }
  }
  toMenu();
-}
-async function gmEndMatchNow(){
- const m=gmGetMatch();if(!m)return;
- const db=window.UGAccount&&UGAccount.getDb();if(!db)return;
- await db.doc('gr_matches/'+m.id).set({...m,status:'ended',updatedAt:Date.now()}).catch(()=>{});
 }
 async function gmRematch(){
  const m=gmGetMatch();
@@ -882,7 +995,8 @@ async function gmRematch(){
   if(m.level.kind==='main')gmSelVal='main:'+m.level.idx;
  }
  gmStopCdTimer();
- gmActiveId='';gmCdForId='';gmLaunchedForId='';gmCdEndLocal=0;
+ specbar.classList.add('hide');
+ gmActiveId='';gmSpectating=false;gmSpecUid='';gmGhostPos={};gmCdForId='';gmLaunchedForId='';gmCdEndLocal=0;
  await gmCreateMatch();
 }
 function gmCheckAutoEnd(){
@@ -896,24 +1010,25 @@ function gmCheckAutoEnd(){
 }
 function gmStopCdTimer(){if(gmCdTimer){clearInterval(gmCdTimer);gmCdTimer=0}}
 function gmLaunchMatchRun(m){
- if(!m||gmLaunchedForId===m.id)return;
+ if(!m||gmLaunchedForId===m.id||gmSpectating)return;
  gmLaunchedForId=m.id;
  gmStopCdTimer();
+ specbar.classList.add('hide');
  pvStop();stopPreviewSong();closeMusicLib();musicStop();
  nc=false;botOn=false;cheated=0;
- Li=300;curOnlineDoc=null;
+ Li=300;curOnlineDoc=null;gmGhostPos={};
  G=gmBuildGameFromSpec(m.level);
  gmMy.lives=GM_MAX_LIVES;gmMy.bestPct=0;gmMy.curPct=0;gmMy.cleared=false;gmMy.clearMs=null;gmMy.done=false;
  gmMy.startedAt=Date.now();
- gmSyncMyPlayer(true);
  tb.classList.add('hide');tn=0;cS='';cT=9;bs.n=-1;t=0;px=5;py=.5;rt=0;dT=0;shown=0;cp=0;pt=0;
  st='play';menu.classList.add('hide');over.classList.add('hide');
+ gmSyncMyPlayer(true);
  musicStart();
 }
 function gmRetryLife(){
- if(!gmActiveId||gmMy.done||gmMy.lives<=0)return;
+ if(!gmActiveId||gmSpectating||gmMy.done||gmMy.lives<=0)return;
  const m=gmGetMatch();if(!m||m.status==='ended')return;
- pvStop();musicStop();
+ pvStop();musicStop();specbar.classList.add('hide');
  nc=false;botOn=false;cheated=0;
  G=gmBuildGameFromSpec(m.level);
  tn=0;cS='';cT=9;bs.n=-1;t=0;px=5;py=.5;rt=1.2;dT=0;shown=0;cp=0;pt=0;
@@ -921,6 +1036,7 @@ function gmRetryLife(){
 }
 function gmShowStatBoard(){
  const m=gmGetMatch();if(!m)return;
+ specbar.classList.add('hide');
  const me=gmMyIdentity();
  const pls=gmRankPlayers(m,gmGetPlayers(m.id));
  const allDone=m.status==='ended'||(pls.length>0&&pls.every(p=>p.done));
@@ -932,29 +1048,30 @@ function gmShowStatBoard(){
   : '';
  const rows=pls.map((p,idx)=>{
   const rank=medals[idx]||('#'+(idx+1));
+  const col=gmPlayerColor(m.id,p.uid,pls);
   const av=window.UGAccount&&UGAccount.avatarHtml?UGAccount.avatarHtml(p.avatar,p.disp||p.name,20):'';
   const bd=window.UGAccount&&UGAccount.badgeHtml?UGAccount.badgeHtml(p.ver,p.vip,p.adm):'';
   const statTxt=p.cleared
    ? `<span style="color:#2ee66b">100%</span><span style="color:#ffd400">✓ ${gmFormatMs(p.clearMs)}</span>`
    : `<span style="color:#00e5ff">${p.bestPct||0}%</span><span style="color:${p.done?'#f87171':'#94a3b8'}">${p.done?'♥ 0/5':('♥ '+p.lives+'/5')}</span>`;
   return `<div class="gm-prow${idx===0?' win':''}${p.uid===me.uid?' me':''}">`
-   +`<div class="gm-pinfo"><b>${rank}</b>${bd}${av}<span>${grEsc(p.disp||p.name)}</span></div>`
+   +`<div class="gm-pinfo"><b>${rank}</b><span class="sp-dot" style="background:${col};color:${col}"></span>${bd}${av}<span>${grEsc(p.disp||p.name)}</span></div>`
    +`<div class="gm-pstat">${statTxt}</div></div>`;
  }).join('');
  const sub=allDone
   ? `Final Stat Board · ${grEsc(m.level?m.level.name:'Match')}`
   : `⏳ Waiting for ${remCnt} player${remCnt===1?'':'s'} to finish… (live)`;
  const isHost=m.hostUid===me.uid;
- const acts=(isHost&&!allDone?'<button data-a="gmend" style="--c:#ffb020">END MATCH NOW</button>':'')
-  +(isHost&&allDone?'<button data-a="gmrematch" style="--c:#2ee66b">🏁 REMATCH</button>':'')
-  +'<button data-a="gmleave" style="--c:#4da3ff">LEAVE MATCH</button>';
+ const acts=(!allDone?'<button data-a="gmspec" style="--c:#00e5ff">👁 SPECTATE</button>':'')
+  +(isHost&&allDone&&!gmSpectating?'<button data-a="gmrematch" style="--c:#2ee66b">🏁 REMATCH</button>':'')
+  +'<button data-a="gmleave" style="--c:#ff4455">LEAVE MATCH</button>';
  over.innerHTML=`<h2 style="color:${allDone?'#ffd400':'#00e5ff'}">${allDone?'MATCH RESULTS':'STAT BOARD'}</h2><p>${sub}</p>${winBanner}<div class="gm-board">${rows}</div>${acts}`;
  over.classList.remove('hide');
 }
 function gmHandleMatchTick(){
  if(!gmActiveId)return;
  const m=gmGetMatch();
- if(!m){gmStopCdTimer();gmActiveId='';if(st==='menu')renderMenu();return}
+ if(!m){gmStopCdTimer();specbar.classList.add('hide');gmActiveId='';gmSpectating=false;if(st==='menu')renderMenu();return}
  if(m.status==='countdown'){
   if(gmCdForId!==m.id){
    gmCdForId=m.id;
@@ -980,22 +1097,33 @@ function gmHandleMatchTick(){
   }
  }else if(m.status==='playing'){
   gmStopCdTimer();
-  if(gmLaunchedForId!==m.id&&!gmMy.done){
+  if(gmSpectating){
+   if(st==='spectate')gmRenderSpecBar();
+  }else if(gmLaunchedForId!==m.id&&!gmMy.done){
    gmLaunchMatchRun(m);
+  }else if(gmMy.done&&st==='spectate'){
+   gmRenderSpecBar();
   }else if(gmMy.done&&st!=='menu'){
    gmShowStatBoard();
   }
   gmCheckAutoEnd();
  }else if(m.status==='ended'){
   gmStopCdTimer();
-  if(st==='play'||st==='ready'||st==='pause'){
+  specbar.classList.add('hide');
+  if(st==='play'||st==='ready'||st==='pause'||st==='spectate'){
    musicStop();st='dead';shown=1;
   }
   if(st!=='menu')gmShowStatBoard();
   else renderMenu();
  }
 }
-window.GRMatch={gmRankPlayers,gmFormatMs,getActive:()=>({id:gmActiveId,my:gmMy,match:gmGetMatch(),players:gmGetPlayers()})};
+addEventListener('pagehide',()=>{
+ if(gmActiveId&&!gmSpectating&&window.UGAccount&&UGAccount.getDb()){
+  const db=UGAccount.getDb(),me=gmMyIdentity(),m=gmGetMatch();
+  if(m&&m.status==='lobby'&&m.hostUid===me.uid)db.doc('gr_matches/'+m.id).delete().catch(()=>{});
+ }
+});
+window.GRMatch={gmRankPlayers,gmFormatMs,gmPlayerColor,gmIsLiveMatch,getActive:()=>({id:gmActiveId,spectating:gmSpectating,specUid:gmSpecUid,my:gmMy,match:gmGetMatch(),players:gmGetPlayers()})};
 function initOnlineLevels(){
  if(!window.UGAccount)return;
  UGAccount.init().then(()=>{
@@ -1007,10 +1135,11 @@ function initOnlineLevels(){
     if(st=='menu')renderMenu();
    },()=>{});
    db.collection('gr_matches').onSnapshot(snap=>{
-    const cutoff=Date.now()-GM_TTL_MS;
-    gmMatches=snap.docs.map(d=>d.data()).filter(m=>m&&m.id&&(m.updatedAt||m.createdAt||0)>cutoff).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+    const cutoff=Date.now()-GM_PLAY_TTL_MS*2;
+    gmMatches=snap.docs.map(d=>d.data()).filter(m=>m&&m.id&&((m.updatedAt||m.createdAt||0)>cutoff||m.id===gmActiveId)).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
     gmHandleMatchTick();
     if(st=='menu')renderMenu();
+    else if(st=='spectate')gmRenderSpecBar();
     else if(gmActiveId&&(gmMy.done||(gmGetMatch()&&gmGetMatch().status==='ended')))gmShowStatBoard();
    },()=>{});
    db.collection('gr_mplayers').onSnapshot(snap=>{
@@ -1020,6 +1149,7 @@ function initOnlineLevels(){
     if(gmActiveId){
      gmCheckAutoEnd();
      if(st=='menu')renderMenu();
+     else if(st=='spectate')gmRenderSpecBar();
      else if(gmMy.done||(gmGetMatch()&&gmGetMatch().status==='ended'))gmShowStatBoard();
     }else if(st=='menu'&&menuTab==='match')renderMenu();
    },()=>{});
@@ -1114,7 +1244,7 @@ function renderMenu(){
  if(menuTab==='review'&&!isAdm)menuTab='levels';
  const approved=onlineLevels.filter(l=>l.status==='approved');
  const pending=onlineLevels.filter(l=>l.status==='pending');
- const openMatches=gmMatches.filter(m=>m.status==='lobby'||m.status==='countdown'||m.status==='playing');
+ const openMatches=gmMatches.filter(gmIsLiveMatch);
  const accBar=stA.signedIn
   ? `<div class="gr-acc">${UGAccount.badgeHtml(stA.verified,stA.vip,stA.admin)}${UGAccount.avatarHtml(stA.avatar,stA.disp||stA.user,20)} <b>${grEsc(stA.disp||stA.user)}</b>${stA.banned?' <b style="color:#ff4455">[BANNED]</b>':UGAccount.onlineDotHtml(true)} <span style="opacity:.65">@${grEsc(stA.user)}</span>${isAdm?' · <b style="color:#f87171">ADMIN</b>':''}</div>`
   : `<div class="gr-acc">Guest · <a href="./index.html" style="color:#00e5ff;text-decoration:underline">Sign in on UltimateGames</a> to upload levels</div>`;
@@ -1147,13 +1277,14 @@ function renderMenu(){
    const cdSec=curM.status==='countdown'?Math.max(0,Math.ceil((gmCdEndLocal-Date.now())/1000)):0;
    const stBadge=curM.status==='lobby'?'<span class="gm-badge lobby">LOBBY OPEN</span>':(curM.status==='countdown'?'<span class="gm-badge cd">STARTING…</span>':(curM.status==='playing'?'<span class="gm-badge play">IN PROGRESS</span>':'<span class="gm-badge end">ENDED</span>'));
    const pRows=pls.map((p,idx)=>{
+    const col=gmPlayerColor(curM.id,p.uid,pls);
     const av=window.UGAccount&&UGAccount.avatarHtml?UGAccount.avatarHtml(p.avatar,p.disp||p.name,18):'';
     const bd=window.UGAccount&&UGAccount.badgeHtml?UGAccount.badgeHtml(p.ver,p.vip,p.adm):'';
     const crown=p.uid===curM.hostUid?'👑 ':'';
     const right=curM.status==='ended'||curM.status==='playing'
      ?(p.cleared?`<span style="color:#2ee66b">100% · ${gmFormatMs(p.clearMs)}</span>`:`<span style="color:#00e5ff">${p.bestPct||0}% · ♥${p.lives}</span>`)
      :'<span style="color:#2ee66b">READY</span>';
-    return `<div class="gm-prow${p.uid===me.uid?' me':''}"><div class="gm-pinfo"><b>${curM.status==='ended'?('#'+(idx+1)+' '):''}${crown}</b>${bd}${av}<span>${grEsc(p.disp||p.name)}</span></div><div class="gm-pstat">${right}</div></div>`;
+    return `<div class="gm-prow${p.uid===me.uid?' me':''}"><div class="gm-pinfo"><b>${curM.status==='ended'?('#'+(idx+1)+' '):''}${crown}</b><span class="sp-dot" style="background:${col};color:${col}"></span>${bd}${av}<span>${grEsc(p.disp||p.name)}</span></div><div class="gm-pstat">${right}</div></div>`;
    }).join('');
    bodyHtml=`<div class="gm-box">`
     +`<div style="display:flex;justify-content:space-between;align-items:center;gap:.4em"><h3>🏁 MATCH LOBBY</h3>${stBadge}</div>`
@@ -1165,25 +1296,30 @@ function renderMenu(){
     +`</div>`
     +(curM.status==='lobby'&&isHost?'<button data-a="gmstart" style="--c:#2ee66b"><span>▶ START MATCH (10s TIMER)</span><span>go</span></button>':'')
     +(curM.status==='lobby'&&!isHost?'<p style="font-size:.78em;color:#fde047">Waiting for host <b>'+grEsc(curM.hostName||'Host')+'</b> to press Start…</p>':'')
-    +(curM.status==='ended'&&isHost?'<button data-a="gmrematch" style="--c:#2ee66b"><span>🏁 REMATCH</span><span>new</span></button>':'')
+    +(curM.status==='playing'?'<button data-a="gmspec" style="--c:#00e5ff"><span>👁 SPECTATE LIVE</span><span>watch</span></button>':'')
+    +(curM.status==='ended'&&isHost&&!gmSpectating?'<button data-a="gmrematch" style="--c:#2ee66b"><span>🏁 REMATCH</span><span>new</span></button>':'')
     +'<button data-a="gmleave" style="--c:#ff4455"><span>✕ LEAVE MATCH</span><span>exit</span></button>';
   }else{
    const listHtml=openMatches.length
     ? openMatches.map(m=>{
       const cnt=(gmPlayers[m.id]||[]).length;
-      const bdg=m.status==='lobby'?'<span class="gm-badge lobby">OPEN</span>':(m.status==='countdown'?'<span class="gm-badge cd">10s TIMER</span>':'<span class="gm-badge play">PLAYING</span>');
+      const isPlay=m.status==='playing';
+      const bdg=m.status==='lobby'?'<span class="gm-badge lobby">OPEN</span>':(m.status==='countdown'?'<span class="gm-badge cd">10s TIMER</span>':'<span class="gm-badge play">LIVE</span>');
+      const actBtn=isPlay
+       ? `<button data-a="gmspecjoin" data-mid="${grEsc(m.id)}" style="--c:#00e5ff">👁 SPECTATE</button>`
+       : `<button data-a="gmjoin" data-mid="${grEsc(m.id)}" style="--c:#2ee66b">▶ JOIN MATCH</button>`;
       return `<div class="gr-ol-row"><div class="gr-ol-top"><span>🏁 ${grEsc((m.level&&m.level.name)||'Match')}</span>${bdg}</div>`
        +`<div class="gr-ol-meta">Host: <b>${grEsc(m.hostName||'Player')}</b> · ${cnt} player${cnt===1?'':'s'} · 5 lives</div>`
-       +`<div class="gr-ol-acts"><button data-a="gmjoin" data-mid="${grEsc(m.id)}" style="--c:#2ee66b">▶ JOIN MATCH</button></div></div>`;
+       +`<div class="gr-ol-acts">${actBtn}</div></div>`;
      }).join('')
-    : '<p style="margin:.6em 0;opacity:.72;font-size:.8em">No open matches right now. Pick a level above and start one — friends can join from any device!</p>';
+    : '<p style="margin:.6em 0;opacity:.72;font-size:.8em">No live matches right now. Pick a level above and start one — friends can join from any device!</p>';
    bodyHtml=`<div class="gm-box">`
     +`<h3>🏁 START GRID RUNNER MATCH</h3>`
     +`<div style="font-size:.74em;color:#94a3b8">Pick any Main, Custom, or Online level · 10s start timer · 5 lives each · First to beat or highest % wins!</div>`
     +`<select class="gm-sel" id="gm-lv-sel">${lvOpts}</select>`
     +`</div>`
     +`<button data-a="gmcreate" style="--c:#2ee66b"><span>🏁 CREATE MATCH LOBBY</span><span>host</span></button>`
-    +`<div style="width:82%;text-align:left;font-size:.78em;font-weight:700;color:#94a3b8;margin-top:.3em">OPEN MATCHES (${openMatches.length})</div>`
+    +`<div style="width:82%;text-align:left;font-size:.78em;font-weight:700;color:#94a3b8;margin-top:.3em">LIVE MATCHES (${openMatches.length})</div>`
     +listHtml;
   }
  }else if(menuTab==='online'){
@@ -1214,12 +1350,12 @@ function renderMenu(){
  if(gsel)gsel.onchange=()=>{gmSelVal=gsel.value};
  menu.classList.remove('hide');over.classList.add('hide');
 }
-function start(i){pvStop();stopPreviewSong();closeMusicLib();musicStop();if(i!==300){gmStopCdTimer();gmActiveId=''}Li=i;tb.classList.add('hide');tn=0;cS='';cT=9;
+function start(i){pvStop();stopPreviewSong();closeMusicLib();musicStop();specbar.classList.add('hide');if(i!==300){gmStopCdTimer();gmActiveId='';gmSpectating=false;gmSpecUid=''}Li=i;tb.classList.add('hide');tn=0;cS='';cT=9;
  if(i===200&&curOnlineDoc){G=buildFromOnlineDoc(curOnlineDoc)}
  else if(i>50){curOnlineDoc=null;G=buildCustom()}
  else{curOnlineDoc=null;G=GC[i]||(GC[i]=(LV[i].hand==3?buildKinetic():LV[i].hand==2?buildFinalChallenge():LV[i].hand?buildVerity():build2(i)));G.songSpec=getMainSong(i);if(i===5)G.buf=isMainSongCustom(5)?null:VB}
  if(i>50&&i!==200){const sg=csg();if(CPL.sg==sg&&CPL.plan)G.plan=CPL.plan}bs.n=-1;cheated=0;if(!G.plan)botOn=false;t=0;px=5;py=.5;rt=3;dT=0;shown=0;cp=0;pt=0;st='ready';menu.classList.add('hide');over.classList.add('hide')}
-function toMenu(){pvStop();stopPreviewSong();closeMusicLib();musicStop();nc=false;botOn=false;if(st=='edit'){if(adminEditDoc){adminEditDoc=null;loadCL()}else saveCL()}st='menu';tb.classList.add('hide');renderMenu()}
+function toMenu(){pvStop();stopPreviewSong();closeMusicLib();musicStop();specbar.classList.add('hide');nc=false;botOn=false;if(st=='edit'){if(adminEditDoc){adminEditDoc=null;loadCL()}else saveCL()}st='menu';tb.classList.add('hide');renderMenu()}
 function die(){musicStop();st='dead';dT=0;shown=0;pct=Math.min(99,Math.floor((py-.5)/(G.ye-.5)*100));
  if(gmActiveId&&Li===300){
   gmMy.curPct=pct;
@@ -1241,12 +1377,33 @@ function win(){musicStop();st='win';t=60;
  let gpMsg='';if(!cheated&&Li<200){best[Li]=100;save();if(Li>=0&&Li<=4&&window.UGAccount&&UGAccount.awardGP){const gp=Li+1;UGAccount.awardGP(gp,'Grid Runner '+G.lv.n+' clear');gpMsg=` <b style="color:#facc15">+${gp} GP!</b>`}}showOver(`<h2 style="color:${G.lv.col}">LEVEL COMPLETE</h2><p>${grEsc(G.lv.n)} cleared${cheated?' (cheated run, not saved)':''}${gpMsg}</p>`+(Li<LV.length-1?'<button data-a="next" style="--c:#2ee66b">NEXT LEVEL</button>':'')+'<button data-a="retry">REPLAY</button><button data-a="menu">MENU</button>')}
 function showOver(h){lh=h;const inMatch=!!(gmActiveId&&Li===300);const g=!inMatch&&(st=='dead'||st=='win'||st=='pause'),lb=g&&G?(Li===200?('<p>CURRENT '+(st=='win'?100:pcur())+'%</p>'):('<p>CURRENT '+(st=='win'?100:pcur())+'% · BEST '+(best[Li]||0)+'%</p>')):'';const isAdm=!!(window.UGAccount&&UGAccount.getState().admin);over.innerHTML=(g?h.replace('</h2>','</h2>'+lb):h)+(g?'<button data-a="bot" style="--c:#7cf">PATHFINDER: '+(botOn?'ON':'OFF')+'</button><button data-a="nc" style="--c:#ffd400">'+ncl()+'</button>':'')+(g&&Li>50&&Li!==200?'<button data-a="edit" style="--c:#4da3ff">BACK TO EDITOR</button>':'')+(g&&Li===200&&isAdm&&curOnlineDoc?'<button data-a="oledit" data-id="'+grEsc(curOnlineDoc.id)+'" style="--c:#4da3ff">✎ EDIT THIS LEVEL</button>':'');over.classList.remove('hide')}
 function upd(dt){if(pv)pvUpd(dt);
+ if(gmActiveId&&Li===300){
+  const pls=gmGetPlayers(),k=1-Math.exp(-14*dt);
+  for(const p of pls){
+   if(p.px==null||p.py==null)continue;
+   const g=gmGhostPos[p.uid];
+   if(!g||Math.abs(p.py-g.y)>12)gmGhostPos[p.uid]={x:p.px,y:p.py};
+   else{g.x+=(p.px-g.x)*k;g.y+=(p.py-g.y)*k}
+  }
+ }
+ if(st=='spectate'&&gmActiveId&&G){
+  const pls=gmGetPlayers();
+  let tgt=pls.find(p=>p.uid===gmSpecUid);
+  if(!tgt){gmSpecUid=gmPickDefaultSpec(gmActiveId);tgt=pls.find(p=>p.uid===gmSpecUid)}
+  if(tgt){
+   const g=gmGhostPos[tgt.uid];
+   const ty=g?g.y:(tgt.py!=null?tgt.py:.5),tx=g?g.x:(tgt.px!=null?tgt.px:5);
+   px+=(tx-px)*Math.min(1,dt*12);
+   py+=(ty-py)*Math.min(1,dt*10);
+  }
+  return;
+ }
  if(st=='ready'){rt-=dt;if(rt<=0){st='play';musicStart()}return}
  if(st=='play'){if(nc||botOn)cheated=1;const k=Math.ceil(dt*Math.max(240,G.v*mAt(G.por,py)*28)),s=dt/k;
   for(let i=0;i<k&&st=='play';i++){const mm=mAt(G.por,py),d=botOn&&G.plan?botD5(s,mm):(dk()||td);t+=s;py+=G.v*mm*s;px=cl(px+d*G.v*mm*s,RP,10-RP);
    if(coll2()){die();break}
    if(py>=G.ye){win();break}}
-  if(gmActiveId&&Li===300&&st=='play'){const cpct=pcur();if(cpct>gmMy.curPct||cpct>gmMy.bestPct){gmMy.curPct=cpct;gmMy.bestPct=Math.max(gmMy.bestPct,cpct);gmSyncMyPlayer(false)}}
+  if(gmActiveId&&Li===300&&st=='play'){const cpct=pcur();gmMy.curPct=cpct;gmMy.bestPct=Math.max(gmMy.bestPct,cpct);gmSyncMyPlayer(false)}
   let p=0;for(let i=0;i<G.ph.length;i++)if(py+4>=G.ph[i].row)p=i;if(p!=cp){cp=p;pt=0}pt+=dt;const tx=G.txt||[];while(tn<tx.length&&py>=tx[tn].row){cS=tx[tn].s;cT=0;tn++}cT+=dt}
  else if(st=='dead'){dT+=dt;if(dT>.8&&!shown){shown=1;
   if(gmActiveId&&Li===300){
@@ -1258,6 +1415,22 @@ function upd(dt){if(pv)pvUpd(dt);
   }else{
    showOver(`<h2 style="color:var(--r)">CRASHED</h2><p>${G.lv.n} · ${pct}% complete</p><button data-a="retry" style="--c:${G.lv.col}">RETRY</button><button data-a="menu">MENU</button>`);
   }}}}
+function drawBallTag(bx,by,col,lbl,isSpecTgt){
+ x.save();
+ x.fillStyle=col;x.shadowColor=col;x.shadowBlur=16;
+ x.beginPath();x.arc(bx,by,RP*C,0,7);x.fill();
+ if(isSpecTgt){x.strokeStyle='#fff';x.lineWidth=3;x.beginPath();x.arc(bx,by,RP*C+5,0,7);x.stroke()}
+ x.shadowBlur=0;
+ if(lbl){
+  x.font='bold 12px monospace';x.textAlign='center';
+  x.strokeStyle='rgba(0,0,0,.9)';x.lineWidth=3.5;
+  const tag=String(lbl).slice(0,14);
+  x.strokeText(tag,bx,by-RP*C-7);
+  x.fillStyle='#fff';
+  x.fillText(tag,bx,by-RP*C-7);
+ }
+ x.restore();
+}
 function draw(){x.clearRect(0,0,W,H);x.fillStyle='rgba(4,7,16,.34)';x.fillRect(0,0,W,H);if(st=='edit')return drawEdit();if(!G)return;
  const cam=py-3.5,sy=y=>H-(y-cam)*C,lv=G.lv;
  x.strokeStyle='rgba(170,225,255,.32)';x.lineWidth=1;x.beginPath();
@@ -1267,13 +1440,37 @@ function draw(){x.clearRect(0,0,W,H);x.fillStyle='rgba(4,7,16,.34)';x.fillRect(0
  for(let r=Math.max(0,Math.floor(cam));r<cam+16;r++){const row=G.rows[r];if(!row)continue;for(let c=0;c<10;c++)if(row[c]){x.fillStyle=row[c]==2?'#8d9bd6':'#ff2d2d';x.fillRect(c*C+2,sy(r+1)+2,C-4,C-4)}}
  for(let i=1;i<G.por.length;i++){const q=G.por[i],yy=sy(q.y+.5);if(yy>H+C||yy<0)continue;x.globalAlpha=.3;x.fillStyle=PC[q.m];x.fillRect(0,yy,W,C);x.globalAlpha=1;x.strokeStyle=PC[q.m];x.lineWidth=3;x.strokeRect(1.5,yy+1.5,W-3,C-3);x.font='bold 22px monospace';x.textAlign='center';x.fillStyle='#fff';x.fillText('»  '+q.m+'×  SPEED  «',W/2,yy+C/2+8)}
  for(const m of G.mv||[]){const p=mvPos(m,py);x.fillStyle=m.q==2?'#8d9bd6':'#ff2d2d';x.fillRect(p[0]*C+2,sy(p[1]+1)+2,C-4,C-4)}const ye=G.ye;if(ye<cam+16){x.fillStyle=lv.col;x.fillRect(0,sy(ye)-3,W,6);x.font='bold 16px monospace';x.textAlign='center';x.fillText('FINISH',W/2,sy(ye)-10)}
+ const inMatch=!!(gmActiveId&&Li===300);
+ if(inMatch){
+  const me=gmMyIdentity(),pls=gmGetPlayers();
+  for(const p of pls){
+   if(!gmSpectating&&st!=='spectate'&&p.uid===me.uid)continue;
+   if(p.done&&!p.cleared)continue;
+   const g=gmGhostPos[p.uid],gx=g?g.x:(p.px!=null?p.px:5),gy=g?g.y:(p.py!=null?p.py:.5);
+   const gsy=sy(gy);
+   if(gsy<-40||gsy>H+40)continue;
+   const col=p.color||gmPlayerColor(gmActiveId,p.uid,pls);
+   drawBallTag(gx*C,gsy,col,p.disp||p.name,st==='spectate'&&p.uid===gmSpecUid);
+  }
+ }
  const sx=px*C,sp=sy(py);
  if(st=='dead'){x.strokeStyle='#ff2d2d';x.lineWidth=3;x.beginPath();x.arc(sx,sp,16+dT*140,0,7);x.stroke()}
- else{x.save();if(nc)x.globalAlpha=.45;const pc=botOn?'#4da3ff':'#2ee66b';x.fillStyle=pc;x.shadowColor=pc;x.shadowBlur=16;x.beginPath();x.arc(sx,sp,RP*C,0,7);x.fill();x.restore()}
+ else if(st!=='spectate'){
+  if(inMatch){
+   const me=gmMyIdentity(),myCol=gmPlayerColor(gmActiveId,me.uid);
+   drawBallTag(sx,sp,myCol,me.disp||me.name,false);
+  }else{
+   x.save();if(nc)x.globalAlpha=.45;const pc=botOn?'#4da3ff':'#2ee66b';x.fillStyle=pc;x.shadowColor=pc;x.shadowBlur=16;x.beginPath();x.arc(sx,sp,RP*C,0,7);x.fill();x.restore();
+  }
+ }
  x.fillStyle=lv.col;x.fillRect(0,0,W*Math.min((py-.5)/(G.ye-.5),1),4);
  x.font='bold 15px monospace';x.textAlign='right';x.fillStyle='#fff';const rem=Math.max(0,Math.ceil((G.T||60)-t));x.fillText(mAt(G.por,py)+'× · '+Math.floor(rem/60)+':'+String(rem%60).padStart(2,'0'),W-10,24);x.fillText(pcur()+'%',W-10,44);
  x.textAlign='center';x.fillStyle=lv.col;x.fillText((Li>50?lv.n:`LEVEL ${Li+1} · ${lv.n}`),W/2,24);
- if(gmActiveId&&Li===300){x.font='bold 14px monospace';x.fillStyle='#ff5577';x.fillText('♥ '+gmMy.lives+'/'+GM_MAX_LIVES+' · TOP '+gmMy.bestPct+'%',W/2,44)}
+ if(inMatch){
+  x.font='bold 14px monospace';
+  if(st==='spectate'){x.fillStyle='#00e5ff';x.fillText('👁 SPECTATING',W/2,44)}
+  else{x.fillStyle='#ff5577';x.fillText('♥ '+gmMy.lives+'/'+GM_MAX_LIVES+' · TOP '+gmMy.bestPct+'%',W/2,44)}
+ }
  if(st=='ready'){x.font='bold 90px monospace';x.fillStyle='#fff';x.fillText(Math.ceil(rt),W/2,H/2-40);x.font='bold 22px monospace';x.fillStyle=lv.col;x.fillText(G.ph[0].label,W/2,H/2);const sn=G.buf?lv.song:(G.songSpec?(G.songSpec.name+' - '+G.songSpec.artist):lv.song);if(sn){x.font='15px monospace';x.fillStyle='#bbb';x.fillText('♪ '+sn,W/2,H/2+30)}}
  else if(st=='play'&&pt<2.2){x.globalAlpha=Math.min(1,2.2-pt);x.font='bold 28px monospace';x.fillStyle=lv.col;x.fillText(G.ph[cp].label+' · '+G.ph[cp].m+'×',W/2,110);x.globalAlpha=1}}
 function loop(ts){const dt=Math.min((ts-last)/1000||0,.05);last=ts;upd(dt);draw();if(st=='play'||st=='dead')drawTxt();requestAnimationFrame(loop)}
