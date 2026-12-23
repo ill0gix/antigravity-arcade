@@ -674,9 +674,9 @@
 </div>
 
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261223l"></script>
-<script src="./ug-account.js?v=20261223l"></script>
-<script src="./beatbash-songs.js?v=20261223l"></script>
+<script src="./orb-wars-net.js?v=20261223m"></script>
+<script src="./ug-account.js?v=20261223m"></script>
+<script src="./beatbash-songs.js?v=20261223m"></script>
 <script>
 (() => {
   'use strict';
@@ -1341,7 +1341,7 @@
   let fallbackStartPerf = 0;
   let useFallbackClock = false;
   let score = 0, combo = 0, maxCombo = 0;
-  let misses = 0, n300 = 0, n100 = 0, n50 = 0;
+  let misses = 0, hp = MAX_MISSES, n300 = 0, n100 = 0, n50 = 0;
   let shake = 0, redFlash = 0, beatPulse = 0;
   let particles = [], popups = [], shockwaves = [], cursorTrail = [];
   let pointerPos = { x: VW / 2, y: VH / 2, active: false };
@@ -1559,7 +1559,7 @@
     } else {
       const pips = livesWrap.children;
       for (let i = 0; i < pips.length; i++) {
-        pips[i].classList.toggle('lost', i >= MAX_MISSES - misses);
+        pips[i].classList.toggle('lost', i >= hp);
       }
     }
     comboCorner.classList.toggle('bot-tint', admBot);
@@ -1608,6 +1608,10 @@
 
     const bx = n.type === 'slider' ? n.ex : n.x;
     const by = n.type === 'slider' ? n.ey : n.y;
+    if (!practiceMode && combo > 0 && combo % 10 === 0 && hp < MAX_MISSES) {
+      hp = Math.min(MAX_MISSES, hp + 1);
+      spawnPopup(bx, by - 42, '+1 HP', '#2ee66b', false);
+    }
     spawnBurst(bx, by, n.col, n.type === 'slider' ? 24 : 16, kind === 'perfect' ? 1.25 : 0.95);
     spawnWave(bx, by, n.col, curLv.radius * 0.9, curLv.radius * 2.5);
     spawnPopup(bx, by - 16, txt, col, kind === 'perfect');
@@ -1622,6 +1626,7 @@
     if (activeDragNote === n) activeDragNote = null;
     combo = 0;
     misses++;
+    if (!practiceMode) hp = Math.max(0, hp - 1);
     shake = 10;
     redFlash = 0.55;
     const mx = n.type === 'slider' ? bezPt(n, n.progress || 0).x : n.x;
@@ -1630,7 +1635,7 @@
     spawnPopup(mx, my - 14, reason || 'MISS!', '#ff3b5c', true);
     playHitSound('miss', 0);
     updateHud();
-    if (!practiceMode && misses >= MAX_MISSES) {
+    if (!practiceMode && hp <= 0) {
       triggerFail();
     }
   }
@@ -1843,7 +1848,7 @@
     curLv = lv;
     notes = builtNotes;
     score = 0; combo = 0; maxCombo = 0;
-    misses = 0; n300 = 0; n100 = 0; n50 = 0;
+    misses = 0; hp = MAX_MISSES; n300 = 0; n100 = 0; n50 = 0;
     shake = 0; redFlash = 0; beatPulse = 0;
     particles = []; popups = []; shockwaves = []; cursorTrail = [];
     activeDragNote = null;
@@ -3585,7 +3590,7 @@
       customCount: customLevels.length
     }),
     getState: () => ({
-      state, songTime, score, combo, maxCombo, misses, n300, n100, n50,
+      state, songTime, score, combo, maxCombo, misses, hp, n300, n100, n50,
       botMode, botKind, practiceMode, showPlayerCursorKey, isAdmin: isUgAdmin(), botCur: Object.assign({}, botCur),
       cursorCfg: Object.assign({}, cursorCfg),
       trailCount: cursorTrail.length,
