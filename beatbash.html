@@ -440,7 +440,8 @@
   <button class="ed-btn on" id="ed-song-btn" type="button">🎵 SONG</button>
   <span class="ed-song-tag" id="ed-song-lbl">Monkeys Spinning Monkeys</span>
   <div class="ed-sep"></div>
-  <button class="ed-btn on" id="ed-tool-circle" type="button" title="Click anywhere on screen to place a circle">● CIRCLE</button>
+  <button class="ed-btn on" id="ed-tool-auto" type="button" title="Tap or short drag = Circle · Long drag = Arrow Slider">⚡ AUTO</button>
+  <button class="ed-btn" id="ed-tool-circle" type="button" title="Click anywhere on screen to place a circle">● CIRCLE</button>
   <button class="ed-btn" id="ed-tool-slider" type="button" title="Drag across screen to place an arrow slider">⟿ SLIDER</button>
   <button class="ed-btn" id="ed-tool-erase" type="button" title="Click a block to delete it (or right-click)">✕ ERASE</button>
   <div class="ed-sep"></div>
@@ -516,9 +517,9 @@
 </div>
 
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261223b"></script>
-<script src="./ug-account.js?v=20261223b"></script>
-<script src="./beatbash-songs.js?v=20261223b"></script>
+<script src="./orb-wars-net.js?v=20261223c"></script>
+<script src="./ug-account.js?v=20261223c"></script>
+<script src="./beatbash-songs.js?v=20261223c"></script>
 <script>
 (() => {
   'use strict';
@@ -1619,7 +1620,7 @@
 
   // ---- Level Builder State & Engine ----
   let edId = '';
-  let edTool = 'circle'; // circle | slider | erase
+  let edTool = 'auto'; // auto | circle | slider | erase
   let edSong = null;     // { id, name, artist, kind, src, dur, bpm, blobUrl? }
   let edBlocks = [];     // [{ type, x, y, cx, cy, ex, ey, hitTime, dur }]
   let edTime = 1.5;
@@ -1648,6 +1649,7 @@
 
   function edSetTool(t) {
     edTool = t;
+    document.getElementById('ed-tool-auto').classList.toggle('on', t === 'auto');
     document.getElementById('ed-tool-circle').classList.toggle('on', t === 'circle');
     document.getElementById('ed-tool-slider').classList.toggle('on', t === 'slider');
     document.getElementById('ed-tool-erase').classList.toggle('on', t === 'erase');
@@ -1776,12 +1778,12 @@
     builderBarEl.classList.remove('hide');
     resize();
     await loadBuilderSong(edSong, !existingCustom);
-    edSetTool('circle');
+    edSetTool('auto');
   }
 
-  function edPlaceCircle(vx, vy) {
+  function edPlaceCircle(vx, vy, forcedHitTime) {
     const x = clampX(vx), y = clampY(vy);
-    const hitTime = Math.max(0.25, Math.round(edTime * 100) / 100);
+    const hitTime = Math.max(0.25, Math.round((forcedHitTime != null ? forcedHitTime : edTime) * 100) / 100);
     edBlocks.push({ type: 'circle', x: Math.round(x), y: Math.round(y), hitTime });
     edBlocks.sort((a, b) => a.hitTime - b.hitTime);
     spawnWave(x, y, '#00e5ff', 28, 76);
@@ -1934,6 +1936,7 @@
   document.getElementById('btn-open-builder').onclick = () => openBuilder(null);
   document.getElementById('ed-menu').onclick = () => backToMenu();
   document.getElementById('ed-song-btn').onclick = () => openSongModal();
+  document.getElementById('ed-tool-auto').onclick = () => edSetTool('auto');
   document.getElementById('ed-tool-circle').onclick = () => edSetTool('circle');
   document.getElementById('ed-tool-slider').onclick = () => edSetTool('slider');
   document.getElementById('ed-tool-erase').onclick = () => edSetTool('erase');
@@ -1979,11 +1982,12 @@
         edEraseAt(p.x, p.y);
       } else if (edTool === 'circle') {
         edPlaceCircle(p.x, p.y);
-      } else if (edTool === 'slider') {
+      } else if (edTool === 'slider' || edTool === 'auto') {
         edSliderDraft = {
+          mode: edTool,
           x: clampX(p.x), y: clampY(p.y),
           ex: clampX(p.x), ey: clampY(p.y),
-          hitTime: Math.max(0.85, Math.round(edTime * 100) / 100),
+          hitTime: Math.max(0.25, Math.round(edTime * 100) / 100),
           pid: e.pointerId
         };
       }
@@ -2008,8 +2012,9 @@
         const d = edSliderDraft;
         edSliderDraft = null;
         const dist = Math.hypot(d.ex - d.x, d.ey - d.y);
-        if (dist < 42) {
-          edPlaceCircle(d.x, d.y);
+        const minDrag = d.mode === 'auto' ? 68 : 36;
+        if (dist < minDrag) {
+          edPlaceCircle(d.x, d.y, d.hitTime);
         } else {
           const dur = edPlaying
             ? Math.max(0.65, Math.min(3.5, Math.round((edTime - d.hitTime) * 100) / 100))
@@ -2530,16 +2535,22 @@
           drawHitCircleHead(b.x, b.y, R, cCol, num, el);
         }
       }
-      // Live slider drag preview while creating a slider
+      // Live draft preview while tapping/dragging in AUTO or SLIDER mode
       if (edSliderDraft) {
         const d = edSliderDraft;
-        drawSlider({
-          type: 'slider', x: d.x, y: d.y,
-          cx: (d.x + d.ex) / 2, cy: (d.y + d.ey) / 2,
-          ex: d.ex, ey: d.ey,
-          appearTime: edTime - PERFECT_AT, hitTime: edTime, dur: 1.2,
-          num: '+', col: '#ffd400', state: 'pending', progress: 0
-        }, R);
+        const dist = Math.hypot(d.ex - d.x, d.ey - d.y);
+        const minDrag = d.mode === 'auto' ? 68 : 36;
+        if (dist < minDrag) {
+          drawHitCircleHead(d.x, d.y, R, '#00e5ff', '+', PERFECT_AT);
+        } else {
+          drawSlider({
+            type: 'slider', x: d.x, y: d.y,
+            cx: (d.x + d.ex) / 2, cy: (d.y + d.ey) / 2,
+            ex: d.ex, ey: d.ey,
+            appearTime: edTime - PERFECT_AT, hitTime: edTime, dur: 1.2,
+            num: '+', col: '#ffd400', state: 'pending', progress: 0
+          }, R);
+        }
       }
       songTime = savedSongTime;
 
