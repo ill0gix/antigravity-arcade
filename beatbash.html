@@ -261,11 +261,150 @@
     color: #2ee66b; font-weight: 900; font-size: 13px;
   }
 
+  /* ---- Level Builder UI ---- */
+  #builder-top {
+    position: fixed; top: 8px; left: 136px; right: 126px; z-index: 25;
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    background: rgba(8, 12, 26, 0.88);
+    border: 1px solid rgba(0, 229, 255, 0.35);
+    border-radius: 14px; padding: 6px 10px;
+    box-shadow: 0 8px 26px rgba(0,0,0,0.5);
+  }
+  #builder-top.hide { display: none; }
+  .ed-in {
+    background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.18);
+    color: #fff; font-weight: 700; font-size: 12.5px;
+    padding: 6px 9px; border-radius: 9px; width: 145px; outline: none;
+  }
+  .ed-in:focus { border-color: #00e5ff; }
+  .ed-btn {
+    border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(255,255,255,0.07);
+    color: #e2e8f0; font-weight: 800; font-size: 11.5px;
+    padding: 6px 10px; border-radius: 9px; cursor: pointer;
+    white-space: nowrap; transition: transform 0.1s, border-color 0.1s, background 0.1s;
+  }
+  .ed-btn:hover { border-color: #00e5ff; color: #fff; }
+  .ed-btn.on {
+    background: rgba(0, 229, 255, 0.22); border-color: #00e5ff; color: #00e5ff;
+    box-shadow: 0 0 10px rgba(0,229,255,0.3);
+  }
+  .ed-btn.go { background: rgba(46, 230, 107, 0.2); border-color: #2ee66b; color: #2ee66b; }
+  .ed-btn.go:hover { background: #2ee66b; color: #041208; }
+  .ed-btn.warn { border-color: rgba(255,59,92,0.45); color: #fda4af; }
+  .ed-sep { width: 1px; height: 20px; background: rgba(255,255,255,0.14); }
+  .ed-song-tag {
+    font-size: 11.5px; color: #7dd3fc; font-weight: 800;
+    max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+
+  #builder-bar {
+    position: fixed; left: 14px; right: 14px; bottom: 12px; z-index: 25;
+    background: rgba(8, 12, 26, 0.92);
+    border: 1.5px solid rgba(0, 229, 255, 0.4);
+    border-radius: 16px; padding: 10px 14px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+    display: flex; flex-direction: column; gap: 7px;
+  }
+  #builder-bar.hide { display: none; }
+  .ed-bar-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
+  .ed-bar-left { display: flex; align-items: center; gap: 8px; }
+  .ed-time {
+    font-weight: 900; font-size: 13px; font-variant-numeric: tabular-nums;
+    color: #fff; min-width: 110px;
+  }
+  .ed-hint { font-size: 11.5px; color: #94a3b8; }
+  .ed-hint b { color: #ffd400; }
+  #ed-track {
+    position: relative; width: 100%; height: 28px; border-radius: 10px;
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.16);
+    cursor: pointer; overflow: hidden; touch-action: none;
+  }
+  #ed-fill {
+    position: absolute; top: 0; bottom: 0; left: 0; width: 0%;
+    background: linear-gradient(90deg, rgba(0,229,255,0.28), rgba(255,43,214,0.28));
+    pointer-events: none;
+  }
+  #ed-ticks { position: absolute; inset: 0; pointer-events: none; }
+  .ed-tick {
+    position: absolute; top: 4px; bottom: 4px; width: 3px; border-radius: 2px;
+    transform: translateX(-50%);
+  }
+  #ed-head {
+    position: absolute; top: 0; bottom: 0; left: 0%; width: 3px;
+    background: #ffffff;
+    box-shadow: 0 0 10px #00e5ff, 0 0 18px #ffffff;
+    transform: translateX(-50%); pointer-events: none;
+  }
+
+  /* ---- Song Picker Modal ---- */
+  #song-modal {
+    position: fixed; inset: 0; z-index: 50;
+    background: rgba(4, 6, 16, 0.86);
+    display: grid; place-items: center; padding: 16px;
+  }
+  #song-modal.hide { display: none; }
+  .sm-card {
+    width: 100%; max-width: 580px; max-height: 84vh;
+    background: #0b1022; border: 1.5px solid rgba(0,229,255,0.5);
+    border-radius: 20px; padding: 18px;
+    display: flex; flex-direction: column; gap: 12px;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.75);
+  }
+  .sm-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .sm-head h3 { margin: 0; font-size: 18px; font-weight: 900; color: #00e5ff; }
+  .sm-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .sm-tab {
+    flex: 1; min-width: 120px; padding: 8px 10px; border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.05);
+    color: #cbd5e1; font-weight: 800; font-size: 12px; cursor: pointer;
+  }
+  .sm-tab.on { border-color: #00e5ff; background: rgba(0,229,255,0.2); color: #fff; }
+  .sm-list {
+    overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 7px;
+    padding-right: 4px; max-height: 52vh;
+  }
+  .sm-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 9px 11px; border-radius: 12px;
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+  }
+  .sm-row.act { border-color: #2ee66b; background: rgba(46,230,107,0.1); }
+  .sm-info { min-width: 0; }
+  .sm-name { font-weight: 800; font-size: 13.5px; color: #fff; }
+  .sm-sub { font-size: 11.5px; color: #94a3b8; }
+  .sm-acts { display: flex; gap: 6px; flex-shrink: 0; }
+  .sm-drop {
+    border: 2px dashed rgba(0,229,255,0.45); border-radius: 16px;
+    padding: 28px 16px; text-align: center; cursor: pointer;
+    background: rgba(0,229,255,0.06);
+  }
+  .sm-drop:hover { background: rgba(0,229,255,0.12); border-color: #00e5ff; }
+  .bb-sec-title {
+    margin: 18px 0 10px; font-size: 13px; font-weight: 900;
+    letter-spacing: 0.1em; color: #94a3b8; text-transform: uppercase;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .bb-builder-cta {
+    width: 100%; margin-bottom: 14px; padding: 13px 18px; border-radius: 15px;
+    border: 1.5px solid #00e5ff;
+    background: linear-gradient(90deg, rgba(0,229,255,0.18), rgba(255,43,214,0.18));
+    color: #fff; font-weight: 900; font-size: 15px; letter-spacing: 0.03em;
+    cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+    box-shadow: 0 8px 24px rgba(0,229,255,0.16);
+    transition: transform 0.14s, box-shadow 0.14s;
+  }
+  .bb-builder-cta:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(0,229,255,0.3); }
+
   @media (max-width: 680px) {
     .hud-row { padding: 44px 10px 0 10px; }
     .hud-right { margin-right: 0; }
     .lv-card { grid-template-columns: auto 1fr; }
     .lv-acts { grid-column: 1 / -1; justify-content: flex-end; }
+    #builder-top { top: 44px; left: 8px; right: 8px; }
   }
 </style>
 </head>
@@ -295,11 +434,43 @@
   <small>COMBO</small>
 </div>
 
+<div id="builder-top" class="hide">
+  <button class="ed-btn" id="ed-menu" type="button">← MENU</button>
+  <input class="ed-in" id="ed-name" maxlength="28" placeholder="My BeatBash Level" value="My Custom Level">
+  <button class="ed-btn on" id="ed-song-btn" type="button">🎵 SONG</button>
+  <span class="ed-song-tag" id="ed-song-lbl">Monkeys Spinning Monkeys</span>
+  <div class="ed-sep"></div>
+  <button class="ed-btn on" id="ed-tool-circle" type="button" title="Click anywhere on screen to place a circle">● CIRCLE</button>
+  <button class="ed-btn" id="ed-tool-slider" type="button" title="Drag across screen to place an arrow slider">⟿ SLIDER</button>
+  <button class="ed-btn" id="ed-tool-erase" type="button" title="Click a block to delete it (or right-click)">✕ ERASE</button>
+  <div class="ed-sep"></div>
+  <button class="ed-btn" id="ed-undo" type="button" title="Undo last block">↶ UNDO</button>
+  <button class="ed-btn warn" id="ed-clear" type="button" title="Clear all blocks">🗑 CLEAR</button>
+  <button class="ed-btn" id="ed-save" type="button" style="border-color:#ffd400;color:#ffd400">💾 SAVE</button>
+  <button class="ed-btn go" id="ed-test" type="button">▶ TEST PLAY</button>
+</div>
+
+<div id="builder-bar" class="hide">
+  <div class="ed-bar-row">
+    <div class="ed-bar-left">
+      <button class="ed-btn go" id="ed-play-btn" type="button">▶ PLAY SONG</button>
+      <span class="ed-time" id="ed-time">0:00.0 / 1:08.0</span>
+      <span class="ed-btn" style="pointer-events:none;border-color:rgba(255,255,255,0.14)" id="ed-count">0 blocks</span>
+    </div>
+    <div class="ed-hint">Click anywhere on screen to place blocks <b>while listening</b> · Click/drag the bar below to jump anywhere in the song</div>
+  </div>
+  <div id="ed-track" title="Click or drag anywhere on the song bar to jump">
+    <div id="ed-fill"></div>
+    <div id="ed-ticks"></div>
+    <div id="ed-head"></div>
+  </div>
+</div>
+
 <div id="menu-screen">
   <div class="bb-wrap">
     <div class="bb-hero">
       <h1 class="bb-title">BEATBASH</h1>
-      <p class="bb-sub">Tap glowing circles within <b>1 second</b> and drag arrow sliders smoothly along the track to the beat of <b>5 real songs</b>. 5 misses and you're out!</p>
+      <p class="bb-sub">Tap glowing circles within <b>1 second</b> and drag arrow sliders smoothly along the track to the beat of <b>5 real songs</b> — or build your own levels!</p>
       <div class="bb-rules">
         <span class="bb-pill">🎯 <b>1.0s</b> Click Window</span>
         <span class="bb-pill">➡️ <b>Drag</b> Arrow Sliders On-Track</span>
@@ -307,7 +478,15 @@
         <span class="bb-pill">💎 Clear Lv 1–5 for <b>+1 to +5 GP</b></span>
       </div>
     </div>
+    <button class="bb-builder-cta" id="btn-open-builder" type="button">
+      <span>🛠 LEVEL BUILDER <small style="font-weight:700;color:#94a3b8;font-size:12px;margin-left:6px">Your File · 10 Real Instrumentals · 20 Classical Songs</small></span>
+      <span style="color:#00e5ff">CREATE →</span>
+    </button>
     <div class="lv-list" id="lv-list"></div>
+    <div id="custom-sec" style="display:none">
+      <div class="bb-sec-title"><span>MY CUSTOM LEVELS</span><span id="custom-cnt">0</span></div>
+      <div class="lv-list" id="custom-list"></div>
+    </div>
     <div class="bb-vol">
       <label>🎵 Music <input type="range" id="vol-music" min="0" max="100" value="82"></label>
       <label>🥁 Hit Sounds <input type="range" id="vol-sfx" min="0" max="100" value="90"></label>
@@ -316,13 +495,30 @@
   </div>
 </div>
 
+<div id="song-modal" class="hide">
+  <div class="sm-card">
+    <div class="sm-head">
+      <h3>🎵 CHOOSE BUILDER SONG</h3>
+      <button class="ed-btn" id="sm-close" type="button">✕ CLOSE</button>
+    </div>
+    <div class="sm-tabs">
+      <button class="sm-tab on" data-smtab="real" type="button">🎹 10 Real No-Word</button>
+      <button class="sm-tab" data-smtab="classical" type="button">🎻 20 Classical</button>
+      <button class="sm-tab" data-smtab="file" type="button">📁 Choose File</button>
+    </div>
+    <div class="sm-list" id="sm-list"></div>
+    <input type="file" id="ed-file-in" accept="audio/*" style="display:none">
+  </div>
+</div>
+
 <div id="modal" class="hide">
   <div class="modal-card" id="modal-card"></div>
 </div>
 
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261223a"></script>
-<script src="./ug-account.js?v=20261223a"></script>
+<script src="./orb-wars-net.js?v=20261223b"></script>
+<script src="./ug-account.js?v=20261223b"></script>
+<script src="./beatbash-songs.js?v=20261223b"></script>
 <script>
 (() => {
   'use strict';
@@ -890,12 +1086,18 @@
     renderMenu();
   }
 
-  // ---- Local Best Scores ----
+  // ---- Local Best Scores & Custom Levels ----
   const SAVE_KEY = 'ug_beatbash_best_v1';
+  const CUSTOM_KEY = 'ug_beatbash_custom_v1';
   let bestMap = {};
+  let customLevels = [];
   try { bestMap = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') || {}; } catch (_) {}
+  try { customLevels = JSON.parse(localStorage.getItem(CUSTOM_KEY) || '[]') || []; } catch (_) {}
   function saveBest() {
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(bestMap)); } catch (_) {}
+  }
+  function saveCustomLevels() {
+    try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(customLevels)); } catch (_) {}
   }
 
   // ---- Canvas & Coordinate Mapping ----
@@ -904,13 +1106,30 @@
   let CW = 0, CH = 0, DPR = 1;
   let pfScale = 1, pfX = 0, pfY = 0;
 
+  // ---- Game State ----
+  let state = 'menu'; // menu | build | play | pause | win | fail
+  let curLv = null;
+  let notes = [];
+  let songTime = 0;
+  let fallbackStartPerf = 0;
+  let useFallbackClock = false;
+  let score = 0, combo = 0, maxCombo = 0;
+  let misses = 0, n300 = 0, n100 = 0, n50 = 0;
+  let shake = 0, redFlash = 0, beatPulse = 0;
+  let particles = [], popups = [], shockwaves = [], cursorTrail = [];
+  let pointerPos = { x: VW / 2, y: VH / 2, active: false };
+  let activeDragNote = null;
+
   function resize() {
     DPR = Math.min(2, window.devicePixelRatio || 1);
     CW = window.innerWidth; CH = window.innerHeight;
     cv.width = Math.floor(CW * DPR);
     cv.height = Math.floor(CH * DPR);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    const padTop = 58, padBot = 24, padSide = 16;
+    const isB = state === 'build';
+    const padTop = isB ? (CW <= 680 ? 118 : 66) : 58;
+    const padBot = isB ? 104 : 24;
+    const padSide = 16;
     const availW = Math.max(200, CW - padSide * 2);
     const availH = Math.max(200, CH - padTop - padBot);
     pfScale = Math.min(availW / VW, availH / VH);
@@ -924,20 +1143,6 @@
     return { x: (cx - pfX) / pfScale, y: (cy - pfY) / pfScale };
   }
 
-  // ---- Game State ----
-  let state = 'menu'; // menu | loading | play | pause | win | fail
-  let curLv = null;
-  let notes = [];
-  let songTime = 0;
-  let fallbackStartPerf = 0;
-  let useFallbackClock = false;
-  let score = 0, combo = 0, maxCombo = 0;
-  let misses = 0, n300 = 0, n100 = 0, n50 = 0;
-  let shake = 0, redFlash = 0, beatPulse = 0;
-  let particles = [], popups = [], shockwaves = [], cursorTrail = [];
-  let pointerPos = { x: VW / 2, y: VH / 2, active: false };
-  let activeDragNote = null;
-
   // DOM refs
   const hudEl = document.getElementById('hud');
   const progFill = document.getElementById('prog-fill');
@@ -948,8 +1153,25 @@
   const comboNum = document.getElementById('combo-num');
   const menuEl = document.getElementById('menu-screen');
   const lvListEl = document.getElementById('lv-list');
+  const customSecEl = document.getElementById('custom-sec');
+  const customListEl = document.getElementById('custom-list');
+  const customCntEl = document.getElementById('custom-cnt');
   const modalEl = document.getElementById('modal');
   const modalCard = document.getElementById('modal-card');
+  const builderTopEl = document.getElementById('builder-top');
+  const builderBarEl = document.getElementById('builder-bar');
+  const edNameEl = document.getElementById('ed-name');
+  const edSongLbl = document.getElementById('ed-song-lbl');
+  const edPlayBtn = document.getElementById('ed-play-btn');
+  const edTimeEl = document.getElementById('ed-time');
+  const edCountEl = document.getElementById('ed-count');
+  const edTrackEl = document.getElementById('ed-track');
+  const edFillEl = document.getElementById('ed-fill');
+  const edTicksEl = document.getElementById('ed-ticks');
+  const edHeadEl = document.getElementById('ed-head');
+  const songModalEl = document.getElementById('song-modal');
+  const smListEl = document.getElementById('sm-list');
+  const edFileIn = document.getElementById('ed-file-in');
 
   function calcAcc() {
     const total = n300 + n100 + n50 + misses;
@@ -1048,125 +1270,7 @@
     }
   }
 
-  function triggerFail() {
-    state = 'fail';
-    activeDragNote = null;
-    stopMusic();
-    const acc = calcAcc();
-    const pct = Math.min(99, Math.round((songTime / curLv.dur) * 100));
-    modalCard.innerHTML = `
-      <h2 style="color:#ff3b5c">STAGE FAILED</h2>
-      <p>${curLv.name} · ${curLv.diff}</p>
-      <p style="color:#fda4af;font-weight:700">5 Misses Reached (${pct}% through song)</p>
-      <div class="stat-grid">
-        <div class="stat-box"><b>${score.toLocaleString()}</b><span>SCORE</span></div>
-        <div class="stat-box"><b>${acc.toFixed(1)}%</b><span>ACCURACY</span></div>
-        <div class="stat-box"><b>${maxCombo}x</b><span>MAX COMBO</span></div>
-      </div>
-      <div class="modal-btns">
-        <button class="bb-btn" style="--c:#2ee66b" id="m-retry">↻ RETRY</button>
-        <button class="bb-btn" style="--c:#00e5ff" id="m-menu">☰ LEVELS</button>
-      </div>`;
-    modalEl.classList.remove('hide');
-    document.getElementById('m-retry').onclick = () => startLevel(curLv.num - 1);
-    document.getElementById('m-menu').onclick = () => backToMenu();
-  }
-
-  function triggerWin() {
-    state = 'win';
-    activeDragNote = null;
-    stopMusic();
-    playHitSound('win', combo);
-    const acc = calcAcc();
-    const gr = calcGrade(acc, misses);
-    const prev = bestMap[curLv.id];
-    if (!prev || score > prev.score) {
-      bestMap[curLv.id] = { score, acc, grade: gr.g, maxCombo };
-      saveBest();
-    }
-    let gpHtml = '';
-    if (window.UGAccount && UGAccount.awardGP) {
-      UGAccount.awardGP(curLv.gp, 'BeatBash ' + curLv.diff + ' clear');
-      gpHtml = `<div class="gp-toast">+${curLv.gp} GAMEPOINT${curLv.gp > 1 ? 'S' : ''}!</div>`;
-    }
-    const nextIdx = curLv.num;
-    modalCard.innerHTML = `
-      <h2 style="color:${curLv.col}">SONG CLEARED!</h2>
-      <p>${curLv.name} · ${curLv.diff}</p>
-      <div class="modal-grade" style="color:${gr.c}">${gr.g}</div>
-      ${gpHtml}
-      <div class="stat-grid">
-        <div class="stat-box"><b>${score.toLocaleString()}</b><span>SCORE</span></div>
-        <div class="stat-box"><b>${acc.toFixed(1)}%</b><span>ACCURACY</span></div>
-        <div class="stat-box"><b>${maxCombo}x</b><span>MAX COMBO</span></div>
-      </div>
-      <p style="font-size:12px;color:#94a3b8;margin-bottom:14px">PERFECT ${n300} · GREAT ${n100} · GOOD ${n50} · MISS ${misses}</p>
-      <div class="modal-btns">
-        ${nextIdx < LEVELS.length ? `<button class="bb-btn" style="--c:#2ee66b" id="m-next">▶ NEXT LEVEL</button>` : ''}
-        <button class="bb-btn" style="--c:#ffd400" id="m-retry">↻ REPLAY</button>
-        <button class="bb-btn" style="--c:#00e5ff" id="m-menu">☰ LEVELS</button>
-      </div>`;
-    modalEl.classList.remove('hide');
-    const nxt = document.getElementById('m-next');
-    if (nxt) nxt.onclick = () => startLevel(nextIdx);
-    document.getElementById('m-retry').onclick = () => startLevel(curLv.num - 1);
-    document.getElementById('m-menu').onclick = () => backToMenu();
-  }
-
-  function togglePause() {
-    if (state === 'play') {
-      state = 'pause';
-      if (audioEl) try { audioEl.pause(); } catch (_) {}
-      modalCard.innerHTML = `
-        <h2 style="color:#00e5ff">PAUSED</h2>
-        <p>${curLv.name} · ${curLv.diff}</p>
-        <div class="modal-btns" style="margin-top:16px">
-          <button class="bb-btn" style="--c:#2ee66b" id="m-res">▶ RESUME</button>
-          <button class="bb-btn" style="--c:#ffd400" id="m-retry">↻ RESTART</button>
-          <button class="bb-btn" style="--c:#ff3b5c" id="m-menu">☰ LEVELS</button>
-        </div>`;
-      modalEl.classList.remove('hide');
-      document.getElementById('m-res').onclick = () => togglePause();
-      document.getElementById('m-retry').onclick = () => startLevel(curLv.num - 1);
-      document.getElementById('m-menu').onclick = () => backToMenu();
-    } else if (state === 'pause') {
-      modalEl.classList.add('hide');
-      state = 'play';
-      if (useFallbackClock) fallbackStartPerf = performance.now() - songTime * 1000;
-      if (audioEl) audioEl.play().catch(() => {});
-    }
-  }
-
-  function backToMenu() {
-    stopMusic();
-    activeDragNote = null;
-    state = 'menu';
-    hudEl.classList.add('hide');
-    comboCorner.classList.add('hide');
-    modalEl.classList.add('hide');
-    menuEl.classList.remove('hide');
-    renderMenu();
-  }
-
-  async function startLevel(idx) {
-    stopPreview();
-    const lv = LEVELS[Math.max(0, Math.min(LEVELS.length - 1, idx))];
-    curLv = lv;
-    notes = makeBeatmap(lv);
-    score = 0; combo = 0; maxCombo = 0;
-    misses = 0; n300 = 0; n100 = 0; n50 = 0;
-    shake = 0; redFlash = 0; beatPulse = 0;
-    particles = []; popups = []; shockwaves = []; cursorTrail = [];
-    activeDragNote = null;
-    songTime = 0;
-    useFallbackClock = false;
-
-    menuEl.classList.add('hide');
-    modalEl.classList.add('hide');
-    hudEl.classList.remove('hide');
-    comboCorner.classList.remove('hide');
-    updateHud();
-
+  function ensureAudioEl() {
     const c = ensureAudioCtx();
     if (!audioEl) {
       audioEl = new Audio();
@@ -1190,20 +1294,226 @@
     }
     if (musicGain) musicGain.gain.value = musicVol;
     else audioEl.volume = musicVol;
+    return audioEl;
+  }
 
-    audioEl.pause();
-    audioEl.src = lv.src;
-    audioEl.currentTime = 0;
+  function restartCurrent() {
+    if (curLv && curLv.isCustom) startCustomLevel(curLv.customObj, curLv.fromBuilder);
+    else if (curLv) startLevel(curLv.num - 1);
+  }
+
+  function triggerFail() {
+    state = 'fail';
+    activeDragNote = null;
+    stopMusic();
+    const acc = calcAcc();
+    const pct = Math.min(99, Math.round((songTime / Math.max(1, curLv.dur)) * 100));
+    const backEd = curLv.fromBuilder ? `<button class="bb-btn" style="--c:#b84dff" id="m-ed">🛠 BUILDER</button>` : '';
+    modalCard.innerHTML = `
+      <h2 style="color:#ff3b5c">STAGE FAILED</h2>
+      <p>${curLv.name} · ${curLv.diff}</p>
+      <p style="color:#fda4af;font-weight:700">5 Misses Reached (${pct}% through song)</p>
+      <div class="stat-grid">
+        <div class="stat-box"><b>${score.toLocaleString()}</b><span>SCORE</span></div>
+        <div class="stat-box"><b>${acc.toFixed(1)}%</b><span>ACCURACY</span></div>
+        <div class="stat-box"><b>${maxCombo}x</b><span>MAX COMBO</span></div>
+      </div>
+      <div class="modal-btns">
+        <button class="bb-btn" style="--c:#2ee66b" id="m-retry">↻ RETRY</button>
+        ${backEd}
+        <button class="bb-btn" style="--c:#00e5ff" id="m-menu">☰ LEVELS</button>
+      </div>`;
+    modalEl.classList.remove('hide');
+    document.getElementById('m-retry').onclick = () => restartCurrent();
+    const edb = document.getElementById('m-ed');
+    if (edb) edb.onclick = () => openBuilder(curLv.customObj);
+    document.getElementById('m-menu').onclick = () => backToMenu();
+  }
+
+  function triggerWin() {
+    state = 'win';
+    activeDragNote = null;
+    stopMusic();
+    playHitSound('win', combo);
+    const acc = calcAcc();
+    const gr = calcGrade(acc, misses);
+    const prev = bestMap[curLv.id];
+    if (!prev || score > prev.score) {
+      bestMap[curLv.id] = { score, acc, grade: gr.g, maxCombo };
+      saveBest();
+    }
+    let gpHtml = '';
+    if (!curLv.isCustom && curLv.gp > 0 && window.UGAccount && UGAccount.awardGP) {
+      UGAccount.awardGP(curLv.gp, 'BeatBash ' + curLv.diff + ' clear');
+      gpHtml = `<div class="gp-toast">+${curLv.gp} GAMEPOINT${curLv.gp > 1 ? 'S' : ''}!</div>`;
+    }
+    const nextIdx = curLv.num;
+    const backEd = curLv.fromBuilder ? `<button class="bb-btn" style="--c:#b84dff" id="m-ed">🛠 BUILDER</button>` : '';
+    modalCard.innerHTML = `
+      <h2 style="color:${curLv.col}">SONG CLEARED!</h2>
+      <p>${curLv.name} · ${curLv.diff}</p>
+      <div class="modal-grade" style="color:${gr.c}">${gr.g}</div>
+      ${gpHtml}
+      <div class="stat-grid">
+        <div class="stat-box"><b>${score.toLocaleString()}</b><span>SCORE</span></div>
+        <div class="stat-box"><b>${acc.toFixed(1)}%</b><span>ACCURACY</span></div>
+        <div class="stat-box"><b>${maxCombo}x</b><span>MAX COMBO</span></div>
+      </div>
+      <p style="font-size:12px;color:#94a3b8;margin-bottom:14px">PERFECT ${n300} · GREAT ${n100} · GOOD ${n50} · MISS ${misses}</p>
+      <div class="modal-btns">
+        ${!curLv.isCustom && nextIdx < LEVELS.length ? `<button class="bb-btn" style="--c:#2ee66b" id="m-next">▶ NEXT LEVEL</button>` : ''}
+        <button class="bb-btn" style="--c:#ffd400" id="m-retry">↻ REPLAY</button>
+        ${backEd}
+        <button class="bb-btn" style="--c:#00e5ff" id="m-menu">☰ LEVELS</button>
+      </div>`;
+    modalEl.classList.remove('hide');
+    const nxt = document.getElementById('m-next');
+    if (nxt) nxt.onclick = () => startLevel(nextIdx);
+    const edb = document.getElementById('m-ed');
+    if (edb) edb.onclick = () => openBuilder(curLv.customObj);
+    document.getElementById('m-retry').onclick = () => restartCurrent();
+    document.getElementById('m-menu').onclick = () => backToMenu();
+  }
+
+  function togglePause() {
+    if (state === 'play') {
+      state = 'pause';
+      if (audioEl) try { audioEl.pause(); } catch (_) {}
+      const backEd = curLv && curLv.fromBuilder ? `<button class="bb-btn" style="--c:#b84dff" id="m-ed">🛠 BUILDER</button>` : '';
+      modalCard.innerHTML = `
+        <h2 style="color:#00e5ff">PAUSED</h2>
+        <p>${curLv.name} · ${curLv.diff}</p>
+        <div class="modal-btns" style="margin-top:16px">
+          <button class="bb-btn" style="--c:#2ee66b" id="m-res">▶ RESUME</button>
+          <button class="bb-btn" style="--c:#ffd400" id="m-retry">↻ RESTART</button>
+          ${backEd}
+          <button class="bb-btn" style="--c:#ff3b5c" id="m-menu">☰ LEVELS</button>
+        </div>`;
+      modalEl.classList.remove('hide');
+      document.getElementById('m-res').onclick = () => togglePause();
+      document.getElementById('m-retry').onclick = () => restartCurrent();
+      const edb = document.getElementById('m-ed');
+      if (edb) edb.onclick = () => openBuilder(curLv.customObj);
+      document.getElementById('m-menu').onclick = () => backToMenu();
+    } else if (state === 'pause') {
+      modalEl.classList.add('hide');
+      state = 'play';
+      if (useFallbackClock) fallbackStartPerf = performance.now() - songTime * 1000;
+      if (audioEl) audioEl.play().catch(() => {});
+    }
+  }
+
+  function backToMenu() {
+    stopMusic();
+    edPlaying = false;
+    activeDragNote = null;
+    state = 'menu';
+    hudEl.classList.add('hide');
+    comboCorner.classList.add('hide');
+    builderTopEl.classList.add('hide');
+    builderBarEl.classList.add('hide');
+    songModalEl.classList.add('hide');
+    modalEl.classList.add('hide');
+    menuEl.classList.remove('hide');
+    resize();
+    renderMenu();
+  }
+
+  async function launchPlayWithNotes(lv, builtNotes) {
+    stopPreview();
+    edPlaying = false;
+    curLv = lv;
+    notes = builtNotes;
+    score = 0; combo = 0; maxCombo = 0;
+    misses = 0; n300 = 0; n100 = 0; n50 = 0;
+    shake = 0; redFlash = 0; beatPulse = 0;
+    particles = []; popups = []; shockwaves = []; cursorTrail = [];
+    activeDragNote = null;
+    songTime = 0;
+    useFallbackClock = false;
+
+    menuEl.classList.add('hide');
+    modalEl.classList.add('hide');
+    builderTopEl.classList.add('hide');
+    builderBarEl.classList.add('hide');
+    songModalEl.classList.add('hide');
+    hudEl.classList.remove('hide');
+    comboCorner.classList.remove('hide');
     state = 'play';
+    resize();
+    updateHud();
+
+    const ae = ensureAudioEl();
+    ae.pause();
+    ae.src = lv.src;
+    ae.currentTime = 0;
     fallbackStartPerf = performance.now();
 
     try {
-      await audioEl.play();
+      await ae.play();
     } catch (_) {
-      // Headless / autoplay-restricted fallback clock so game still runs smoothly
       useFallbackClock = true;
       fallbackStartPerf = performance.now();
     }
+  }
+
+  async function startLevel(idx) {
+    const lv = LEVELS[Math.max(0, Math.min(LEVELS.length - 1, idx))];
+    await launchPlayWithNotes(lv, makeBeatmap(lv));
+  }
+
+  async function startCustomLevel(clv, fromBuilder) {
+    if (!clv || !clv.blocks || !clv.blocks.length) return;
+    const src = window.BeatBashSongs ? await BeatBashSongs.resolveSongSrc(clv.song) : (clv.song && clv.song.src || '');
+    const sorted = clv.blocks.slice().sort((a, b) => a.hitTime - b.hitTime);
+    const built = sorted.map((b, i) => {
+      const col = COMBO_COLS[Math.floor(i / 4) % COMBO_COLS.length];
+      const num = (i % 4) + 1;
+      const hitTime = Math.max(0.85, +b.hitTime || 1);
+      if (b.type === 'slider') {
+        const dur = Math.max(0.55, +b.dur || 1.1);
+        return {
+          type: 'slider',
+          x: clampX(b.x), y: clampY(b.y),
+          cx: clampX(b.cx != null ? b.cx : (b.x + b.ex) / 2),
+          cy: clampY(b.cy != null ? b.cy : (b.y + b.ey) / 2),
+          ex: clampX(b.ex), ey: clampY(b.ey),
+          appearTime: hitTime - PERFECT_AT,
+          hitTime,
+          expireTime: hitTime - PERFECT_AT + APPEAR_SEC,
+          dur,
+          endTime: hitTime + dur,
+          num, col, state: 'pending', progress: 0, lastTick: 0, pointerId: null, hitAt: 0, judge: ''
+        };
+      }
+      return {
+        type: 'circle',
+        x: clampX(b.x), y: clampY(b.y),
+        appearTime: hitTime - PERFECT_AT,
+        hitTime,
+        expireTime: hitTime - PERFECT_AT + APPEAR_SEC,
+        num, col, state: 'pending', hitAt: 0, judge: ''
+      };
+    });
+    const lastEnd = built.reduce((m, n) => Math.max(m, n.type === 'slider' ? n.endTime : n.hitTime), 5);
+    const dur = Math.max(lastEnd + 2.5, (clv.song && clv.song.dur) || 60);
+    const lv = {
+      id: clv.id || 'custom_tmp',
+      num: 0,
+      name: clv.name || 'Custom Level',
+      diff: 'CUSTOM',
+      col: '#00e5ff',
+      src,
+      dur,
+      bpm: (clv.song && clv.song.bpm) || 120,
+      offset: 0,
+      radius: clv.radius || 46,
+      gp: 0,
+      isCustom: true,
+      customObj: clv,
+      fromBuilder: !!fromBuilder
+    };
+    await launchPlayWithNotes(lv, built);
   }
 
   // ---- Input Handling (Mouse, Multi-Touch, and osu! Z/X Keys) ----
@@ -1307,21 +1617,444 @@
     }
   }
 
+  // ---- Level Builder State & Engine ----
+  let edId = '';
+  let edTool = 'circle'; // circle | slider | erase
+  let edSong = null;     // { id, name, artist, kind, src, dur, bpm, blobUrl? }
+  let edBlocks = [];     // [{ type, x, y, cx, cy, ex, ey, hitTime, dur }]
+  let edTime = 1.5;
+  let edPlaying = false;
+  let edFallbackStart = 0;
+  let edUseFallback = false;
+  let edSliderDraft = null; // { x, y, ex, ey, hitTime, pid }
+  let edScrubbing = false;
+  let smTab = 'real';
+  let smPreviewEl = null, smPreviewId = '';
+
+  function fmtTime(sec) {
+    sec = Math.max(0, sec || 0);
+    const m = Math.floor(sec / 60);
+    const s = (sec % 60).toFixed(1).padStart(4, '0');
+    return `${m}:${s}`;
+  }
+
+  function stopSmPreview() {
+    if (smPreviewEl) {
+      try { smPreviewEl.pause(); smPreviewEl.currentTime = 0; } catch (_) {}
+      smPreviewEl = null;
+    }
+    smPreviewId = '';
+  }
+
+  function edSetTool(t) {
+    edTool = t;
+    document.getElementById('ed-tool-circle').classList.toggle('on', t === 'circle');
+    document.getElementById('ed-tool-slider').classList.toggle('on', t === 'slider');
+    document.getElementById('ed-tool-erase').classList.toggle('on', t === 'erase');
+  }
+
+  function edUpdateBar() {
+    const dur = Math.max(1, (edSong && edSong.dur) || 60);
+    const pct = Math.max(0, Math.min(100, (edTime / dur) * 100));
+    edFillEl.style.width = pct.toFixed(2) + '%';
+    edHeadEl.style.left = pct.toFixed(2) + '%';
+    edTimeEl.textContent = `${fmtTime(edTime)} / ${fmtTime(dur)}`;
+    edCountEl.textContent = `${edBlocks.length} block${edBlocks.length === 1 ? '' : 's'}`;
+    edPlayBtn.textContent = edPlaying ? '⏸ PAUSE' : '▶ PLAY SONG';
+    edPlayBtn.classList.toggle('go', !edPlaying);
+    edPlayBtn.classList.toggle('on', edPlaying);
+  }
+
+  function edRenderTicks() {
+    const dur = Math.max(1, (edSong && edSong.dur) || 60);
+    edTicksEl.innerHTML = edBlocks.map(b => {
+      const p = Math.max(0, Math.min(100, (b.hitTime / dur) * 100));
+      const c = b.type === 'slider' ? '#ffd400' : '#00e5ff';
+      const w = b.type === 'slider' ? Math.max(4, (b.dur / dur) * 100) + '%' : '3px';
+      return `<span class="ed-tick" style="left:${p.toFixed(2)}%;width:${w};background:${c}"></span>`;
+    }).join('');
+    edUpdateBar();
+  }
+
+  function edSetTime(t) {
+    const dur = Math.max(1, (edSong && edSong.dur) || 60);
+    edTime = Math.max(0, Math.min(dur, t));
+    if (audioEl && audioEl.src) {
+      try { audioEl.currentTime = edTime; } catch (_) {}
+    }
+    if (edPlaying) edFallbackStart = performance.now() - edTime * 1000;
+    edUpdateBar();
+  }
+
+  async function edTogglePlay() {
+    if (!edSong) return;
+    if (edPlaying) {
+      edPlaying = false;
+      if (audioEl) try { audioEl.pause(); } catch (_) {}
+      edUpdateBar();
+      return;
+    }
+    const ae = ensureAudioEl();
+    if (!ae.src) await loadBuilderSong(edSong, false);
+    const dur = Math.max(1, edSong.dur || 60);
+    if (edTime >= dur - 0.3) edTime = 0;
+    const targetTime = edTime;
+    edPlaying = true;
+    edUseFallback = false;
+    edFallbackStart = performance.now() - targetTime * 1000;
+    edUpdateBar();
+    try {
+      if (ae.readyState < 1) {
+        await new Promise(res => {
+          const done = () => { ae.removeEventListener('loadedmetadata', done); res(); };
+          ae.addEventListener('loadedmetadata', done);
+          setTimeout(done, 1500);
+        });
+      }
+      ae.currentTime = targetTime;
+      await ae.play();
+      if (Math.abs((ae.currentTime || 0) - targetTime) > 0.35) {
+        try { ae.currentTime = targetTime; } catch (_) {}
+      }
+    } catch (_) {
+      edUseFallback = true;
+      edFallbackStart = performance.now() - targetTime * 1000;
+    }
+  }
+
+  async function loadBuilderSong(songMeta, resetTime) {
+    edPlaying = false;
+    stopSmPreview();
+    edSong = Object.assign({}, songMeta);
+    edSongLbl.textContent = '⏳ Loading ' + (edSong.name || 'song') + '...';
+    const src = window.BeatBashSongs ? await BeatBashSongs.resolveSongSrc(edSong) : (edSong.src || '');
+    const ae = ensureAudioEl();
+    ae.pause();
+    if (src) {
+      ae.src = src;
+      ae.load();
+      ae.onloadedmetadata = () => {
+        if (isFinite(ae.duration) && ae.duration > 1) {
+          edSong.dur = Math.round(ae.duration * 10) / 10;
+          edRenderTicks();
+        }
+      };
+    }
+    edSongLbl.textContent = (edSong.kind === 'classical' ? '🎻 ' : (edSong.kind === 'file' ? '📁 ' : '🎹 ')) + (edSong.name || 'Song');
+    if (resetTime) edTime = 1.5;
+    edRenderTicks();
+  }
+
+  async function openBuilder(existingCustom) {
+    stopPreview();
+    stopSmPreview();
+    stopMusic();
+    activeDragNote = null;
+    edPlaying = false;
+    edSliderDraft = null;
+    particles = []; popups = []; shockwaves = []; cursorTrail = [];
+
+    if (existingCustom) {
+      edId = existingCustom.id || ('bb_' + Date.now().toString(36));
+      edNameEl.value = existingCustom.name || 'My Custom Level';
+      edBlocks = (existingCustom.blocks || []).map(b => Object.assign({}, b));
+      edSong = Object.assign({}, existingCustom.song || (window.BeatBashSongs ? BeatBashSongs.REAL_INSTRUMENTALS[0] : LEVELS[0]));
+    } else if (!edSong) {
+      edId = 'bb_' + Date.now().toString(36);
+      edNameEl.value = 'My Custom Level';
+      edBlocks = [];
+      edSong = Object.assign({}, window.BeatBashSongs ? BeatBashSongs.REAL_INSTRUMENTALS[0] : LEVELS[0]);
+    }
+
+    state = 'build';
+    menuEl.classList.add('hide');
+    modalEl.classList.add('hide');
+    hudEl.classList.add('hide');
+    comboCorner.classList.add('hide');
+    songModalEl.classList.add('hide');
+    builderTopEl.classList.remove('hide');
+    builderBarEl.classList.remove('hide');
+    resize();
+    await loadBuilderSong(edSong, !existingCustom);
+    edSetTool('circle');
+  }
+
+  function edPlaceCircle(vx, vy) {
+    const x = clampX(vx), y = clampY(vy);
+    const hitTime = Math.max(0.25, Math.round(edTime * 100) / 100);
+    edBlocks.push({ type: 'circle', x: Math.round(x), y: Math.round(y), hitTime });
+    edBlocks.sort((a, b) => a.hitTime - b.hitTime);
+    spawnWave(x, y, '#00e5ff', 28, 76);
+    spawnBurst(x, y, '#00e5ff', 10, 0.8);
+    playHitSound('perfect', edBlocks.length);
+    edRenderTicks();
+  }
+
+  function edEraseAt(vx, vy) {
+    let bestIdx = -1, bestD = 62;
+    for (let i = 0; i < edBlocks.length; i++) {
+      const b = edBlocks[i];
+      if (Math.abs(b.hitTime - edTime) > 1.25 && !(b.type === 'slider' && edTime >= b.hitTime - 1 && edTime <= b.hitTime + (b.dur || 1) + 0.3)) continue;
+      const d = Math.hypot(vx - b.x, vy - b.y);
+      const dEnd = b.type === 'slider' ? Math.hypot(vx - b.ex, vy - b.ey) : 9999;
+      const md = Math.min(d, dEnd);
+      if (md < bestD) { bestD = md; bestIdx = i; }
+    }
+    if (bestIdx >= 0) {
+      const rem = edBlocks.splice(bestIdx, 1)[0];
+      spawnBurst(rem.x, rem.y, '#ff3b5c', 10, 0.7);
+      playHitSound('tick', 1);
+      edRenderTicks();
+    }
+  }
+
+  function buildCustomObj() {
+    const name = (edNameEl.value || 'My Custom Level').trim().slice(0, 28) || 'My Custom Level';
+    const songCopy = {
+      id: edSong.id, name: edSong.name, artist: edSong.artist || '',
+      kind: edSong.kind || 'real', src: edSong.kind === 'real' ? edSong.src : '',
+      dur: edSong.dur || 60, bpm: edSong.bpm || 120
+    };
+    return {
+      id: edId || ('bb_' + Date.now().toString(36)),
+      name,
+      song: songCopy,
+      radius: 46,
+      blocks: edBlocks.slice().sort((a, b) => a.hitTime - b.hitTime),
+      updatedAt: Date.now()
+    };
+  }
+
+  function saveCurrentCustomLevel(showToast) {
+    const obj = buildCustomObj();
+    edId = obj.id;
+    const idx = customLevels.findIndex(c => c.id === obj.id);
+    if (idx >= 0) customLevels[idx] = obj;
+    else customLevels.unshift(obj);
+    saveCustomLevels();
+    if (showToast) {
+      spawnPopup(VW / 2, VH / 2, 'SAVED!', '#2ee66b', true);
+      playHitSound('sliderClear', 5);
+    }
+    return obj;
+  }
+
+  // ---- Song Picker Modal (10 Real No-Word + 20 Classical + Choose File) ----
+  function openSongModal() {
+    if (edPlaying) edTogglePlay();
+    stopSmPreview();
+    songModalEl.classList.remove('hide');
+    renderSongModal();
+  }
+
+  async function toggleSmPreview(songMeta) {
+    if (smPreviewId === songMeta.id) { stopSmPreview(); renderSongModal(); return; }
+    stopSmPreview();
+    smPreviewId = songMeta.id;
+    renderSongModal();
+    const src = window.BeatBashSongs ? await BeatBashSongs.resolveSongSrc(songMeta) : songMeta.src;
+    if (!src || smPreviewId !== songMeta.id) return;
+    smPreviewEl = new Audio(src);
+    smPreviewEl.volume = musicVol;
+    smPreviewEl.play().catch(() => {});
+    smPreviewEl.onended = () => { stopSmPreview(); renderSongModal(); };
+  }
+
+  function renderSongModal() {
+    document.querySelectorAll('.sm-tab').forEach(t => t.classList.toggle('on', t.dataset.smtab === smTab));
+    if (smTab === 'file') {
+      const curFile = edSong && edSong.kind === 'file' ? `<p style="color:#2ee66b;font-weight:800;margin:8px 0 0">Current file: ${edSong.name}</p>` : '';
+      smListEl.innerHTML = `
+        <div class="sm-drop" id="sm-pick-file">
+          <div style="font-size:34px;margin-bottom:6px">📁</div>
+          <div style="font-weight:900;font-size:15px;color:#fff">Click or Tap to Choose an Audio File</div>
+          <div style="font-size:12px;color:#94a3b8;margin-top:4px">MP3, WAV, M4A, OGG — works on desktop &amp; mobile!</div>
+          ${curFile}
+        </div>`;
+      document.getElementById('sm-pick-file').onclick = () => edFileIn.click();
+      return;
+    }
+    const list = smTab === 'real'
+      ? (window.BeatBashSongs ? BeatBashSongs.REAL_INSTRUMENTALS : [])
+      : (window.BeatBashSongs ? BeatBashSongs.CLASSICAL_SONGS : []);
+    smListEl.innerHTML = list.map((s, i) => {
+      const isAct = edSong && edSong.id === s.id;
+      const isPv = smPreviewId === s.id;
+      const tag = smTab === 'real' ? 'No-Word Instrumental' : 'Classical';
+      return `
+        <div class="sm-row${isAct ? ' act' : ''}">
+          <div class="sm-info">
+            <div class="sm-name">${i + 1}. ${s.name}</div>
+            <div class="sm-sub">${s.artist} · ${tag} · ${s.bpm} BPM · ${s.dur}s</div>
+          </div>
+          <div class="sm-acts">
+            <button class="ed-btn${isPv ? ' on' : ''}" data-smpv="${s.id}" type="button">${isPv ? '■' : '♪'}</button>
+            <button class="ed-btn go" data-smuse="${s.id}" type="button">${isAct ? '✓ USING' : 'USE'}</button>
+          </div>
+        </div>`;
+    }).join('');
+    smListEl.querySelectorAll('[data-smpv]').forEach(btn => {
+      btn.onclick = () => {
+        const s = list.find(x => x.id === btn.dataset.smpv);
+        if (s) toggleSmPreview(Object.assign({ kind: smTab }, s));
+      };
+    });
+    smListEl.querySelectorAll('[data-smuse]').forEach(btn => {
+      btn.onclick = async () => {
+        const s = list.find(x => x.id === btn.dataset.smuse);
+        if (!s) return;
+        stopSmPreview();
+        songModalEl.classList.add('hide');
+        await loadBuilderSong(Object.assign({ kind: smTab }, s), true);
+      };
+    });
+  }
+
+  document.querySelectorAll('.sm-tab').forEach(btn => {
+    btn.onclick = () => { smTab = btn.dataset.smtab; stopSmPreview(); renderSongModal(); };
+  });
+  document.getElementById('sm-close').onclick = () => { stopSmPreview(); songModalEl.classList.add('hide'); };
+  edFileIn.onchange = async () => {
+    const file = edFileIn.files && edFileIn.files[0];
+    if (!file) return;
+    const fid = 'file_' + Date.now().toString(36);
+    const url = URL.createObjectURL(file);
+    if (window.BeatBashSongs) {
+      BeatBashSongs.setUserBlobUrl(fid, url);
+      BeatBashSongs.saveUserAudio(fid, file);
+    }
+    const cleanName = file.name.replace(/\.[^.]+$/, '').slice(0, 32) || 'My Audio';
+    stopSmPreview();
+    songModalEl.classList.add('hide');
+    await loadBuilderSong({ id: fid, name: cleanName, artist: 'Local File', kind: 'file', blobUrl: url, dur: 60, bpm: 120 }, true);
+    edFileIn.value = '';
+  };
+
+  // Builder button bindings
+  document.getElementById('btn-open-builder').onclick = () => openBuilder(null);
+  document.getElementById('ed-menu').onclick = () => backToMenu();
+  document.getElementById('ed-song-btn').onclick = () => openSongModal();
+  document.getElementById('ed-tool-circle').onclick = () => edSetTool('circle');
+  document.getElementById('ed-tool-slider').onclick = () => edSetTool('slider');
+  document.getElementById('ed-tool-erase').onclick = () => edSetTool('erase');
+  document.getElementById('ed-undo').onclick = () => { if (edBlocks.length) { edBlocks.pop(); edRenderTicks(); } };
+  document.getElementById('ed-clear').onclick = () => { edBlocks = []; edRenderTicks(); };
+  document.getElementById('ed-save').onclick = () => saveCurrentCustomLevel(true);
+  document.getElementById('ed-test').onclick = () => {
+    if (!edBlocks.length) {
+      spawnPopup(VW / 2, VH / 2, 'PLACE BLOCKS FIRST!', '#ffd400', true);
+      return;
+    }
+    const obj = saveCurrentCustomLevel(false);
+    startCustomLevel(obj, true);
+  };
+  document.getElementById('ed-play-btn').onclick = () => edTogglePlay();
+
+  // Click / drag on the Song Timeline Bar to jump anywhere in the song!
+  function scrubFromClientX(clientX) {
+    const r = edTrackEl.getBoundingClientRect();
+    const frac = Math.max(0, Math.min(1, (clientX - r.left) / Math.max(1, r.width)));
+    const dur = Math.max(1, (edSong && edSong.dur) || 60);
+    edSetTime(frac * dur);
+  }
+  edTrackEl.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    edScrubbing = true;
+    try { edTrackEl.setPointerCapture(e.pointerId); } catch (_) {}
+    scrubFromClientX(e.clientX);
+  });
+  edTrackEl.addEventListener('pointermove', e => {
+    if (edScrubbing) scrubFromClientX(e.clientX);
+  });
+  edTrackEl.addEventListener('pointerup', () => { edScrubbing = false; });
+  edTrackEl.addEventListener('pointercancel', () => { edScrubbing = false; });
+
+  // ---- Canvas Pointer & Keyboard Handlers (Play + Builder!) ----
   cv.addEventListener('pointerdown', e => {
     e.preventDefault();
     try { cv.setPointerCapture(e.pointerId); } catch (_) {}
     const p = screenToVirtual(e.clientX, e.clientY);
+    if (state === 'build') {
+      if (e.button === 2 || edTool === 'erase') {
+        edEraseAt(p.x, p.y);
+      } else if (edTool === 'circle') {
+        edPlaceCircle(p.x, p.y);
+      } else if (edTool === 'slider') {
+        edSliderDraft = {
+          x: clampX(p.x), y: clampY(p.y),
+          ex: clampX(p.x), ey: clampY(p.y),
+          hitTime: Math.max(0.85, Math.round(edTime * 100) / 100),
+          pid: e.pointerId
+        };
+      }
+      return;
+    }
     handlePress(p.x, p.y, e.pointerId);
   });
   cv.addEventListener('pointermove', e => {
     const p = screenToVirtual(e.clientX, e.clientY);
+    if (state === 'build') {
+      if (edSliderDraft && edSliderDraft.pid === e.pointerId) {
+        edSliderDraft.ex = clampX(p.x);
+        edSliderDraft.ey = clampY(p.y);
+      }
+      return;
+    }
     handleMove(p.x, p.y, e.pointerId);
   });
-  cv.addEventListener('pointerup', e => handleRelease(e.pointerId));
-  cv.addEventListener('pointercancel', e => handleRelease(e.pointerId));
+  cv.addEventListener('pointerup', e => {
+    if (state === 'build') {
+      if (edSliderDraft && edSliderDraft.pid === e.pointerId) {
+        const d = edSliderDraft;
+        edSliderDraft = null;
+        const dist = Math.hypot(d.ex - d.x, d.ey - d.y);
+        if (dist < 42) {
+          edPlaceCircle(d.x, d.y);
+        } else {
+          const dur = edPlaying
+            ? Math.max(0.65, Math.min(3.5, Math.round((edTime - d.hitTime) * 100) / 100))
+            : Math.max(0.75, Math.min(2.6, Math.round((dist / 240) * 100) / 100));
+          const mx = (d.x + d.ex) / 2, my = (d.y + d.ey) / 2;
+          edBlocks.push({
+            type: 'slider',
+            x: Math.round(d.x), y: Math.round(d.y),
+            cx: Math.round(mx), cy: Math.round(my),
+            ex: Math.round(d.ex), ey: Math.round(d.ey),
+            hitTime: d.hitTime, dur
+          });
+          edBlocks.sort((a, b) => a.hitTime - b.hitTime);
+          spawnWave(d.ex, d.ey, '#ffd400', 28, 76);
+          spawnBurst(d.ex, d.ey, '#ffd400', 12, 0.85);
+          playHitSound('sliderClear', edBlocks.length);
+          edRenderTicks();
+        }
+      }
+      return;
+    }
+    handleRelease(e.pointerId);
+  });
+  cv.addEventListener('pointercancel', e => {
+    if (state === 'build') { edSliderDraft = null; return; }
+    handleRelease(e.pointerId);
+  });
 
   window.addEventListener('keydown', e => {
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
     if (e.repeat) return;
+    if (state === 'build') {
+      if (e.key === ' ') { e.preventDefault(); edTogglePlay(); return; }
+      if (e.key === 'ArrowRight') { e.preventDefault(); edSetTime(edTime + 0.25); return; }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); edSetTime(edTime - 0.25); return; }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (edBlocks.length) { edBlocks.pop(); edRenderTicks(); }
+        return;
+      }
+      if (e.key === 'Escape' && !songModalEl.classList.contains('hide')) {
+        stopSmPreview(); songModalEl.classList.add('hide');
+      }
+      return;
+    }
     if (e.key === 'Escape' || e.key === ' ') {
       if (state === 'play' || state === 'pause') { e.preventDefault(); togglePause(); }
       return;
@@ -1342,6 +2075,7 @@
     if (musicGain) musicGain.gain.value = musicVol;
     if (audioEl && !musicGain) audioEl.volume = musicVol;
     if (previewEl) previewEl.volume = musicVol;
+    if (smPreviewEl) smPreviewEl.volume = musicVol;
   };
   document.getElementById('vol-sfx').oninput = e => { sfxVol = (+e.target.value) / 100; };
 
@@ -1382,6 +2116,65 @@
     lvListEl.querySelectorAll('[data-pv]').forEach(btn => {
       btn.onclick = () => togglePreview(btn.dataset.pv);
     });
+
+    // Render saved custom levels
+    if (customLevels.length) {
+      customSecEl.style.display = '';
+      customCntEl.textContent = customLevels.length + ' saved';
+      customListEl.innerHTML = customLevels.map(cl => {
+        const sName = (cl.song && cl.song.name) || 'Custom Song';
+        const cnt = (cl.blocks && cl.blocks.length) || 0;
+        const b = bestMap[cl.id];
+        const bTxt = b ? `<span class="lv-best">Best: <b style="color:#00e5ff">${b.grade}</b> · ${b.score.toLocaleString()}</span>` : '';
+        return `
+          <div class="lv-card" style="--c:#00e5ff">
+            <div class="lv-num">★</div>
+            <div class="lv-info">
+              <div class="lv-top">
+                <span class="lv-name">${cl.name}</span>
+                <span class="lv-diff">CUSTOM</span>
+              </div>
+              <div class="lv-meta">
+                <span>♪ ${sName}</span>
+                <span>${cnt} blocks</span>
+                ${bTxt}
+              </div>
+            </div>
+            <div class="lv-acts">
+              <button class="bb-btn pv" data-ced="${cl.id}" type="button" title="Edit level">✎</button>
+              <button class="bb-btn pv" data-cdel="${cl.id}" type="button" style="border-color:rgba(255,59,92,0.45);color:#fda4af" title="Delete level">✕</button>
+              <button class="bb-btn" style="--c:#00e5ff" data-cplay="${cl.id}" type="button">▶ PLAY</button>
+            </div>
+          </div>`;
+      }).join('');
+      customListEl.querySelectorAll('[data-cplay]').forEach(btn => {
+        btn.onclick = () => {
+          const cl = customLevels.find(x => x.id === btn.dataset.cplay);
+          if (cl) startCustomLevel(cl, false);
+        };
+      });
+      customListEl.querySelectorAll('[data-ced]').forEach(btn => {
+        btn.onclick = () => {
+          const cl = customLevels.find(x => x.id === btn.dataset.ced);
+          if (cl) openBuilder(cl);
+        };
+      });
+      customListEl.querySelectorAll('[data-cdel]').forEach(btn => {
+        btn.onclick = () => {
+          const idx = customLevels.findIndex(x => x.id === btn.dataset.cdel);
+          if (idx >= 0) {
+            const rem = customLevels.splice(idx, 1)[0];
+            if (rem.song && rem.song.kind === 'file' && window.BeatBashSongs) {
+              BeatBashSongs.deleteUserAudio(rem.song.id);
+            }
+            saveCustomLevels();
+            renderMenu();
+          }
+        };
+      });
+    } else {
+      customSecEl.style.display = 'none';
+    }
   }
   renderMenu();
 
@@ -1411,6 +2204,32 @@
     for (let i = cursorTrail.length - 1; i >= 0; i--) {
       cursorTrail[i].life -= 4.5 * dt;
       if (cursorTrail[i].life <= 0) cursorTrail.splice(i, 1);
+    }
+
+    if (state === 'build') {
+      if (edPlaying && edSong) {
+        const dur = Math.max(1, edSong.dur || 60);
+        if (!edUseFallback && audioEl && !audioEl.paused && audioEl.currentTime > 0) {
+          edTime = audioEl.currentTime;
+        } else {
+          edTime = (performance.now() - edFallbackStart) / 1000;
+        }
+        if (edTime >= dur) {
+          edTime = dur;
+          edPlaying = false;
+          if (audioEl) try { audioEl.pause(); } catch (_) {}
+        }
+        edUpdateBar();
+        if (analyser && freqData) {
+          analyser.getByteFrequencyData(freqData);
+          let bass = 0;
+          for (let i = 0; i < 8; i++) bass += freqData[i];
+          beatPulse = bass / (8 * 255);
+        }
+      } else {
+        beatPulse *= Math.pow(0.05, dt);
+      }
+      return;
     }
 
     if (state !== 'play' || !curLv) return;
@@ -1661,6 +2480,98 @@
       ctx.restore();
     }
 
+    if (state === 'build') {
+      ctx.save();
+      ctx.translate(pfX, pfY);
+      ctx.scale(pfScale, pfScale);
+
+      // Builder playfield frame & subtle alignment grid
+      ctx.fillStyle = 'rgba(8, 12, 26, 0.42)';
+      ctx.fillRect(10, 10, VW - 20, VH - 20);
+      ctx.strokeStyle = 'rgba(0, 229, 255, 0.25)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(10, 10, VW - 20, VH - 20);
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let gx = 100; gx < VW; gx += 100) { ctx.moveTo(gx, 10); ctx.lineTo(gx, VH - 10); }
+      for (let gy = 100; gy < VH; gy += 100) { ctx.moveTo(10, gy); ctx.lineTo(VW - 10, gy); }
+      ctx.stroke();
+
+      // Render all blocks visible near current builder song time edTime
+      const savedSongTime = songTime;
+      songTime = edTime;
+      const R = 46;
+      const vis = [];
+      for (let i = 0; i < edBlocks.length; i++) {
+        const b = edBlocks[i];
+        const appear = b.hitTime - PERFECT_AT;
+        const end = b.type === 'slider' ? (b.hitTime + (b.dur || 1.1) + 0.15) : (appear + APPEAR_SEC + 0.12);
+        if (edTime >= appear - 0.15 && edTime <= end) {
+          vis.push({ b, idx: i, appear });
+        }
+      }
+      for (let i = vis.length - 1; i >= 0; i--) {
+        const { b, idx, appear } = vis[i];
+        const cCol = COMBO_COLS[Math.floor(idx / 4) % COMBO_COLS.length];
+        const num = (idx % 4) + 1;
+        const el = Math.max(0.05, Math.min(PERFECT_AT, edTime - appear));
+        if (b.type === 'slider') {
+          drawSlider({
+            type: 'slider', x: b.x, y: b.y,
+            cx: b.cx != null ? b.cx : (b.x + b.ex) / 2,
+            cy: b.cy != null ? b.cy : (b.y + b.ey) / 2,
+            ex: b.ex, ey: b.ey,
+            appearTime: appear, hitTime: b.hitTime, dur: b.dur || 1.1,
+            num, col: cCol, state: 'pending', progress: 0
+          }, R);
+        } else {
+          drawHitCircleHead(b.x, b.y, R, cCol, num, el);
+        }
+      }
+      // Live slider drag preview while creating a slider
+      if (edSliderDraft) {
+        const d = edSliderDraft;
+        drawSlider({
+          type: 'slider', x: d.x, y: d.y,
+          cx: (d.x + d.ex) / 2, cy: (d.y + d.ey) / 2,
+          ex: d.ex, ey: d.ey,
+          appearTime: edTime - PERFECT_AT, hitTime: edTime, dur: 1.2,
+          num: '+', col: '#ffd400', state: 'pending', progress: 0
+        }, R);
+      }
+      songTime = savedSongTime;
+
+      // Shockwaves, particles & popups in builder
+      for (const w of shockwaves) {
+        const r = w.r0 + (w.r1 - w.r0) * (1 - w.life);
+        ctx.save(); ctx.globalAlpha = Math.max(0, w.life);
+        ctx.strokeStyle = w.col; ctx.lineWidth = 5 * w.life;
+        ctx.beginPath(); ctx.arc(w.x, w.y, r, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      }
+      for (const p of particles) {
+        ctx.save(); ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      }
+      for (const p of popups) {
+        ctx.save(); ctx.globalAlpha = Math.max(0, p.life);
+        ctx.font = `900 ${p.big ? 28 : 22}px system-ui, sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.lineWidth = 5;
+        ctx.strokeText(p.txt, p.x, p.y); ctx.fillStyle = p.col; ctx.fillText(p.txt, p.x, p.y); ctx.restore();
+      }
+
+      if (!edBlocks.length && !edSliderDraft) {
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        ctx.font = '800 22px system-ui, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('Press ▶ PLAY SONG below & click anywhere here to place blocks!', VW / 2, VH / 2);
+      }
+      ctx.restore();
+      return;
+    }
+
     if (state !== 'play' && state !== 'pause') return;
 
     // Apply micro-shake & playfield transform
@@ -1785,6 +2696,13 @@
   window.BeatBash = {
     LEVELS,
     startLevel,
+    openBuilder,
+    getBuilderState: () => ({
+      state, edTime, edPlaying, edTool,
+      song: edSong,
+      blocks: edBlocks.slice(),
+      customCount: customLevels.length
+    }),
     getState: () => ({
       state, songTime, score, combo, maxCombo, misses, n300, n100, n50,
       noteCount: notes.length,
