@@ -823,8 +823,8 @@
   }
 </style>
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261222v"></script>
-<script src="./ug-account.js?v=20261222v"></script>
+<script src="./orb-wars-net.js?v=20261222w"></script>
+<script src="./ug-account.js?v=20261222w"></script>
 </head>
 <body>
 <div class="bg-stage" aria-hidden="true">
@@ -869,7 +869,7 @@
       <div class="header-actions">
         <span class="pill-stat" id="count-pill">8 Playable Games</span>
         <span class="rgb-btn-shell" id="ug-admin-shell" style="display:none">
-          <a class="icon-btn" id="ug-admin-btn" href="./admin.html?v=20261222v" style="text-decoration:none;color:#fca5a5;border-color:rgba(248,113,113,.55)">Admin</a>
+          <a class="icon-btn" id="ug-admin-btn" href="./admin.html?v=20261222w" style="text-decoration:none;color:#fca5a5;border-color:rgba(248,113,113,.55)">Admin</a>
         </span>
         <span class="rgb-btn-shell">
           <button class="ug-acc-btn" id="ug-acc-btn" type="button">Account / Sign In</button>
@@ -1202,7 +1202,7 @@ function renderTrending() {
     const g = item.g;
     const rank = idx + 1;
     const rc = rank === 1 ? 'r1' : (rank === 2 ? 'r2' : (rank === 3 ? 'r3' : ''));
-    const url = './' + g.file + '?v=20261222v';
+    const url = './' + g.file + '?v=20261222w';
     return `
       <div class="trend-row">
         <div class="trend-rank ${rc}">#${rank}</div>
@@ -1240,7 +1240,7 @@ function render() {
   countPill.textContent = gameCount ? `${gameCount} Playable ${gameCount === 1 ? 'Game' : 'Games'}` : 'Chat App';
   grid.innerHTML = '';
   list.forEach((g, idx) => {
-    const soloUrl = './' + g.file + '?v=20261222v';
+    const soloUrl = './' + g.file + '?v=20261222w';
     const ps = getGamePlays(g.id);
     const card = document.createElement('article');
     card.className = 'card';

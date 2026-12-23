@@ -124,8 +124,8 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
 .sp-row .sp-r{flex-shrink:0;font-weight:700;display:flex;gap:.4em}
 </style>
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261222v"></script>
-<script src="./ug-account.js?v=20261222v"></script>
+<script src="./orb-wars-net.js?v=20261222w"></script>
+<script src="./ug-account.js?v=20261222w"></script>
 </head><body>
 <div class="bg-stage" aria-hidden="true">
   <div class="bg-orb a"></div>
@@ -772,8 +772,16 @@ function gmPlayerColor(mid,uid,list){
  if(idx>=0)return GM_COLORS[idx%GM_COLORS.length];
  return GM_COLORS[gmTieHash(mid,uid)%GM_COLORS.length];
 }
+const GM_TEST_IDS=new Set(['grm_old','grm_end','grm_live','grm_mxzhmrux_6zt6']);
+const GM_TEST_HOSTS=new Set(['oldhost','endhost','alpha','selfviewtmp','u_host_test1','u_join_test2']);
+function gmIsTestMatch(m){
+ if(!m||!m.id)return true;
+ if(GM_TEST_IDS.has(m.id))return true;
+ const hn=String(m.hostName||m.hostUser||'').toLowerCase(),hu=String(m.hostUid||'').toLowerCase();
+ return GM_TEST_HOSTS.has(hn)||GM_TEST_HOSTS.has(hu);
+}
 function gmIsLiveMatch(m){
- if(!m||!m.id)return false;
+ if(!m||!m.id||gmIsTestMatch(m))return false;
  const now=Date.now(),age=now-(m.updatedAt||m.createdAt||0);
  const pls=gmPlayers[m.id]||[];
  if(m.status==='lobby'||m.status==='countdown'){
