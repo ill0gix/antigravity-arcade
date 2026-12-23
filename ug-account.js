@@ -230,6 +230,7 @@
     'orb-wars.html': 'Orb Wars',
     'hotel-50.html': 'Hotel 50',
     'grid-runner.html': 'Grid Runner',
+    'beatbash.html': 'BeatBash',
     'chance-lab.html': 'Chance Lab',
     'blockforge.html': 'BlockForge',
     'cubeworld.html': 'CubeWorld',
@@ -1301,6 +1302,7 @@
     'portal-defenders-td.html': 'portal-defenders-td',
     'shape-siege.html': 'shape-siege',
     'grid-runner.html': 'grid-runner',
+    'beatbash.html': 'beatbash',
     'cubeworld.html': 'cubeworld',
     'chance-lab.html': 'chance-lab',
     'blockforge.html': 'blockforge'
@@ -1692,7 +1694,7 @@
         <span>@${esc(state.user)} · Main UltimateGames Currency</span>
       </div>
       <div style="font-size:12px;color:#94a3b8;line-height:1.45;margin-bottom:10px">
-        <strong style="color:#e2e8f0">How to earn:</strong> Orb Wars online win (+5) · Grid Runner Lv 1–5 (+1 to +5, repeatable) · Chance Lab Mythic (+3 auto / +15 manual), Godly (+10 auto / +30 manual), or 500 Credits → 1 GP · Every 10 games played (+1).
+        <strong style="color:#e2e8f0">How to earn:</strong> Orb Wars online win (+5) · Grid Runner &amp; BeatBash Lv 1–5 (+1 to +5, repeatable) · Chance Lab Mythic (+3 auto / +15 manual), Godly (+10 auto / +30 manual), or 500 Credits → 1 GP · Every 10 games played (+1).
       </div>
       <label class="ug-gp-lbl" for="ug-gp-to">Send GamePoints to Account</label>
       <select class="ug-gp-sel" id="ug-gp-to">${optsHtml}</select>

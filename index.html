@@ -823,8 +823,8 @@
   }
 </style>
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261222z"></script>
-<script src="./ug-account.js?v=20261222z"></script>
+<script src="./orb-wars-net.js?v=20261223a"></script>
+<script src="./ug-account.js?v=20261223a"></script>
 </head>
 <body>
 <div class="bg-stage" aria-hidden="true">
@@ -869,7 +869,7 @@
       <div class="header-actions">
         <span class="pill-stat" id="count-pill">8 Playable Games</span>
         <span class="rgb-btn-shell" id="ug-admin-shell" style="display:none">
-          <a class="icon-btn" id="ug-admin-btn" href="./admin.html?v=20261222z" style="text-decoration:none;color:#fca5a5;border-color:rgba(248,113,113,.55)">Admin</a>
+          <a class="icon-btn" id="ug-admin-btn" href="./admin.html?v=20261223a" style="text-decoration:none;color:#fca5a5;border-color:rgba(248,113,113,.55)">Admin</a>
         </span>
         <span class="rgb-btn-shell">
           <button class="ug-acc-btn" id="ug-acc-btn" type="button">Account / Sign In</button>
@@ -1071,6 +1071,41 @@ const GAMES = [
     </svg>`
   },
   {
+    id: 'beatbash',
+    title: 'BeatBash',
+    file: 'beatbash.html',
+    genre: 'Action',
+    desc: 'osu!-style rhythm basher with 5 handcrafted beatmaps synced to real songs! Tap glowing circles within 1 second, drag arrow sliders along the track, build insane combos, and survive with 5 lives.',
+    tags: ['5 Real Songs', 'osu! Rhythm', 'Tap & Sliders', '5 Misses Limit'],
+    controls: 'Mouse / Touch · Tap Circles & Drag Arrow Sliders',
+    cover: `<svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="bbBg" cx="50%" cy="50%" r="70%">
+          <stop offset="0%" stop-color="#22103e"/>
+          <stop offset="100%" stop-color="#070812"/>
+        </radialGradient>
+        <linearGradient id="bbSlide" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#00e5ff"/>
+          <stop offset="100%" stop-color="#ff2bd6"/>
+        </linearGradient>
+      </defs>
+      <rect width="320" height="180" fill="url(#bbBg)"/>
+      <path d="M 90 128 Q 168 148 242 96" fill="none" stroke="url(#bbSlide)" stroke-width="34" stroke-linecap="round" opacity="0.32"/>
+      <path d="M 90 128 Q 168 148 242 96" fill="none" stroke="#ffffff" stroke-width="34" stroke-linecap="round" opacity="0.12"/>
+      <path d="M 90 128 Q 168 148 242 96" fill="none" stroke="url(#bbSlide)" stroke-width="4" stroke-dasharray="10 8" stroke-linecap="round"/>
+      <polygon points="174,126 160,120 163,134" fill="#ffffff" opacity="0.95"/>
+      <polygon points="212,113 198,110 204,123" fill="#ffffff" opacity="0.95"/>
+      <circle cx="90" cy="128" r="22" fill="#00e5ff" stroke="#ffffff" stroke-width="3"/>
+      <text x="90" y="134" text-anchor="middle" fill="#06101c" font-family="sans-serif" font-weight="900" font-size="18">2</text>
+      <circle cx="242" cy="96" r="17" fill="#ff2bd6" stroke="#ffffff" stroke-width="2.5" opacity="0.88"/>
+      <circle cx="110" cy="54" r="34" fill="none" stroke="#ffd400" stroke-width="2.5" opacity="0.75"/>
+      <circle cx="110" cy="54" r="22" fill="#ff2bd6" stroke="#ffffff" stroke-width="3"/>
+      <text x="110" y="60" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-weight="900" font-size="18">1</text>
+      <circle cx="226" cy="44" r="19" fill="#2ee66b" stroke="#ffffff" stroke-width="2.5"/>
+      <text x="226" y="50" text-anchor="middle" fill="#04150a" font-family="sans-serif" font-weight="900" font-size="16">3</text>
+    </svg>`
+  },
+  {
     id: 'cubeworld',
     title: 'Cubeworld: Crown of Ten Thousand',
     file: 'cubeworld.html',
@@ -1202,7 +1237,7 @@ function renderTrending() {
     const g = item.g;
     const rank = idx + 1;
     const rc = rank === 1 ? 'r1' : (rank === 2 ? 'r2' : (rank === 3 ? 'r3' : ''));
-    const url = './' + g.file + '?v=20261222z';
+    const url = './' + g.file + '?v=20261223a';
     return `
       <div class="trend-row">
         <div class="trend-rank ${rc}">#${rank}</div>
@@ -1240,7 +1275,7 @@ function render() {
   countPill.textContent = gameCount ? `${gameCount} Playable ${gameCount === 1 ? 'Game' : 'Games'}` : 'Chat App';
   grid.innerHTML = '';
   list.forEach((g, idx) => {
-    const soloUrl = './' + g.file + '?v=20261222z';
+    const soloUrl = './' + g.file + '?v=20261223a';
     const ps = getGamePlays(g.id);
     const card = document.createElement('article');
     card.className = 'card';
