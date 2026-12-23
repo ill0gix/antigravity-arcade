@@ -1906,7 +1906,28 @@
     });
   };
 
+  const OPT_KEY = 'ug_opt_mode_v1';
+  function isOptimized() {
+    try { return localStorage.getItem(OPT_KEY) === '1'; } catch (_) { return false; }
+  }
+  function applyOptimizedAttr(on) {
+    if (typeof document === 'undefined' || !document.documentElement) return;
+    if (on) document.documentElement.setAttribute('data-ug-opt', '1');
+    else document.documentElement.removeAttribute('data-ug-opt');
+    try { window.dispatchEvent(new CustomEvent('ug-opt-change', { detail: { on: !!on } })); } catch (_) {}
+  }
+  function setOptimized(on) {
+    const v = !!on;
+    try { localStorage.setItem(OPT_KEY, v ? '1' : '0'); } catch (_) {}
+    applyOptimizedAttr(v);
+    return v;
+  }
+  function toggleOptimized() {
+    return setOptimized(!isOptimized());
+  }
+
   function installMobileOpt() {
+    applyOptimizedAttr(isOptimized());
     if (typeof document === 'undefined' || document.getElementById('ug-mobile-opt')) return;
     try {
       const st = document.createElement('style');
@@ -1926,30 +1947,61 @@
           user-select: text;
           -webkit-touch-callout: default;
         }
-        @media (max-width: 820px), (hover: none) and (pointer: coarse) {
-          .bg-orb, .screen-rgb-glow, #bg-fx, #bg3d {
-            display: none !important;
-            animation: none !important;
-          }
-          .bg-grid, .screen-rgb-edge, .brand-title, .card, .card::before, .card::after, .pill, .ug-gp-ic {
-            animation: none !important;
-          }
-          .brand-title {
-            filter: none !important;
-          }
-          .card {
-            content-visibility: auto;
-            contain-intrinsic-size: 240px;
-          }
-          .card, .card-inner, .ov, #ug-modal, #ug-gp-hud, #ug-gp-modal, .ug-gp-sheet,
-          .ug-sheet, .ug-adm-banner, .ug-dm-toast, .header-bar, .trend-card, .topbar,
-          .pill, .tab-btn, .ug-acc-btn, .search-wrap, .modal, .panel, .hud {
-            backdrop-filter: none !important;
-            -webkit-backdrop-filter: none !important;
-          }
-          button, a, .card, .ug-btn, .ug-acc-btn, .tab-btn, .pill {
-            transition-duration: 0.06s !important;
-          }
+        html[data-ug-opt="1"] .bg-orb,
+        html[data-ug-opt="1"] .screen-rgb-glow,
+        html[data-ug-opt="1"] #bg-fx,
+        html[data-ug-opt="1"] #bg3d {
+          display: none !important;
+          animation: none !important;
+        }
+        html[data-ug-opt="1"] .bg-grid,
+        html[data-ug-opt="1"] .screen-rgb-edge,
+        html[data-ug-opt="1"] .brand-title,
+        html[data-ug-opt="1"] .card,
+        html[data-ug-opt="1"] .card::before,
+        html[data-ug-opt="1"] .card::after,
+        html[data-ug-opt="1"] .pill,
+        html[data-ug-opt="1"] .ug-gp-ic {
+          animation: none !important;
+        }
+        html[data-ug-opt="1"] .brand-title {
+          filter: none !important;
+        }
+        html[data-ug-opt="1"] .card {
+          content-visibility: auto;
+          contain-intrinsic-size: 240px;
+        }
+        html[data-ug-opt="1"] .card,
+        html[data-ug-opt="1"] .card-inner,
+        html[data-ug-opt="1"] .ov,
+        html[data-ug-opt="1"] #ug-modal,
+        html[data-ug-opt="1"] #ug-gp-hud,
+        html[data-ug-opt="1"] #ug-gp-modal,
+        html[data-ug-opt="1"] .ug-gp-sheet,
+        html[data-ug-opt="1"] .ug-sheet,
+        html[data-ug-opt="1"] .ug-adm-banner,
+        html[data-ug-opt="1"] .ug-dm-toast,
+        html[data-ug-opt="1"] .header-bar,
+        html[data-ug-opt="1"] .trend-card,
+        html[data-ug-opt="1"] .topbar,
+        html[data-ug-opt="1"] .pill,
+        html[data-ug-opt="1"] .tab-btn,
+        html[data-ug-opt="1"] .ug-acc-btn,
+        html[data-ug-opt="1"] .search-wrap,
+        html[data-ug-opt="1"] .modal,
+        html[data-ug-opt="1"] .panel,
+        html[data-ug-opt="1"] .hud {
+          backdrop-filter: none !important;
+          -webkit-backdrop-filter: none !important;
+        }
+        html[data-ug-opt="1"] button,
+        html[data-ug-opt="1"] a,
+        html[data-ug-opt="1"] .card,
+        html[data-ug-opt="1"] .ug-btn,
+        html[data-ug-opt="1"] .ug-acc-btn,
+        html[data-ug-opt="1"] .tab-btn,
+        html[data-ug-opt="1"] .pill {
+          transition-duration: 0.06s !important;
         }
       `;
       (document.head || document.documentElement).appendChild(st);
@@ -1982,6 +2034,9 @@
 
   global.UGAccount = {
     init,
+    isOptimized,
+    setOptimized,
+    toggleOptimized,
     getState,
     isAdminAccount,
     isBanned: () => !!state.banned,

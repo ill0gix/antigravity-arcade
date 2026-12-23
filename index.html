@@ -823,8 +823,8 @@
   }
 </style>
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261222q"></script>
-<script src="./ug-account.js?v=20261222q"></script>
+<script src="./orb-wars-net.js?v=20261222r"></script>
+<script src="./ug-account.js?v=20261222r"></script>
 </head>
 <body>
 <div class="bg-stage" aria-hidden="true">
@@ -869,13 +869,16 @@
       <div class="header-actions">
         <span class="pill-stat" id="count-pill">8 Playable Games</span>
         <span class="rgb-btn-shell" id="ug-admin-shell" style="display:none">
-          <a class="icon-btn" id="ug-admin-btn" href="./admin.html?v=20261222q" style="text-decoration:none;color:#fca5a5;border-color:rgba(248,113,113,.55)">Admin</a>
+          <a class="icon-btn" id="ug-admin-btn" href="./admin.html?v=20261222r" style="text-decoration:none;color:#fca5a5;border-color:rgba(248,113,113,.55)">Admin</a>
         </span>
         <span class="rgb-btn-shell">
           <button class="ug-acc-btn" id="ug-acc-btn" type="button">Account / Sign In</button>
         </span>
         <span class="rgb-btn-shell">
           <button class="icon-btn" id="theme-btn" type="button" aria-label="Toggle glow intensity">RGB: MAX</button>
+        </span>
+        <span class="rgb-btn-shell">
+          <button class="icon-btn" id="opt-btn" type="button" aria-label="Toggle Optimized Mode">Optimized: OFF</button>
         </span>
       </div>
     </header>
@@ -1199,7 +1202,7 @@ function renderTrending() {
     const g = item.g;
     const rank = idx + 1;
     const rc = rank === 1 ? 'r1' : (rank === 2 ? 'r2' : (rank === 3 ? 'r3' : ''));
-    const url = './' + g.file + '?v=20261222q';
+    const url = './' + g.file + '?v=20261222r';
     return `
       <div class="trend-row">
         <div class="trend-rank ${rc}">#${rank}</div>
@@ -1237,7 +1240,7 @@ function render() {
   countPill.textContent = gameCount ? `${gameCount} Playable ${gameCount === 1 ? 'Game' : 'Games'}` : 'Chat App';
   grid.innerHTML = '';
   list.forEach((g, idx) => {
-    const soloUrl = './' + g.file + '?v=20261222q';
+    const soloUrl = './' + g.file + '?v=20261222r';
     const ps = getGamePlays(g.id);
     const card = document.createElement('article');
     card.className = 'card';
@@ -1311,19 +1314,40 @@ try {
 } catch (_) {}
 syncGlowLabel();
 
+const optBtn = document.getElementById('opt-btn');
+function syncOptLabel() {
+  const on = (window.UGAccount && UGAccount.isOptimized) ? UGAccount.isOptimized() : (document.documentElement.getAttribute('data-ug-opt') === '1');
+  if (optBtn) {
+    optBtn.textContent = on ? 'Optimized: ON' : 'Optimized: OFF';
+    optBtn.style.color = on ? '#4ade80' : '';
+    optBtn.style.borderColor = on ? 'rgba(74,222,128,.65)' : '';
+  }
+}
+if (optBtn) {
+  optBtn.addEventListener('click', () => {
+    if (window.UGAccount && UGAccount.toggleOptimized) {
+      UGAccount.toggleOptimized();
+    } else {
+      const next = document.documentElement.getAttribute('data-ug-opt') !== '1';
+      if (next) document.documentElement.setAttribute('data-ug-opt', '1');
+      else document.documentElement.removeAttribute('data-ug-opt');
+      try { localStorage.setItem('ug_opt_mode_v1', next ? '1' : '0'); } catch (_) {}
+      window.dispatchEvent(new CustomEvent('ug-opt-change', { detail: { on: next } }));
+    }
+    syncOptLabel();
+  });
+}
+window.addEventListener('ug-opt-change', syncOptLabel);
+syncOptLabel();
+
 render();
 
 /* ---- Lightweight Pulsing RGB Particle & Energy Line Canvas ---- */
 (function initBgCanvas() {
   const cv = document.getElementById('bg-fx');
-  if (!cv) return;
-  const isMobile = window.matchMedia && (window.matchMedia('(max-width: 820px)').matches || window.matchMedia('(hover: none) and (pointer: coarse)').matches);
-  if (isMobile || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
-    cv.style.display = 'none';
-    return;
-  }
+  if (!cv || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
   const ctx = cv.getContext('2d');
-  let W = 0, H = 0;
+  let W = 0, H = 0, rafId = 0;
   const pts = [];
   function resize() {
     const dpr = Math.min(1.5, window.devicePixelRatio || 1);
@@ -1345,7 +1369,11 @@ render();
       p: Math.random() * Math.PI * 2
     });
   }
+  function isOptOn() {
+    return document.documentElement.getAttribute('data-ug-opt') === '1';
+  }
   function frame(now) {
+    if (isOptOn()) { rafId = 0; return; }
     const t = now * 0.001;
     ctx.clearRect(0, 0, W, H);
     for (let i = 0; i < pts.length; i++) {
@@ -1374,9 +1402,20 @@ render();
       ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
       ctx.fill();
     }
-    requestAnimationFrame(frame);
+    rafId = requestAnimationFrame(frame);
   }
-  requestAnimationFrame(frame);
+  function syncCanvas() {
+    if (isOptOn()) {
+      if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+      cv.style.display = 'none';
+    } else {
+      cv.style.display = '';
+      resize();
+      if (!rafId) rafId = requestAnimationFrame(frame);
+    }
+  }
+  window.addEventListener('ug-opt-change', syncCanvas);
+  syncCanvas();
 })();
 </script>
 <div id="ug-modal" role="dialog" aria-modal="true" aria-label="UltimateGames Account">
