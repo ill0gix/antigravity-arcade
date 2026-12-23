@@ -460,6 +460,36 @@
     .bb-cur-box { grid-template-columns: 1fr; }
   }
 
+  .bb-acc {
+    text-align: center; font-size: 12.5px; color: #cbd5e1;
+    margin: 0 auto 12px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(12, 16, 32, 0.8); border: 1px solid rgba(255,255,255,0.12);
+    display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center;
+  }
+  .bb-tabs {
+    display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap;
+  }
+  .bb-tab {
+    flex: 1; min-width: 110px; padding: 10px 12px; border-radius: 12px;
+    border: 1.5px solid rgba(255,255,255,0.16);
+    background: rgba(12, 16, 32, 0.84);
+    color: #cbd5e1; font-weight: 900; font-size: 13px; letter-spacing: 0.04em;
+    cursor: pointer; transition: transform 0.12s, border-color 0.14s, background 0.14s;
+  }
+  .bb-tab:hover { border-color: rgba(255,255,255,0.35); color: #fff; }
+  .bb-tab.on {
+    border-color: #00e5ff; background: rgba(0,229,255,0.2); color: #fff;
+    box-shadow: 0 0 16px rgba(0,229,255,0.22);
+  }
+  .bb-tab.rev { border-color: rgba(255,59,92,0.55); color: #fda4af; }
+  .bb-tab.rev.on { border-color: #ff3b5c; background: rgba(255,59,92,0.22); color: #fff; }
+  .bb-empty {
+    text-align: center; padding: 26px 16px; border-radius: 16px;
+    background: rgba(12, 16, 32, 0.72); border: 1px dashed rgba(255,255,255,0.18);
+    color: #94a3b8; font-size: 13.5px; line-height: 1.5;
+  }
+  .hide { display: none !important; }
+
   @media (max-width: 680px) {
     .hud-row { padding: 44px 10px 0 10px; }
     .hud-right { margin-right: 0; }
@@ -511,6 +541,9 @@
   <button class="ed-btn" id="ed-undo" type="button" title="Undo last block">↶ UNDO</button>
   <button class="ed-btn warn" id="ed-clear" type="button" title="Clear all blocks">🗑 CLEAR</button>
   <button class="ed-btn" id="ed-save" type="button" style="border-color:#ffd400;color:#ffd400">💾 SAVE</button>
+  <button class="ed-btn" id="ed-upload" type="button" style="border-color:#00e5ff;color:#00e5ff" title="Upload level for Admin review">↑ UPLOAD</button>
+  <button class="ed-btn hide" id="ed-adm-save" type="button" style="border-color:#ffd400;color:#ffd400">💾 SAVE ONLINE</button>
+  <button class="ed-btn go hide" id="ed-adm-acc" type="button">✓ ACCEPT &amp; LIVE</button>
   <button class="ed-btn go" id="ed-test" type="button">▶ TEST PLAY</button>
 </div>
 
@@ -534,7 +567,8 @@
   <div class="bb-wrap">
     <div class="bb-hero">
       <h1 class="bb-title">BEATBASH</h1>
-      <p class="bb-sub">Tap glowing circles within <b>1 second</b> and drag arrow sliders smoothly along the track to the beat of <b>5 real songs</b> — or build your own levels!</p>
+      <div id="bb-acc-wrap" style="margin-top:8px"></div>
+      <p class="bb-sub">Tap glowing circles within <b>1 second</b> and drag arrow sliders smoothly along the track to the beat of <b>5 real songs</b> — or build &amp; upload your own levels!</p>
       <div class="bb-rules">
         <span class="bb-pill">🎯 <b>1.0s</b> Click Window</span>
         <span class="bb-pill">➡️ <b>Drag</b> Arrow Sliders On-Track</span>
@@ -542,50 +576,59 @@
         <span class="bb-pill">💎 Clear Lv 1–5 for <b>+1 to +5 GP</b></span>
       </div>
     </div>
-    <button class="bb-builder-cta" id="btn-open-builder" type="button">
-      <span>🛠 LEVEL BUILDER <small style="font-weight:700;color:#94a3b8;font-size:12px;margin-left:6px">Your File · 10 Real Instrumentals · 20 Classical Songs</small></span>
-      <span style="color:#00e5ff">CREATE →</span>
-    </button>
-    <div class="bb-modes">
-      <button class="bb-mode-btn" id="btn-bot-mode" type="button" title="Bot controls an in-game circle cursor and plays the song">
-        <span>🤖 BOT MODE</span><b id="lbl-bot-mode">OFF</b>
+    <div class="bb-tabs" id="bb-tabs"></div>
+    <div id="tab-levels-body">
+      <button class="bb-builder-cta" id="btn-open-builder" type="button">
+        <span>🛠 LEVEL BUILDER <small style="font-weight:700;color:#94a3b8;font-size:12px;margin-left:6px">Your File · 10 Real Instrumentals · 20 Classical Songs</small></span>
+        <span style="color:#00e5ff">CREATE →</span>
       </button>
-      <button class="bb-mode-btn" id="btn-prac-mode" type="button" title="Unlimited misses, shows misses & final grade, does not count as a win or award GP">
-        <span>🛡 PRACTICE MODE</span><b id="lbl-prac-mode">OFF</b>
-      </button>
+      <div class="bb-modes">
+        <button class="bb-mode-btn" id="btn-bot-mode" type="button" title="Bot controls an in-game circle cursor and plays the song">
+          <span>🤖 BOT MODE</span><b id="lbl-bot-mode">OFF</b>
+        </button>
+        <button class="bb-mode-btn" id="btn-prac-mode" type="button" title="Unlimited misses, shows misses & final grade, does not count as a win or award GP">
+          <span>🛡 PRACTICE MODE</span><b id="lbl-prac-mode">OFF</b>
+        </button>
+      </div>
+      <div class="bb-cur-box">
+        <div class="bb-cur-item">
+          <span>● Your Cursor</span>
+          <div class="bb-cur-ctrl" id="sw-player">
+            <input type="color" class="bb-col-in" id="col-player" value="#00e5ff" title="Pick your cursor circle color">
+          </div>
+        </div>
+        <div class="bb-cur-item">
+          <span>🤖 Bot Cursor</span>
+          <div class="bb-cur-ctrl" id="sw-bot">
+            <input type="color" class="bb-col-in" id="col-bot" value="#ff2bd6" title="Pick bot cursor circle color">
+          </div>
+        </div>
+        <div class="bb-cur-item">
+          <span>✨ Trail Size</span>
+          <div class="bb-cur-ctrl">
+            <input type="range" id="rng-tsize" min="2" max="24" value="10">
+            <span class="bb-cur-val" id="val-tsize">10px</span>
+          </div>
+        </div>
+        <div class="bb-cur-item">
+          <span>〰 Trail Length</span>
+          <div class="bb-cur-ctrl">
+            <input type="range" id="rng-tlen" min="0" max="80" value="28">
+            <span class="bb-cur-val" id="val-tlen">28</span>
+          </div>
+        </div>
+      </div>
+      <div class="lv-list" id="lv-list"></div>
+      <div id="custom-sec" style="display:none">
+        <div class="bb-sec-title"><span>MY CUSTOM LEVELS</span><span id="custom-cnt">0</span></div>
+        <div class="lv-list" id="custom-list"></div>
+      </div>
     </div>
-    <div class="bb-cur-box">
-      <div class="bb-cur-item">
-        <span>● Your Cursor</span>
-        <div class="bb-cur-ctrl" id="sw-player">
-          <input type="color" class="bb-col-in" id="col-player" value="#00e5ff" title="Pick your cursor circle color">
-        </div>
-      </div>
-      <div class="bb-cur-item">
-        <span>🤖 Bot Cursor</span>
-        <div class="bb-cur-ctrl" id="sw-bot">
-          <input type="color" class="bb-col-in" id="col-bot" value="#ff2bd6" title="Pick bot cursor circle color">
-        </div>
-      </div>
-      <div class="bb-cur-item">
-        <span>✨ Trail Size</span>
-        <div class="bb-cur-ctrl">
-          <input type="range" id="rng-tsize" min="2" max="24" value="10">
-          <span class="bb-cur-val" id="val-tsize">10px</span>
-        </div>
-      </div>
-      <div class="bb-cur-item">
-        <span>〰 Trail Length</span>
-        <div class="bb-cur-ctrl">
-          <input type="range" id="rng-tlen" min="0" max="80" value="28">
-          <span class="bb-cur-val" id="val-tlen">28</span>
-        </div>
-      </div>
+    <div id="tab-online-body" class="hide">
+      <div class="lv-list" id="online-list"></div>
     </div>
-    <div class="lv-list" id="lv-list"></div>
-    <div id="custom-sec" style="display:none">
-      <div class="bb-sec-title"><span>MY CUSTOM LEVELS</span><span id="custom-cnt">0</span></div>
-      <div class="lv-list" id="custom-list"></div>
+    <div id="tab-review-body" class="hide">
+      <div class="lv-list" id="review-list"></div>
     </div>
     <div class="bb-vol">
       <label>🎵 Music <input type="range" id="vol-music" min="0" max="100" value="82"></label>
@@ -616,9 +659,9 @@
 </div>
 
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261223f"></script>
-<script src="./ug-account.js?v=20261223f"></script>
-<script src="./beatbash-songs.js?v=20261223f"></script>
+<script src="./orb-wars-net.js?v=20261223g"></script>
+<script src="./ug-account.js?v=20261223g"></script>
+<script src="./beatbash-songs.js?v=20261223g"></script>
 <script>
 (() => {
   'use strict';
@@ -1707,6 +1750,7 @@
   function backToMenu() {
     stopMusic();
     edPlaying = false;
+    adminEditDoc = null;
     activeDragNote = null;
     state = 'menu';
     hudEl.classList.add('hide');
@@ -2054,7 +2098,22 @@
     edRenderTicks();
   }
 
-  async function openBuilder(existingCustom) {
+  let menuTab = 'levels'; // levels | online | review
+  let onlineLevels = [];
+  let adminEditDoc = null;
+
+  function bbEsc(s) {
+    return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  function showInfoModal(html) {
+    modalCard.innerHTML = html;
+    modalEl.classList.remove('hide');
+    const cl = modalCard.querySelector('[data-mclose]');
+    if (cl) cl.onclick = () => modalEl.classList.add('hide');
+  }
+
+  async function openBuilder(existingCustom, isAdminEdit) {
     stopPreview();
     stopSmPreview();
     stopMusic();
@@ -2062,6 +2121,7 @@
     edPlaying = false;
     edSliderDraft = null;
     particles = []; popups = []; shockwaves = []; cursorTrail = [];
+    adminEditDoc = isAdminEdit ? existingCustom : null;
 
     if (existingCustom) {
       edId = existingCustom.id || ('bb_' + Date.now().toString(36));
@@ -2074,6 +2134,12 @@
       edBlocks = [];
       edSong = Object.assign({}, window.BeatBashSongs ? BeatBashSongs.REAL_INSTRUMENTALS[0] : LEVELS[0]);
     }
+
+    const admMode = !!adminEditDoc;
+    document.getElementById('ed-save').classList.toggle('hide', admMode);
+    document.getElementById('ed-upload').classList.toggle('hide', admMode);
+    document.getElementById('ed-adm-save').classList.toggle('hide', !admMode);
+    document.getElementById('ed-adm-acc').classList.toggle('hide', !admMode);
 
     state = 'build';
     menuEl.classList.add('hide');
@@ -2250,12 +2316,15 @@
   document.getElementById('ed-undo').onclick = () => { if (edBlocks.length) { edBlocks.pop(); edRenderTicks(); } };
   document.getElementById('ed-clear').onclick = () => { edBlocks = []; edRenderTicks(); };
   document.getElementById('ed-save').onclick = () => saveCurrentCustomLevel(true);
+  document.getElementById('ed-upload').onclick = () => uploadCurrentBeatBashLevel(false);
+  document.getElementById('ed-adm-save').onclick = () => adminSaveOnlineLevel(false);
+  document.getElementById('ed-adm-acc').onclick = () => adminSaveOnlineLevel(true);
   document.getElementById('ed-test').onclick = () => {
     if (!edBlocks.length) {
       spawnPopup(VW / 2, VH / 2, 'PLACE BLOCKS FIRST!', '#ffd400', true);
       return;
     }
-    const obj = saveCurrentCustomLevel(false);
+    const obj = adminEditDoc ? Object.assign({}, adminEditDoc, buildCustomObj(), { id: adminEditDoc.id }) : saveCurrentCustomLevel(false);
     startCustomLevel(obj, true);
   };
   document.getElementById('ed-play-btn').onclick = () => edTogglePlay();
@@ -2409,8 +2478,228 @@
   };
   document.getElementById('vol-sfx').oninput = e => { sfxVol = (+e.target.value) / 100; };
 
+  // ---- Online Levels Upload & Admin Review (Just Like Grid Runner!) ----
+  async function uploadCurrentBeatBashLevel(confirmed) {
+    if (edPlaying) edTogglePlay();
+    if (!window.UGAccount) {
+      showInfoModal('<h2 style="color:#ff3b5c">UNAVAILABLE</h2><p>Online sync is not loaded.</p><div class="modal-btns" style="margin-top:14px"><button class="bb-btn" data-mclose>CLOSE</button></div>');
+      return;
+    }
+    await UGAccount.init();
+    const stA = UGAccount.getState(), db = UGAccount.getDb();
+    if (!stA.signedIn) {
+      showInfoModal('<h2 style="color:#00e5ff">SIGN IN REQUIRED</h2><p>Sign in or create an UltimateGames account on the main hub to upload BeatBash levels!</p><div class="modal-btns" style="margin-top:14px"><button class="bb-btn" style="--c:#00e5ff" data-mclose>OK</button></div>');
+      return;
+    }
+    if (stA.banned) {
+      showInfoModal('<h2 style="color:#ff3b5c">ACCOUNT BANNED</h2><p>This account has been banned by an Admin and cannot upload levels.</p><div class="modal-btns" style="margin-top:14px"><button class="bb-btn" style="--c:#ff3b5c" data-mclose>OK</button></div>');
+      return;
+    }
+    if (!edBlocks.length) {
+      showInfoModal('<h2 style="color:#ffd400">EMPTY LEVEL</h2><p>Place at least one circle or slider before uploading.</p><div class="modal-btns" style="margin-top:14px"><button class="bb-btn" style="--c:#ffd400" data-mclose>OK</button></div>');
+      return;
+    }
+    if (!edSong || edSong.kind === 'file') {
+      showInfoModal('<h2 style="color:#ffd400">PICK A BUILT-IN SONG TO UPLOAD</h2><p>Local audio files only stay on your device. Click <b>🎵 SONG</b> and pick any of the <b>10 Real No-Word</b> or <b>20 Classical</b> songs so everyone online can hear and play your level!</p><div class="modal-btns" style="margin-top:14px"><button class="bb-btn" style="--c:#00e5ff" data-mclose>GOT IT</button></div>');
+      return;
+    }
+    const obj = buildCustomObj();
+    if (!confirmed) {
+      showInfoModal(`<h2 style="color:#00e5ff">SUBMIT FOR ADMIN REVIEW?</h2><p>Submit "<b>${bbEsc(obj.name)}</b>" (${obj.blocks.length} blocks · ♪ ${bbEsc(obj.song.name)}) for Admin review? Once an Admin accepts it, it goes live in Online Levels!</p><div class="modal-btns" style="margin-top:16px"><button class="bb-btn" style="--c:#2ee66b" id="m-up-go">✓ YES, SUBMIT</button><button class="bb-btn" style="--c:#ff3b5c" data-mclose>CANCEL</button></div>`);
+      document.getElementById('m-up-go').onclick = () => uploadCurrentBeatBashLevel(true);
+      return;
+    }
+    saveCurrentCustomLevel(false);
+    const id = 'bb_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+    const doc = {
+      id,
+      name: obj.name,
+      song: obj.song,
+      radius: obj.radius || 46,
+      blocks: obj.blocks,
+      authorUid: stA.uid,
+      authorUser: stA.user,
+      authorDisp: stA.disp || stA.user,
+      authorVer: !!stA.verified,
+      authorVip: !!stA.vip,
+      authorAdm: !!stA.admin,
+      status: 'pending',
+      plays: 0,
+      t: Date.now(),
+      createdAt: Date.now(),
+      reviewedBy: ''
+    };
+    try {
+      await db.doc('bb_levels/' + id).set(doc);
+      showInfoModal(`<h2 style="color:#2ee66b">SUBMITTED FOR REVIEW</h2><p>"<b>${bbEsc(obj.name)}</b>" was uploaded! An UltimateGames Admin will review and accept it before it goes live in Online Levels.</p><div class="modal-btns" style="margin-top:16px"><button class="bb-btn" style="--c:#2ee66b" data-mclose>AWESOME</button></div>`);
+    } catch (_) {
+      showInfoModal('<h2 style="color:#ff3b5c">UPLOAD FAILED</h2><p>Could not upload right now. Try again.</p><div class="modal-btns" style="margin-top:14px"><button class="bb-btn" data-mclose>CLOSE</button></div>');
+    }
+  }
+
+  function playOnlineById(id) {
+    const doc = onlineLevels.find(x => x.id === id);
+    if (!doc) return;
+    if (doc.status === 'approved' && window.UGAccount && UGAccount.getDb()) {
+      UGAccount.getDb().doc('bb_levels/' + id).update({ plays: (doc.plays || 0) + 1, t: Date.now() }).catch(() => {});
+    }
+    startCustomLevel(doc, false);
+  }
+
+  function adminEditOnlineById(id) {
+    const stA = window.UGAccount ? UGAccount.getState() : { admin: false };
+    if (!stA.admin) return;
+    const doc = onlineLevels.find(x => x.id === id);
+    if (!doc) return;
+    openBuilder(doc, true);
+  }
+
+  async function adminSaveOnlineLevel(alsoApprove) {
+    const stA = window.UGAccount ? UGAccount.getState() : { admin: false };
+    const db = window.UGAccount && UGAccount.getDb();
+    if (!stA.admin || !adminEditDoc || !db) return;
+    const obj = buildCustomObj();
+    const nextStatus = alsoApprove ? 'approved' : (adminEditDoc.status || 'pending');
+    const updDoc = Object.assign({}, adminEditDoc, {
+      name: obj.name,
+      song: obj.song,
+      radius: obj.radius || 46,
+      blocks: obj.blocks,
+      status: nextStatus,
+      reviewedBy: alsoApprove ? stA.user : (adminEditDoc.reviewedBy || ''),
+      t: Date.now()
+    });
+    await db.doc('bb_levels/' + adminEditDoc.id).set(updDoc).catch(() => {});
+    adminEditDoc = updDoc;
+    if (alsoApprove) {
+      adminEditDoc = null;
+      menuTab = 'online';
+      backToMenu();
+      showInfoModal(`<h2 style="color:#2ee66b">LEVEL ACCEPTED!</h2><p>"<b>${bbEsc(obj.name)}</b>" is now live in BeatBash Online Levels!</p><div class="modal-btns" style="margin-top:14px"><button class="bb-btn" style="--c:#2ee66b" data-mclose>OK</button></div>`);
+    } else {
+      showInfoModal(`<h2 style="color:#ffd400">SAVED ONLINE</h2><p>Changes to "<b>${bbEsc(obj.name)}</b>" were saved.</p><div class="modal-btns" style="margin-top:14px"><button class="bb-btn" style="--c:#ffd400" data-mclose>OK</button></div>`);
+    }
+  }
+
+  async function adminApproveOnlineById(id) {
+    const stA = window.UGAccount ? UGAccount.getState() : { admin: false };
+    const db = window.UGAccount && UGAccount.getDb();
+    if (!stA.admin || !db) return;
+    const doc = onlineLevels.find(x => x.id === id);
+    if (!doc) return;
+    await db.doc('bb_levels/' + id).set(Object.assign({}, doc, { status: 'approved', reviewedBy: stA.user, t: Date.now() })).catch(() => {});
+    renderMenu();
+  }
+
+  async function adminDeleteOnlineById(id) {
+    const stA = window.UGAccount ? UGAccount.getState() : { admin: false };
+    const db = window.UGAccount && UGAccount.getDb();
+    if (!stA.admin || !db) return;
+    await db.doc('bb_levels/' + id).delete().catch(() => {});
+    renderMenu();
+  }
+
+  function initOnlineBeatBash() {
+    if (!window.UGAccount) return;
+    UGAccount.init().then(() => {
+      const db = UGAccount.getDb();
+      if (db) {
+        db.collection('bb_levels').onSnapshot(snap => {
+          onlineLevels = snap.docs.map(d => d.data()).filter(Boolean).sort((a, b) => (b.t || 0) - (a.t || 0));
+          if (state === 'menu') renderMenu();
+        }, () => {});
+      }
+      if (state === 'menu') renderMenu();
+    });
+    UGAccount.onChange(() => { if (state === 'menu') renderMenu(); });
+  }
+
   // ---- Menu Renderer ----
+  const accWrapEl = document.getElementById('bb-acc-wrap');
+  const bbTabsEl = document.getElementById('bb-tabs');
+  const tabLevelsBody = document.getElementById('tab-levels-body');
+  const tabOnlineBody = document.getElementById('tab-online-body');
+  const tabReviewBody = document.getElementById('tab-review-body');
+  const onlineListEl = document.getElementById('online-list');
+  const reviewListEl = document.getElementById('review-list');
+
+  function renderOnlineRow(l, isPending, isAdm) {
+    const sName = (l.song && l.song.name) || 'Song';
+    const cnt = (l.blocks && l.blocks.length) || 0;
+    const av = window.UGAccount && UGAccount.avatarHtml
+      ? UGAccount.avatarHtml(UGAccount.getAvatar ? UGAccount.getAvatar(l.authorUid, l.authorUser) : '', l.authorDisp || l.authorUser || 'Player', 18) + ' '
+      : '';
+    const bd = window.UGAccount && UGAccount.badgeHtml ? UGAccount.badgeHtml(l.authorVer, l.authorVip, l.authorAdm) : '';
+    const dot = window.UGAccount && UGAccount.onlineDotHtml ? UGAccount.onlineDotHtml(UGAccount.isOnline(l.authorUid, l.authorUser)) : '';
+    const acts = isPending
+      ? `<button class="bb-btn pv" data-olplay="${bbEsc(l.id)}" type="button" style="border-color:#00e5ff;color:#00e5ff">▶ TEST</button>`
+        + `<button class="bb-btn pv" data-oledit="${bbEsc(l.id)}" type="button" style="border-color:#4da3ff;color:#4da3ff">✎ EDIT</button>`
+        + `<button class="bb-btn" style="--c:#2ee66b" data-olacc="${bbEsc(l.id)}" type="button">✓ ACCEPT</button>`
+        + `<button class="bb-btn pv" data-olrej="${bbEsc(l.id)}" type="button" style="border-color:rgba(255,59,92,0.55);color:#fda4af">✕</button>`
+      : `<button class="bb-btn" style="--c:#2ee66b" data-olplay="${bbEsc(l.id)}" type="button">▶ PLAY</button>`
+        + (isAdm ? `<button class="bb-btn pv" data-oledit="${bbEsc(l.id)}" type="button" style="border-color:#4da3ff;color:#4da3ff">✎</button><button class="bb-btn pv" data-olrej="${bbEsc(l.id)}" type="button" style="border-color:rgba(255,59,92,0.55);color:#fda4af">✕</button>` : '');
+    return `
+      <div class="lv-card" style="--c:${isPending ? '#ff3b5c' : '#00e5ff'}">
+        <div class="lv-num">${isPending ? '🛡' : '🌐'}</div>
+        <div class="lv-info">
+          <div class="lv-top">
+            <span class="lv-name">${bbEsc(l.name)}</span>
+            <span class="lv-diff">${isPending ? 'PENDING' : ('▶ ' + (l.plays || 0))}</span>
+          </div>
+          <div class="lv-meta">
+            <span>by ${bd}${av}${bbEsc(l.authorDisp || l.authorUser || 'Player')}${dot} <span style="opacity:.65">@${bbEsc(l.authorUser || '')}</span></span>
+            <span>♪ ${bbEsc(sName)}</span>
+            <span>${cnt} blocks</span>
+          </div>
+        </div>
+        <div class="lv-acts">${acts}</div>
+      </div>`;
+  }
+
   function renderMenu() {
+    const stA = window.UGAccount ? UGAccount.getState() : { signedIn: false, admin: false };
+    const isAdm = !!stA.admin;
+    if (menuTab === 'review' && !isAdm) menuTab = 'levels';
+    const approved = onlineLevels.filter(l => l.status === 'approved');
+    const pending = onlineLevels.filter(l => l.status === 'pending');
+
+    // Account bar
+    if (accWrapEl) {
+      accWrapEl.innerHTML = stA.signedIn
+        ? `<div class="bb-acc">${UGAccount.badgeHtml(stA.verified, stA.vip, stA.admin)}${UGAccount.avatarHtml(stA.avatar, stA.disp || stA.user, 20)} <b>${bbEsc(stA.disp || stA.user)}</b>${stA.banned ? ' <b style="color:#ff3b5c">[BANNED]</b>' : UGAccount.onlineDotHtml(true)} <span style="opacity:.65">@${bbEsc(stA.user)}</span>${isAdm ? ' · <b style="color:#f87171">ADMIN</b>' : ''}</div>`
+        : `<div class="bb-acc">Guest · <a href="./index.html" style="color:#00e5ff;text-decoration:underline">Sign in on UltimateGames</a> to upload levels</div>`;
+    }
+
+    // Menu tabs
+    bbTabsEl.innerHTML = `
+      <button class="bb-tab${menuTab === 'levels' ? ' on' : ''}" data-bbtab="levels" type="button">🎵 LEVELS</button>
+      <button class="bb-tab${menuTab === 'online' ? ' on' : ''}" data-bbtab="online" type="button">🌐 ONLINE (${approved.length})</button>
+      ${isAdm ? `<button class="bb-tab rev${menuTab === 'review' ? ' on' : ''}" data-bbtab="review" type="button">🛡 REVIEW (${pending.length})</button>` : ''}`;
+    bbTabsEl.querySelectorAll('[data-bbtab]').forEach(b => {
+      b.onclick = () => { menuTab = b.dataset.bbtab; renderMenu(); };
+    });
+
+    tabLevelsBody.classList.toggle('hide', menuTab !== 'levels');
+    tabOnlineBody.classList.toggle('hide', menuTab !== 'online');
+    tabReviewBody.classList.toggle('hide', menuTab !== 'review');
+
+    // Online levels tab
+    onlineListEl.innerHTML = approved.length
+      ? approved.map(l => renderOnlineRow(l, false, isAdm)).join('')
+      : '<div class="bb-empty">No approved online BeatBash levels yet! Open <b>🛠 LEVEL BUILDER</b>, build a map, and click <b>↑ UPLOAD</b> to submit one for Admin review.</div>';
+
+    // Admin review tab
+    reviewListEl.innerHTML = pending.length
+      ? pending.map(l => renderOnlineRow(l, true, isAdm)).join('')
+      : '<div class="bb-empty">No pending BeatBash level submissions to review right now.</div>';
+
+    [onlineListEl, reviewListEl].forEach(el => {
+      el.querySelectorAll('[data-olplay]').forEach(btn => { btn.onclick = () => playOnlineById(btn.dataset.olplay); });
+      el.querySelectorAll('[data-oledit]').forEach(btn => { btn.onclick = () => adminEditOnlineById(btn.dataset.oledit); });
+      el.querySelectorAll('[data-olacc]').forEach(btn => { btn.onclick = () => adminApproveOnlineById(btn.dataset.olacc); });
+      el.querySelectorAll('[data-olrej]').forEach(btn => { btn.onclick = () => adminDeleteOnlineById(btn.dataset.olrej); });
+    });
+
     lvListEl.innerHTML = LEVELS.map((lv, idx) => {
       const b = bestMap[lv.id];
       const stars = '★'.repeat(lv.stars) + '☆'.repeat(5 - lv.stars);
@@ -2461,11 +2750,11 @@
             <div class="lv-num">★</div>
             <div class="lv-info">
               <div class="lv-top">
-                <span class="lv-name">${cl.name}</span>
+                <span class="lv-name">${bbEsc(cl.name)}</span>
                 <span class="lv-diff">CUSTOM</span>
               </div>
               <div class="lv-meta">
-                <span>♪ ${sName}</span>
+                <span>♪ ${bbEsc(sName)}</span>
                 <span>${cnt} blocks</span>
                 ${bTxt}
               </div>
@@ -2506,6 +2795,7 @@
       customSecEl.style.display = 'none';
     }
   }
+  initOnlineBeatBash();
   renderMenu();
 
   // ---- Main Update & Render Loop ----
