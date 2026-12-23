@@ -277,6 +277,10 @@
     bcDB.onmessage = (ev) => {
       const m = ev.data;
       if (!m || m.tabId === tabId) return;
+      if (m.kind === 'tr' && m.ch) {
+        emitTransient(m.ch, m.d);
+        return;
+      }
       if (m.kind === 'snap' && m.snap) {
         mergeSnapshot(m.snap, true);
         return;
@@ -300,7 +304,38 @@
   const seenOpIds = new Set();
   const seenSyncIds = new Set();
   const hubConnectCbs = new Set();
-  let opSeq = 0, syncSeq = 0, hubWatchTimer = null, hubClaimTimer = null;
+  const transientListeners = new Map();
+  let opSeq = 0, syncSeq = 0, trSeq = 0, hubWatchTimer = null, hubClaimTimer = null;
+
+  function onTransient(ch, fn) {
+    if (!ch || typeof fn !== 'function') return () => {};
+    let s = transientListeners.get(ch);
+    if (!s) { s = new Set(); transientListeners.set(ch, s); }
+    s.add(fn);
+    return () => { s.delete(fn); };
+  }
+
+  function emitTransient(ch, data) {
+    const s = transientListeners.get(ch);
+    if (!s || !s.size) return;
+    s.forEach((fn) => { try { fn(data); } catch (_) {} });
+  }
+
+  function broadcastTransient(ch, data) {
+    if (!ch) return;
+    const id = tabId + '_tr' + (++trSeq);
+    rememberId(seenOpIds, id);
+    if (bcDB) {
+      try { bcDB.postMessage({ tabId, kind: 'tr', ch, d: data, id }); } catch (_) {}
+    }
+    const conns = allOpenHubConns();
+    if (conns.length) {
+      const msg = { kind: 'tr', ch, d: data, id };
+      for (const c of conns) {
+        try { c.send(msg); } catch (_) {}
+      }
+    }
+  }
 
   function onHubConnect(fn) {
     hubConnectCbs.add(fn);
@@ -472,6 +507,14 @@
       return;
     }
     if (msg.kind === 'pong') return;
+    if (msg.kind === 'tr' && msg.ch) {
+      if (msg.id && rememberId(seenOpIds, msg.id)) return;
+      emitTransient(msg.ch, msg.d);
+      for (const c of allOpenHubConns()) {
+        if (c !== conn && c.open) try { c.send(msg); } catch (_) {}
+      }
+      return;
+    }
     if (msg.kind === 'digest' && msg.map && typeof msg.map === 'object') {
       const pub = getPublicSnapshot();
       const missing = {};
@@ -1191,6 +1234,8 @@
     reconnectToHost,
     onHostDrop,
     onHubConnect,
+    onTransient,
+    broadcastTransient,
     requestSync,
     getHubStatus,
     connectMatchByCode,
