@@ -124,8 +124,8 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
 .sp-row .sp-r{flex-shrink:0;font-weight:700;display:flex;gap:.4em}
 </style>
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261223o"></script>
-<script src="./ug-account.js?v=20261223o"></script>
+<script src="./orb-wars-net.js?v=20261223p"></script>
+<script src="./ug-account.js?v=20261223p"></script>
 </head><body>
 <div class="bg-stage" aria-hidden="true">
   <div class="bg-orb a"></div>
@@ -154,7 +154,7 @@ const LV=[
 {n:'HARD',v:4,col:'#ffb020',song:'In the Hall of the Mountain King - Grieg',bpm:132,t:47,r:59,pr:[0,0,7,0],mel:'0235737-626.525.0235737-7cb737b-',sec:[[8,1,'slalom'],[8,1.25,'pinch'],[8,1.25,'diagonal'],[8,1.5,'corridor'],[8,1.5,'bricks'],[8,1.5,'mix']],pool:['slalom','lattice','diagonal','corridor','pinch','bricks'],ph:['slalom','pinch','diagonal','corridor','bricks','mix']},
 {n:'CRAZY',v:4.6,col:'#ff6a2a',song:'Toccata in D minor - Bach',bpm:138,t:50,r:57,pr:[0,7,0,7],mel:'omo-----mkjhgh--cac-----a87545--',sec:[[10,1,'corridor'],[10,1.5,'weave'],[10,1,'lattice'],[10,2,'pinch'],[10,1.5,'stairs'],[10,2,'mix']],pool:['weave','lattice','pinch','diagonal','corridor','stairs','bricks'],ph:['corridor','weave','lattice','pinch','stairs','mix']},
 {n:'EXTREME',v:5.2,col:'#ff2bd6',song:'Turkish March - Mozart',bpm:150,t:45,r:68,pr:[0,7,0,7],mel:'31014---64348---9878fdcdfdcdg---',sec:[[10,1,'diagonal'],[10,1.5,'weave'],[10,1,'lattice'],[10,2,'corridor'],[10,1.5,'pinch'],[10,2,'mix']],pool:['weave','slalom','lattice','corridor','pinch','diagonal','bricks'],ph:['diagonal','weave','lattice','corridor','pinch','mix']},
-{n:'VERITY',v:4.2,col:'#b84dff',hand:1,song:'Verity (own file or synth)',bpm:150,t:45,r:62,pr:[0,-4,3,-2],mel:'7-a-c-a-7-5-3-5-7-a-c-f-e-c-a-7-'},
+{n:'VERITY',v:4.2,col:'#b84dff',hand:1,song:"Hey It's Me, It's Verity · 126 BPM",bpm:126,t:45,r:62,pr:[0,-4,3,-2],mel:'7-a-c-a-7-5-3-5-7-a-c-f-e-c-a-7-'},
 {n:'FINAL CHALLENGE',v:4.2,col:'#ff1e38',hand:2,song:'Final Limit · 185 BPM (10× MAX)',bpm:185,t:41,r:64,pr:[0,1,3,1,0,-2,1,5],mel:'0367a7630369c963047af7400147a741'},
 {n:'KINETIC',v:4.2,col:'#00e5ff',hand:3,song:'Kinetic Pulse · 156 BPM (100% Moving)',bpm:156,t:43,r:62,pr:[0,-2,3,5,0,-2,5,7],mel:'0-3-7-a-c-a-7-3-2-5-9-c-e-c-9-5-0-3-7-c-f-c-7-3-5-7-a-c-e-c-a-7-'}];
 const MUSIC_LIB=[
@@ -452,24 +452,94 @@ function botD5(s,mm){const P=G.plan,n=cl(Math.floor((py-.5)/P.dy),0,P.N-1),at=(m
  while(bs.n<n){bs.n++;bs.i=bs.j;let b=-1,jj=bs.i;for(const q of [bs.i,bs.i-1,bs.i+1])if(at(bs.n+1,q)){const sc=ds(bs.n+1,q)+ds(bs.n+8,q)+ds(bs.n+20,q);if(sc>b){b=sc;jj=q}}bs.j=jj}
  const f=cl((py-.5-n*P.dy)/P.dy,0,1),tx=X0+(bs.i+(bs.j-bs.i)*f)*GX2;
  return cl((tx-px)/(G.v*mm*s),-1,1)}
-let vl=0,VB=null;
+let vl=0,VB=null,vbRawP=null,vbDecP=null;
 async function idbK(k,v){try{const d=await idbo();if(d)d.transaction('f','readwrite').objectStore('f').put(v,k)}catch(e){}}
 async function idbGK(k){try{const d=await idbo();return await new Promise(r=>{const q=d.transaction('f').objectStore('f').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r()})}catch(e){}}
-idbGK('v').then(async o=>{if(o&&o.d){try{AC();VB=await ac.decodeAudioData(o.d.slice(0));GC[5]=null}catch(e){}}});
-function buildVerity(){const V=4.2,rows=[],mv=[],por=[{y:0,m:1}],ph=[];let T=0,pm=1;const add=n=>{for(let i=0;i<n;i++)rows.push(E())};add(12);
- const hs=k=>{k=Math.sin(k*127.1)*43758.5;return k-Math.floor(k)};
+vbRawP=fetch('./audio/beatbash/lv6_verity.mp3').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
+function loadVerityBuf(){
+ if(VB)return Promise.resolve(VB);
+ if(vbDecP)return vbDecP;
+ vbDecP=(async()=>{
+  try{
+   const ab=await vbRawP;
+   if(ab&&ab.byteLength>1000){
+    AC();
+    VB=await ac.decodeAudioData(ab.slice(0));
+    GC[5]=null;
+    if(G&&G.lv===LV[5]&&!isMainSongCustom(5))G.buf=VB;
+    return VB;
+   }
+  }catch(e){}
+  try{
+   const o=await idbGK('v');
+   if(o&&o.d){AC();VB=await ac.decodeAudioData(o.d.slice(0));GC[5]=null;if(G&&G.lv===LV[5]&&!isMainSongCustom(5))G.buf=VB;return VB}
+  }catch(e){}
+  return null;
+ })();
+ return vbDecP;
+}
+function buildVerity(){const V=4.2,rows=[],mv=[],por=[{y:0,m:1.25}],ph=[],txt=[];let T=0,pm=1.25;const add=n=>{for(let i=0;i<n;i++)rows.push(E())};add(6);
  const SC=[
- ['FIRST LIGHT',1,34,(p,h,g,M)=>{g(6,3,6);p(10,8);p(10,1);g(15,0,3);p(19,5);g(24,6,9);p(28,2);p(28,4)}],
- ['TIDE',1.25,40,(p,h,g,M)=>{for(let r=0;r<40;r++){h(r,0,1);h(r,8,9)}M(8,2,5,1);M(15,7,4,1);M(22,2,4,2);M(22,7,5,2);M(30,2,6,1);M(30,7,3,1)}],
- ['PRISM',1.5,40,(p,h,g,M)=>{h(6,4,5);h(8,3,6);h(10,2,7);h(12,3,6);h(14,4,5);p(18,1);p(18,8);h(24,2,7)}],
- ['HAMMER',2,44,(p,h,g,M)=>{for(let c=0;c<=5;c++)M(10,c,c+2,2);for(let c=4;c<=9;c++)M(20,c,c-3,2);M(30,0,4,1);M(30,9,5,1);M(36,3,0,1);M(36,6,9,1)}],
- ['CURRENT',1.25,48,(p,h,g,M)=>{const K=[[0,3],[6,3],[14,7],[18,7],[29,1],[33,1],[41,4],[48,4]];for(let r=0;r<48;r++){let i=0;while(K[i+1][0]<=r)i++;const a=K[i],b=K[i+1],c=Math.round(a[1]+(b[1]-a[1])*(r-a[0])/(b[0]-a[0]));h(r,0,c-1);h(r,c+3,9)}p(21,5);p(36,3)}],
- ['STORM',1.5,44,(p,h,g,M)=>{for(let r=2;r<44;r+=2){const L=Math.round(7-5*r/44);for(let c=0;c<10;c++)if(Math.abs(c-L)>1&&hs(r*10+c)>.45)p(r,c)}}],
- ['PRESSURE',2,48,(p,h,g,M)=>{for(let r=0;r<48;r++)if(![5,6,7,8,15,16,17,18,25,26,27,28,35,36,37,38].includes(r)){p(r,3,2);p(r,6,2)}h(11,0,2,1);h(21,4,5,1);h(31,7,9,1);h(41,4,5,1)}],
- ['VERITY',2,52,(p,h,g,M)=>{for(let c=3;c<=9;c++)M(12,c,c-2,2);g(20,4,5,1);for(let c=0;c<=4;c++)M(26,c,c+3,2);for(let r=34;r<52;r++){const c=Math.round(4+2*Math.sin((r-34)/5));h(r,0,c-1);h(r,c+2,9)}}]];
- for(const [nm,m,len,f] of SC){const r0=rows.length;add(len+4);const p=(r,c,v=1)=>{if(c>=0&&c<10)rows[r0+r][c]=v},h=(r,a,b,v=2)=>{for(let c=a;c<=b;c++)p(r,c,v)},g=(r,a,b,v=2)=>{for(let c=0;c<10;c++)if(c<a||c>b)p(r,c,v)},M=(r,c,tc,v,tr)=>mv.push({r:r0+r,c,tr:r0+(tr==null?r:tr),tc,q:v});
-  ph.push({row:r0,label:nm,m,t:T});if(m!=pm){por.push({y:r0+.5,m});pm=m}f(p,h,g,M);T+=(len+4)/(V*m)}
-  const ye=rows.length;add(14);return{rows,mv,v:V,ph,por,ye,T,lv:LV[5],buf:VB}}
+ ['HEY IT\'S ME',1.25,28,(p,h,g,M,w)=>{
+  // Intro groove (1.05s -> 7.15s): clean neon gates + alternating pillars + first sliding door
+  g(4,3,6,2);p(8,2,1);p(8,7,1);g(12,5,8,2);p(16,3,1);p(16,6,1);
+  g(20,1,4,2);M(24,0,3,2);M(24,9,6,2);
+ },"HEY IT'S ME, IT'S VERITY · 126 BPM"],
+ ['VERITY PULSE',1.5,44,(p,h,g,M,w)=>{
+  // Build-up (7.15s -> 14.77s — hits 9s & 12s peaks): moving doors + diamond prism + parting curtains
+  for(const [r,gap] of [[6,4],[13,6],[20,2]]){
+   for(let c=0;c<gap;c++)M(r,Math.max(0,c-2),c,c===gap-1?1:2);
+   for(let c=gap+3;c<10;c++)M(r,Math.min(9,c+2),c,c===gap+3?1:2);
+  }
+  // Neon diamond prism
+  h(26,4,5,2);h(28,3,6,2);p(30,2,1);p(30,7,1);h(32,3,6,2);h(34,4,5,2);
+  // Parting center curtain
+  M(39,4,1,1);M(39,5,8,1);M(40,3,0,2);M(40,6,9,2);
+ },'VERITY PULSE · 1.5×'],
+ ['NEON WAVE',2,60,(p,h,g,M,w)=>{
+  // Chorus drop (14.77s -> 22.39s): sweeping 3-cell wave corridor + red cross-gliders
+  w([[0,4],[8,4],[18,7],[28,1],[38,7],[48,2],[56,4],[60,4]],3,2);
+  M(18,0,6,1);M(28,9,3,1);M(38,0,6,1);M(48,9,4,1);
+ },'NEON WAVE · 2×'],
+ ['OVERDRIVE',2.5,62,(p,h,g,M,w)=>{
+  // Climax peak (22.39s -> 28.68s — peak at 28s!): fast twin alleys + slamming moving jaws
+  for(let r=2;r<30;r+=4){
+   const shift=(r/4)%2===0;
+   if(shift){h(r,0,2,2);h(r,6,9,2);p(r+2,4,1)}
+   else{h(r,0,3,2);h(r,7,9,2);p(r+2,5,1)}
+  }
+  for(const [r,gap] of [[34,4],[42,6],[50,2],[58,4]]){
+   for(let c=0;c<gap;c++)M(r,Math.max(0,c-2),c,c===gap-1?1:2);
+   for(let c=gap+2;c<10;c++)M(r,Math.min(9,c+2),c,c===gap+2?1:2);
+  }
+ },'OVERDRIVE · 2.5×'],
+ ['THE DIP',1.25,14,(p,h,g,M,w)=>{
+  // Dramatic energy dip (28.68s -> 32.11s): slow-mo breath-catcher with twin parting curtains
+  M(4,4,1,1);M(4,5,8,1);
+  M(10,3,0,2);M(10,6,9,2);M(10,4,2,1);M(10,5,7,1);
+ },'BREATHE · FINAL DROP INCOMING'],
+ ['VERITY FINALE',3,54,(p,h,g,M,w)=>{
+  // Final surge (32.11s -> 36.71s): exhilarating 3x wave sprint + crisp moving finish gates!
+  w([[0,4],[6,4],[14,7],[22,1],[30,6],[38,4]],3,1);
+  for(const [r,gap] of [[42,4],[48,6],[52,4]]){
+   for(let c=0;c<gap;c++)M(r,Math.max(0,c-1),c,c===gap-1?1:2);
+   for(let c=gap+2;c<10;c++)M(r,Math.min(9,c+1),c,c===gap+2?1:2);
+  }
+ },'VERITY FINALE · 3×']];
+ for(const [nm,m,len,f,msg] of SC){
+  const r0=rows.length;add(len+4);
+  const p=(r,c,v=1)=>{if(r>=0&&r<len+4&&c>=0&&c<10)rows[r0+r][c]=v},
+   h=(r,a,b,v=2)=>{for(let c=a;c<=b;c++)p(r,c,v)},
+   g=(r,a,b,v=2)=>{for(let c=0;c<10;c++)if(c<a||c>b)p(r,c,v)},
+   M=(r,c,tc,v,tr)=>mv.push({r:r0+r,c,tr:r0+(tr==null?r:tr),tc,q:v}),
+   w=(K,cw,v=2)=>{for(let r=K[0][0];r<K[K.length-1][0];r++){let i=0;while(i+1<K.length-1&&K[i+1][0]<=r)i++;const a=K[i],b=K[i+1],c=cl(Math.round(a[1]+(b[1]-a[1])*(r-a[0])/Math.max(1,b[0]-a[0])),0,10-cw);g(r,c,c+cw-1,v)}};
+  ph.push({row:r0,label:nm,m,t:T});
+  if(m!=pm){por.push({y:r0+.5,m});pm=m}
+  if(msg)txt.push({row:r0+2,s:msg});
+  f(p,h,g,M,w);
+  T+=(len+4)/(V*m);
+ }
+ const ye=rows.length;add(12);return{rows,mv,v:V,ph,por,ye,T,txt,lv:LV[5],buf:VB}}
 function buildFinalChallenge(){const V=4.2,rows=[],mv=[],por=[{y:0,m:5}],ph=[],txt=[];let T=0,pm=5;const add=n=>{for(let i=0;i<n;i++)rows.push(E())};add(16);
  const SC=[
   ['THE GATE',5,96,(p,h,g,M,w)=>{
@@ -840,7 +910,7 @@ function gmBuildGameFromSpec(lvSpec){
   const idx=lvSpec?cl(+lvSpec.idx||0,0,LV.length-1):0;
   const g=GC[idx]||(GC[idx]=(LV[idx].hand==3?buildKinetic():LV[idx].hand==2?buildFinalChallenge():LV[idx].hand?buildVerity():build2(idx)));
   g.songSpec=getMainSong(idx);
-  if(idx===5)g.buf=isMainSongCustom(5)?null:VB;
+  if(idx===5){g.buf=isMainSongCustom(5)?null:VB;if(!isMainSongCustom(5)&&!VB)loadVerityBuf()}
   return g;
  }
  return buildFromOnlineDoc({name:lvSpec.name||'MATCH LEVEL',data:lvSpec.data||{}});
@@ -1464,7 +1534,7 @@ function renderMenu(force){
 function start(i){pvStop();stopPreviewSong();closeMusicLib();musicStop();specbar.classList.add('hide');if(i!==300){gmStopCdTimer();gmActiveId='';gmSpectating=false;gmSpecUid=''}Li=i;tb.classList.add('hide');tn=0;cS='';cT=9;
  if(i===200&&curOnlineDoc){G=buildFromOnlineDoc(curOnlineDoc)}
  else if(i>50){curOnlineDoc=null;G=buildCustom()}
- else{curOnlineDoc=null;G=GC[i]||(GC[i]=(LV[i].hand==3?buildKinetic():LV[i].hand==2?buildFinalChallenge():LV[i].hand?buildVerity():build2(i)));G.songSpec=getMainSong(i);if(i===5)G.buf=isMainSongCustom(5)?null:VB}
+ else{curOnlineDoc=null;G=GC[i]||(GC[i]=(LV[i].hand==3?buildKinetic():LV[i].hand==2?buildFinalChallenge():LV[i].hand?buildVerity():build2(i)));G.songSpec=getMainSong(i);if(i===5){G.buf=isMainSongCustom(5)?null:VB;if(!isMainSongCustom(5)&&!VB)loadVerityBuf()}}
  if(i>50&&i!==200){const sg=csg();if(CPL.sg==sg&&CPL.plan)G.plan=CPL.plan}bs.n=-1;cheated=0;if(!G.plan)botOn=false;t=0;px=5;py=.5;rt=3;dT=0;shown=0;cp=0;pt=0;st='ready';menu.classList.add('hide');over.classList.add('hide')}
 function toMenu(){pvStop();stopPreviewSong();closeMusicLib();musicStop();specbar.classList.add('hide');nc=false;botOn=false;if(st=='edit'){if(adminEditDoc){adminEditDoc=null;loadCL()}else saveCL()}st='menu';tb.classList.add('hide');renderMenu()}
 function die(){musicStop();st='dead';dT=0;shown=0;pct=Math.min(99,Math.floor((py-.5)/(G.ye-.5)*100));
