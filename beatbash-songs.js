@@ -13,7 +13,7 @@
     { id: 'inst8_crypto',     name: 'Crypto',                   artist: 'Kevin MacLeod', bpm: 118, dur: 70, src: './audio/beatbash/inst8_crypto.mp3',     kind: 'real' },
     { id: 'inst9_aggressor',  name: 'Aggressor',                artist: 'Kevin MacLeod', bpm: 132, dur: 70, src: './audio/beatbash/inst9_aggressor.mp3',  kind: 'real' },
     { id: 'inst10_sugarplum', name: 'Sugar Plum Dark Mix',      artist: 'Kevin MacLeod', bpm: 130, dur: 70, src: './audio/beatbash/inst10_sugarplum.mp3', kind: 'real' },
-    { id: 'lv6_verity',       name: 'Verity',                   artist: "Hey It's Me, It's Verity", bpm: 126, dur: 121, src: './audio/beatbash/lv6_verity.mp3', kind: 'real' }
+    { id: 'lv6_verity',       name: 'Verity',                   artist: "Hey It's Me, It's Verity", bpm: 126, dur: 121, src: './audio/beatbash/lv6_verity.mp3?v=20261224c', kind: 'real' }
   ];
 
   // ---- 20 Classical Masterpieces (Rendered to Seekable WAV Blob via OfflineAudioContext) ----

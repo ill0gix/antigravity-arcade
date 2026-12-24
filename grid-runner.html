@@ -124,8 +124,8 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
 .sp-row .sp-r{flex-shrink:0;font-weight:700;display:flex;gap:.4em}
 </style>
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261224b"></script>
-<script src="./ug-account.js?v=20261224b"></script>
+<script src="./orb-wars-net.js?v=20261224c"></script>
+<script src="./ug-account.js?v=20261224c"></script>
 </head><body>
 <div class="bg-stage" aria-hidden="true">
   <div class="bg-orb a"></div>
@@ -455,7 +455,7 @@ function botD5(s,mm){const P=G.plan,n=cl(Math.floor((py-.5)/P.dy),0,P.N-1),at=(m
 let vl=0,VB=null,vbRawP=null,vbDecP=null;
 async function idbK(k,v){try{const d=await idbo();if(d)d.transaction('f','readwrite').objectStore('f').put(v,k)}catch(e){}}
 async function idbGK(k){try{const d=await idbo();return await new Promise(r=>{const q=d.transaction('f').objectStore('f').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r()})}catch(e){}}
-vbRawP=fetch('./audio/beatbash/lv6_verity.mp3').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
+vbRawP=fetch('./audio/beatbash/lv6_verity.mp3?v=20261224c',{cache:'no-store'}).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
 function loadVerityBuf(){
  if(VB)return Promise.resolve(VB);
  if(vbDecP)return vbDecP;
