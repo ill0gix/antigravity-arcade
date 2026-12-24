@@ -124,8 +124,8 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
 .sp-row .sp-r{flex-shrink:0;font-weight:700;display:flex;gap:.4em}
 </style>
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261224d"></script>
-<script src="./ug-account.js?v=20261224d"></script>
+<script src="./orb-wars-net.js?v=20261224e"></script>
+<script src="./ug-account.js?v=20261224e"></script>
 </head><body>
 <div class="bg-stage" aria-hidden="true">
   <div class="bg-orb a"></div>
@@ -332,9 +332,25 @@ function drawEdit(){const l=lay(),sy=y=>H-(y-ec)*C,vis=H/C;
  x.textAlign='right';x.fillStyle='#4da3ff';x.font='bold 15px monospace';x.fillText('LEVEL BUILDER',W-10,24)}
 function drawTxt(){if(cT<3&&cS){x.globalAlpha=Math.min(1,3-cT);x.font=`bold ${Math.min(32,Math.floor(470/(cS.length*.62)))}px monospace`;x.textAlign='center';x.fillStyle='#fff';x.strokeStyle='#000';x.lineWidth=4;x.strokeText(cS,W/2,H*.3);x.fillText(cS,W/2,H*.3);x.globalAlpha=1}}
 cv.addEventListener('wheel',e=>{if(st=='edit'){e.preventDefault();ec=cl(ec+(e.deltaY<0?3:-3),-3,NR-12)}},{passive:false});
-let nc=false,ac,mg,nb,mI=0,mN=0,mT=0,mS=null,mE=-1,pvSong=null;const tp={},tpd=()=>{const v=Object.values(tp);return(v.includes(1)?1:0)-(v.includes(-1)?1:0)},dk=()=>((keys.ArrowRight||keys.KeyD)?1:0)-((keys.ArrowLeft||keys.KeyA)?1:0),fi=document.getElementById('fi');
+let nc=false,ac,mg,nb,mI=0,mN=0,mT=0,mS=null,mEl=null,mElSrc='',mE=-1,pvSong=null;const tp={},tpd=()=>{const v=Object.values(tp);return(v.includes(1)?1:0)-(v.includes(-1)?1:0)},dk=()=>((keys.ArrowRight||keys.KeyD)?1:0)-((keys.ArrowLeft||keys.KeyA)?1:0),fi=document.getElementById('fi');
 const DS={bpm:120,r:57,sc:[0,3,5,7,10]},ncl=()=>'NOCLIP: '+(nc?'ON':'OFF'),fq=n=>440*2**((n-69)/12);
 function activeSong(){if(pvSong)return pvSong;if(G&&G.songSpec)return G.songSpec;if(G&&G.lv&&G.lv.mel)return G.lv;return LV[0]}
+function ensureAudioEl(){
+ if(!mEl){mEl=new Audio();mEl.preload='auto';mEl.crossOrigin='anonymous';mEl.volume=0.9}
+ return mEl;
+}
+function primeSongEl(src){
+ if(!src)return;
+ const el=ensureAudioEl();
+ if(mElSrc!==src){mElSrc=src;el.src=src;try{el.load()}catch(_){}}
+ // Unlock audio element during user gesture so online match auto-starts always play on mobile
+ try{
+  el.muted=true;
+  const pr=el.play();
+  if(pr&&pr.then)pr.then(()=>{el.pause();el.muted=false;try{el.currentTime=0}catch(_){}}).catch(()=>{el.muted=false});
+  else{el.pause();el.muted=false}
+ }catch(_){el.muted=false}
+}
 function AC(){if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();mg=ac.createGain();mg.gain.value=.4;mg.connect(ac.destination);nb=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}if(ac.state=='suspended')ac.resume();return ac}
 function osc(f,t,d,ty,v,lp){const o=ac.createOscillator(),g=ac.createGain(),l=ac.createBiquadFilter();o.type=ty;o.frequency.value=f;l.type='lowpass';l.frequency.value=lp;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(l);l.connect(g);g.connect(mg);o.start(t);o.stop(t+d+.05)}
 function nz(t,d,v,hp){const s=ac.createBufferSource(),g=ac.createGain(),f=ac.createBiquadFilter();s.buffer=nb;f.type='highpass';f.frequency.value=hp;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(f);f.connect(g);g.connect(mg);s.start(t);s.stop(t+d+.02)}
@@ -347,15 +363,43 @@ function stepMus(i,t0,sd){const S=G.lv.s||DS,m=mAt(G.por,py),e=m>=2?3:m>=1.5?2:m
  if(rs)osc(300+(i%32)*40,t0,sd,'sawtooth',.05,5000);
  if(e!=mE){if(e>=2&&mE>=0&&e>mE)nz(t0,1,.35,2500);mE=e}}
 function tick(){const S=G.lv.s||DS,m=mAt(G.por,py),sd=60/(S.bpm*(1+(m-1)*.4))/4;while(mN<ac.currentTime+.15){stepMus(mI,mN,sd);mI++;mN+=sd}}
-function musicStop(){clearInterval(mT);mT=0;if(mS){try{mS.stop()}catch(e){}mS=null}}
+function musicStop(){clearInterval(mT);mT=0;if(mS){try{mS.stop()}catch(e){}mS=null}if(mEl){try{mEl.pause();mEl.currentTime=0}catch(e){}}}
 function stopPreviewSong(){if(pvSong){pvSong=null;musicStop()}}
+function realSongUrl(id){
+ if(id==='main_5')return './audio/beatbash/lv6_verity.mp3?v=20261224e';
+ if(id==='main_8')return './audio/beatbash/gr_echoes.mp3?v=20261224e';
+ return '';
+}
 function previewSong(s){
  if(pvSong&&pvSong.id===s.id){stopPreviewSong();renderMusicLib();return}
- musicStop();AC();pvSong=s;mI=0;mN=ac.currentTime+.05;mE=-1;mT=setInterval(tick2,25);renderMusicLib();
+ musicStop();AC();pvSong=s;
+ const rUrl=realSongUrl(s.id);
+ if(rUrl){
+  const el=ensureAudioEl();el.muted=false;el.volume=0.9;
+  if(mElSrc!==rUrl){mElSrc=rUrl;el.src=rUrl}
+  try{el.currentTime=0}catch(_){}
+  el.play().catch(()=>{});
+ }else{
+  mI=0;mN=ac.currentTime+.05;mE=-1;mT=setInterval(tick2,25);
+ }
+ renderMusicLib();
 }
-function musicStart(off){pvSong=null;musicStop();AC();if(G&&G.buf){mS=ac.createBufferSource();mS.buffer=G.buf;mS.connect(ac.destination);mS.start(0,off||0)}else{mI=0;mN=ac.currentTime+.05;mE=-1;mT=setInterval(tick2,25)}}
-function pause(){if(st!='play')return;st='pause';if(ac)ac.suspend();if(document.activeElement)document.activeElement.blur();showOver('<h2>PAUSED</h2><p>press SPACE to resume</p><button data-a="resume" style="--c:#2ee66b">RESUME</button><button data-a="retry" style="--c:'+G.lv.col+'">RETRY</button><button data-a="menu">MENU</button>')}
-function resume(){if(st!='pause')return;st='play';over.classList.add('hide');if(ac)ac.resume()}
+function musicStart(off){
+ pvSong=null;musicStop();AC();
+ const src=(G&&G.songSrc)||realSongUrl(G&&G.songSpec&&G.songSpec.id);
+ if(src){
+  const el=ensureAudioEl();
+  el.muted=false;el.volume=0.9;
+  if(mElSrc!==src){mElSrc=src;el.src=src}
+  try{el.currentTime=off||0}catch(_){}
+  el.play().catch(()=>{});
+  return;
+ }
+ if(G&&G.buf){mS=ac.createBufferSource();mS.buffer=G.buf;mS.connect(ac.destination);mS.start(0,off||0)}
+ else{mI=0;mN=ac.currentTime+.05;mE=-1;mT=setInterval(tick2,25)}
+}
+function pause(){if(st!='play')return;st='pause';if(ac)ac.suspend();if(mEl)try{mEl.pause()}catch(_){}if(document.activeElement)document.activeElement.blur();showOver('<h2>PAUSED</h2><p>press SPACE to resume</p><button data-a="resume" style="--c:#2ee66b">RESUME</button><button data-a="retry" style="--c:'+G.lv.col+'">RETRY</button><button data-a="menu">MENU</button>')}
+function resume(){if(st!='pause')return;st='play';over.classList.add('hide');if(ac)ac.resume();const src=(G&&G.songSrc)||realSongUrl(G&&G.songSpec&&G.songSpec.id);if(src&&mEl)mEl.play().catch(()=>{})}
 fi.onchange=async()=>{const f=fi.files[0];if(!f)return;if(vl){vl=0;try{AC();const ab=await f.arrayBuffer();idbK('v',{n:f.name,d:ab.slice(0)});VB=await ac.decodeAudioData(ab);GC[5]=null}catch(e){}fi.value='';return}const bt=tb.querySelector('[data-a=music]');bt.textContent='LOADING...';try{AC();const ab=await f.arrayBuffer();idb({n:f.name,d:ab.slice(0)});CL.buf=await ac.decodeAudioData(ab);CL.fn=f.name;CL.songId='';if(!adminEditDoc)saveCL();updateMusicBtn()}catch(e){CL.buf=null;bt.textContent='♪ BAD FILE'}fi.value=''};
 let pv=null;
 function pvStop(){pv=null;musicStop();const b=tb.querySelector('[data-a=ear]');if(b)b.classList.remove('on')}
@@ -456,7 +500,7 @@ function botD5(s,mm){const P=G.plan,n=cl(Math.floor((py-.5)/P.dy),0,P.N-1),at=(m
 let vl=0,VB=null,vbRawP=null,vbDecP=null;
 async function idbK(k,v){try{const d=await idbo();if(d)d.transaction('f','readwrite').objectStore('f').put(v,k)}catch(e){}}
 async function idbGK(k){try{const d=await idbo();return await new Promise(r=>{const q=d.transaction('f').objectStore('f').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r()})}catch(e){}}
-vbRawP=fetch('./audio/beatbash/lv6_verity.mp3?v=20261224d',{cache:'no-store'}).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
+vbRawP=fetch('./audio/beatbash/lv6_verity.mp3?v=20261224e',{cache:'no-store'}).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
 function loadVerityBuf(){
  if(VB)return Promise.resolve(VB);
  if(vbDecP)return vbDecP;
@@ -635,7 +679,7 @@ function buildVerity(){
  {const r=beatR(250);blk(r,0,2);blk(r,7,9);blk(r+2,0,3);spk(r+2,3);blk(r+2,6,9);spk(r+2,6);dec('ring',r+2,5,4.4,'#00e5ff');dec('chev',r+3,5,1.6,'#ff2bd6')}
 
  const ph=[{row:0,label:'VERITY',m:1.25,t:0}];
- return{rows,mv,deco,special:'verity',v:V,ph,por,ye,T:120.8,txt:[],lv:LV[5],buf:VB};
+ return{rows,mv,deco,special:'verity',v:V,ph,por,ye,T:120.8,txt:[],lv:LV[5],buf:VB,songSrc:'./audio/beatbash/lv6_verity.mp3?v=20261224e'};
 }
 function buildFinalChallenge(){const V=4.2,rows=[],mv=[],por=[{y:0,m:5}],ph=[],txt=[];let T=0,pm=5;const add=n=>{for(let i=0;i<n;i++)rows.push(E())};add(16);
  const SC=[
@@ -801,7 +845,7 @@ function buildKinetic(){const V=4.2,rows=[],mv=[],por=[{y:0,m:1.25}],ph=[],txt=[
  }
  const ye=rows.length;add(18);return{rows,mv,v:V,ph,por,ye,T,txt,lv:LV[7]}}
 let EB=null,ebRawP=null,ebDecP=null;
-ebRawP=fetch('./audio/beatbash/gr_echoes.mp3?v=20261224d',{cache:'no-store'}).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
+ebRawP=fetch('./audio/beatbash/gr_echoes.mp3?v=20261224e',{cache:'no-store'}).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
 function loadEchoesBuf(){
  if(EB)return Promise.resolve(EB);
  if(ebDecP)return ebDecP;
@@ -959,7 +1003,7 @@ function buildEchoes(){
  {const r=rowAt(142.2);blk(r,0,2);blk(r,7,9)}
 
  const ph=[{row:0,label:'ECHOES',m:1,t:0}];
- return{rows,mv,noParts:true,v:V,ph,por,ye,T:144.3,txt:[],lv:LV[8],buf:EB};
+ return{rows,mv,noParts:true,v:V,ph,por,ye,T:144.3,txt:[],lv:LV[8],buf:EB,songSrc:'./audio/beatbash/gr_echoes.mp3?v=20261224e'};
 }
 let menuTab='levels',onlineLevels=[],curOnlineDoc=null,adminEditDoc=null,grNetReady=false;
 const grEsc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1296,6 +1340,8 @@ async function gmJoinMatch(mid){
  // Playing matches cannot be joined — spectate only!
  if(m.status==='playing'){gmSpectateMatch(mid);return}
  if(m.status!=='lobby'&&m.status!=='countdown')return;
+ const _jUrl=m.level&&m.level.kind==='main'?realSongUrl('main_'+m.level.idx):(m.level&&m.level.data?realSongUrl(m.level.data.songId):'');
+ if(_jUrl)primeSongEl(_jUrl);
  const now=Date.now();
  gmActiveId=mid;gmSpectating=false;gmSpecUid='';gmGhostPos={};gmCdForId='';gmLaunchedForId='';gmCdEndLocal=0;
  gmMy={lives:GM_MAX_LIVES,bestPct:0,curPct:0,cleared:false,clearMs:null,done:false,startedAt:0,joinedAt:now,runId:1};
@@ -1394,6 +1440,8 @@ async function gmStartCountdown(){
   const selEl=document.getElementById('gm-lv-sel');
   let lvSpec=m.level;
   if(selEl){gmSelVal=selEl.value;const ns=gmBuildLevelSpec(gmSelVal);if(ns)lvSpec=ns}
+  const _sUrl=lvSpec&&lvSpec.kind==='main'?realSongUrl('main_'+lvSpec.idx):(lvSpec&&lvSpec.data?realSongUrl(lvSpec.data.songId):'');
+  if(_sUrl)primeSongEl(_sUrl);
   const now=Date.now(),dur=10000;
   const nextDoc={...m,level:lvSpec,status:'countdown',countdownDur:dur,countdownEnd:now+dur,startAt:now+dur,updatedAt:now};
   gmLocalLock={id:m.id,doc:nextDoc,until:now+5000};
@@ -1864,7 +1912,8 @@ function renderMenu(force){
 function start(i){pvStop();stopPreviewSong();closeMusicLib();musicStop();specbar.classList.add('hide');if(i!==300){gmStopCdTimer();gmActiveId='';gmSpectating=false;gmSpecUid=''}Li=i;tb.classList.add('hide');tn=0;cS='';cT=9;
  if(i===200&&curOnlineDoc){G=buildFromOnlineDoc(curOnlineDoc)}
  else if(i>50){curOnlineDoc=null;G=buildCustom()}
- else{curOnlineDoc=null;G=GC[i]||(GC[i]=(LV[i].hand==4?buildEchoes():LV[i].hand==3?buildKinetic():LV[i].hand==2?buildFinalChallenge():LV[i].hand?buildVerity():build2(i)));G.songSpec=getMainSong(i);if(i===5){G.buf=isMainSongCustom(5)?null:VB;if(!isMainSongCustom(5)&&!VB)loadVerityBuf()}if(i===8){G.buf=isMainSongCustom(8)?null:EB;if(!isMainSongCustom(8)&&!EB)loadEchoesBuf()}}
+ else{curOnlineDoc=null;G=GC[i]||(GC[i]=(LV[i].hand==4?buildEchoes():LV[i].hand==3?buildKinetic():LV[i].hand==2?buildFinalChallenge():LV[i].hand?buildVerity():build2(i)));G.songSpec=getMainSong(i);if(i===5){G.buf=isMainSongCustom(5)?null:VB}if(i===8){G.buf=isMainSongCustom(8)?null:EB}}
+ const _pSrc=(G&&G.songSrc)||realSongUrl(G&&G.songSpec&&G.songSpec.id);if(_pSrc)primeSongEl(_pSrc);
  if(i>50&&i!==200){const sg=csg();if(CPL.sg==sg&&CPL.plan)G.plan=CPL.plan}bs.n=-1;cheated=0;if(!G.plan)botOn=false;t=0;px=5;py=.5;rt=3;dT=0;shown=0;cp=0;pt=0;st='ready';menu.classList.add('hide');over.classList.add('hide')}
 function toMenu(){pvStop();stopPreviewSong();closeMusicLib();musicStop();specbar.classList.add('hide');nc=false;botOn=false;if(st=='edit'){if(adminEditDoc){adminEditDoc=null;loadCL()}else saveCL()}st='menu';tb.classList.add('hide');renderMenu()}
 function die(){musicStop();st='dead';dT=0;shown=0;pct=Math.min(99,Math.floor((py-.5)/(G.ye-.5)*100));
