@@ -124,8 +124,8 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
 .sp-row .sp-r{flex-shrink:0;font-weight:700;display:flex;gap:.4em}
 </style>
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261224c"></script>
-<script src="./ug-account.js?v=20261224c"></script>
+<script src="./orb-wars-net.js?v=20261224d"></script>
+<script src="./ug-account.js?v=20261224d"></script>
 </head><body>
 <div class="bg-stage" aria-hidden="true">
   <div class="bg-orb a"></div>
@@ -156,7 +156,8 @@ const LV=[
 {n:'EXTREME',v:5.2,col:'#ff2bd6',song:'Turkish March - Mozart',bpm:150,t:45,r:68,pr:[0,7,0,7],mel:'31014---64348---9878fdcdfdcdg---',sec:[[10,1,'diagonal'],[10,1.5,'weave'],[10,1,'lattice'],[10,2,'corridor'],[10,1.5,'pinch'],[10,2,'mix']],pool:['weave','slalom','lattice','corridor','pinch','diagonal','bricks'],ph:['diagonal','weave','lattice','corridor','pinch','mix']},
 {n:'VERITY',v:4.2,col:'#b84dff',hand:1,song:"Hey It's Me, It's Verity · 126 BPM",bpm:126,t:45,r:62,pr:[0,-4,3,-2],mel:'7-a-c-a-7-5-3-5-7-a-c-f-e-c-a-7-'},
 {n:'FINAL CHALLENGE',v:4.2,col:'#ff1e38',hand:2,song:'Final Limit · 185 BPM (10× MAX)',bpm:185,t:41,r:64,pr:[0,1,3,1,0,-2,1,5],mel:'0367a7630369c963047af7400147a741'},
-{n:'KINETIC',v:4.2,col:'#00e5ff',hand:3,song:'Kinetic Pulse · 156 BPM (100% Moving)',bpm:156,t:43,r:62,pr:[0,-2,3,5,0,-2,5,7],mel:'0-3-7-a-c-a-7-3-2-5-9-c-e-c-9-5-0-3-7-c-f-c-7-3-5-7-a-c-e-c-a-7-'}];
+{n:'KINETIC',v:4.2,col:'#00e5ff',hand:3,song:'Kinetic Pulse · 156 BPM (100% Moving)',bpm:156,t:43,r:62,pr:[0,-2,3,5,0,-2,5,7],mel:'0-3-7-a-c-a-7-3-2-5-9-c-e-c-9-5-0-3-7-c-f-c-7-3-5-7-a-c-e-c-a-7-'},
+{n:'ECHOES',v:3.8,col:'#38bdf8',hand:4,song:'Echoes · 114 BPM (Full Song)',bpm:114,t:45,r:60,pr:[0,-2,-4,-5],mel:'0-3-7-a-7-3-0-3-2-5-9-c-9-5-2-5-'}];
 const MUSIC_LIB=[
  ...LV.map((l,i)=>({id:'main_'+i,name:l.song.split(' - ')[0],artist:(l.song.split(' - ')[1]||(l.n+' Theme')),cat:'main',bpm:l.bpm,t:l.t,r:l.r,pr:l.pr,mel:l.mel})),
  // ---- 24 Classical Masterpieces ----
@@ -455,7 +456,7 @@ function botD5(s,mm){const P=G.plan,n=cl(Math.floor((py-.5)/P.dy),0,P.N-1),at=(m
 let vl=0,VB=null,vbRawP=null,vbDecP=null;
 async function idbK(k,v){try{const d=await idbo();if(d)d.transaction('f','readwrite').objectStore('f').put(v,k)}catch(e){}}
 async function idbGK(k){try{const d=await idbo();return await new Promise(r=>{const q=d.transaction('f').objectStore('f').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r()})}catch(e){}}
-vbRawP=fetch('./audio/beatbash/lv6_verity.mp3?v=20261224c',{cache:'no-store'}).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
+vbRawP=fetch('./audio/beatbash/lv6_verity.mp3?v=20261224d',{cache:'no-store'}).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
 function loadVerityBuf(){
  if(VB)return Promise.resolve(VB);
  if(vbDecP)return vbDecP;
@@ -799,6 +800,167 @@ function buildKinetic(){const V=4.2,rows=[],mv=[],por=[{y:0,m:1.25}],ph=[],txt=[
   T+=(len+8)/(V*m);
  }
  const ye=rows.length;add(18);return{rows,mv,v:V,ph,por,ye,T,txt,lv:LV[7]}}
+let EB=null,ebRawP=null,ebDecP=null;
+ebRawP=fetch('./audio/beatbash/gr_echoes.mp3?v=20261224d',{cache:'no-store'}).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
+function loadEchoesBuf(){
+ if(EB)return Promise.resolve(EB);
+ if(ebDecP)return ebDecP;
+ ebDecP=(async()=>{
+  try{
+   const ab=await ebRawP;
+   if(ab&&ab.byteLength>1000){
+    AC();
+    EB=await ac.decodeAudioData(ab.slice(0));
+    GC[8]=null;
+    if(G&&G.lv===LV[8]&&!isMainSongCustom(8))G.buf=EB;
+    return EB;
+   }
+  }catch(e){}
+  return null;
+ })();
+ return ebDecP;
+}
+function buildEchoes(){
+ const V=3.8,rows=[],mv=[];
+ // Full 144.3s song-synced speed curve: slow most of the time (1x/1.25x), fast bursts on the real drops (85s & 129s)!
+ const segs=[
+  {t0:0.0,   t1:50.0,  m:1.0},  // Slow dreamy intro & gentle build (0s-50s)
+  {t0:50.0,  t1:67.0,  m:1.25}, // First rhythmic lift (51s-66s)
+  {t0:67.0,  t1:77.0,  m:1.0},  // Quiet breath before Drop 1 (67s-77s)
+  {t0:77.0,  t1:83.5,  m:1.5},  // Drop 1 build (77s-83.5s)
+  {t0:83.5,  t1:87.8,  m:2.0},  // FAST DROP 1 PEAK (85s explosion!)
+  {t0:87.8,  t1:99.0,  m:1.25}, // Flowing mid-groove (88s-99s)
+  {t0:99.0,  t1:111.0, m:1.5},  // Drop 2 rising pulses (99s-111s)
+  {t0:111.0, t1:121.0, m:1.25}, // Steady climb into final climax (111s-121s)
+  {t0:121.0, t1:133.2, m:2.0},  // FAST MASSIVE CLIMAX DROP (123s-133s, huge 129s peak!)
+  {t0:133.2, t1:144.3, m:1.0}   // Slow dramatic final hits (135s & 139s) -> peaceful finish!
+ ];
+ let curY=0.5;
+ const por=[];
+ for(let i=0;i<segs.length;i++){
+  segs[i].y0=curY;
+  por.push({y:i===0?0:Math.round(curY)+.5,m:segs[i].m});
+  curY+=(segs[i].t1-segs[i].t0)*V*segs[i].m;
+  segs[i].y1=curY;
+ }
+ const ye=Math.round(curY);
+ const totalRows=ye+16;
+ for(let i=0;i<totalRows;i++)rows.push(E());
+
+ const rowAt=sec=>{
+  for(const s of segs){
+   if(sec<=s.t1)return Math.max(2,Math.min(ye-2,Math.round(s.y0+(sec-s.t0)*V*s.m)));
+  }
+  return ye-2;
+ };
+ const p=(r,c,v=2)=>{if(r>=2&&r<ye-1&&c>=0&&c<10)rows[r][c]=v};
+ const blk=(r,a,b)=>{for(let c=a;c<=b;c++)p(r,c,2)};
+ const spk=(r,c)=>p(r,c,1);
+ const gap=(r,a,b,edgeSpike=true)=>{
+  for(let c=0;c<10;c++){
+   if(c<a||c>b){
+    const isEdge=edgeSpike&&(c===a-1||c===b+1);
+    p(r,c,isEdge?1:2);
+   }
+  }
+ };
+ const M=(r,c,tc,v=2,tr)=>{if(r>=2&&r<ye-1)mv.push({r,c,tr:tr==null?r:tr,tc,q:v})};
+ const wave=(tA,tB,amp,freq,phase,cw)=>{
+  const rA=rowAt(tA),rB=rowAt(tB),span=Math.max(8,rB-rA);
+  for(let i=0;i<=span;i++){
+   const f=i/span;
+   const center=Math.round(5+amp*Math.sin(f*Math.PI*freq+phase));
+   const left=Math.max(1,Math.min(9-cw,center-Math.floor(cw/2)));
+   if(i%2===0)gap(rA+i,left,left+cw-1,i%4===0);
+   else{p(rA+i,0,2);p(rA+i,9,2)}
+  }
+ };
+
+ // =============================================================================
+ // ALL HAND-BUILT 144.3s JOURNEY — CLASSIC BLOCKS & SPIKES, MEDIUM DIFFICULTY,
+ // NO PARTS, ZERO REPETITION, SLOW MOST OF THE TIME WITH FAST SONG-DROP BURSTS!
+ // =============================================================================
+
+ // [2s - 28s | 1.0x Slow Ambient Intro] Gentle, spacious, architectural blocks & soft spikes
+ {const r=rowAt(2.5);blk(r,0,2);blk(r,7,9)}
+ {const r=rowAt(5.0);blk(r,0,1);blk(r+1,0,2);spk(r+1,3);blk(r,8,9)}
+ {const r=rowAt(7.8);blk(r,4,5);blk(r+1,4,5);spk(r,6)}
+ {const r=rowAt(10.5);blk(r,6,9);spk(r,5);blk(r+1,7,9)}
+ {const r=rowAt(13.2);blk(r,0,3);spk(r,4);blk(r+1,0,2)}
+ {const r=rowAt(16.0);M(r,0,2,2);M(r,1,3,2);blk(r,8,9)}
+ {const r=rowAt(19.0);blk(r,2,4);spk(r,5);blk(r,8,9)}
+ {const r=rowAt(22.0);M(r,9,7,2);M(r,8,6,2);blk(r,0,1)}
+ {const r=rowAt(25.0);blk(r,0,2);blk(r,5,6);spk(r,6);blk(r,8,9)}
+ {const r=rowAt(27.8);blk(r,0,3);blk(r+1,1,3);spk(r+1,4);blk(r,8,9)}
+
+ // [30s - 50s | 1.0x Gentle Swell] Smooth moving doors, floating islands, rising anticipation
+ {const r=rowAt(30.5);M(r,0,2,2);M(r,9,7,2);spk(r+2,4);spk(r+2,5)}
+ {const r=rowAt(33.2);blk(r,0,2);spk(r,3);blk(r+3,6,9);spk(r+3,5)}
+ {const r=rowAt(36.0);blk(r,3,5);blk(r+1,4,5);spk(r+1,3);blk(r,9,9)}
+ {const r=rowAt(38.8);M(r,0,3,2);M(r,1,4,1);blk(r+1,8,9)}
+ {const r=rowAt(41.5);gap(r,2,5,true);blk(r+2,0,1);blk(r+2,7,9)}
+ {const r=rowAt(44.2);M(r,9,6,2);M(r,8,5,1);blk(r+1,0,1)}
+ {const r=rowAt(47.0);blk(r,0,2);blk(r,7,9);M(r+2,4,2,2);M(r+2,5,7,2)}
+
+ // [50s - 67s | 1.25x First Rhythmic Lift!] Beats enter crisply — flowing blocks, spikes & moving shutters
+ {const r=rowAt(50.5);M(r,0,2,2);M(r,1,3,1);M(r,9,7,2);M(r,8,6,1)}
+ {const r=rowAt(53.0);blk(r,0,1);blk(r,4,5);blk(r+1,3,6);spk(r+1,3);spk(r+1,6);blk(r+2,4,5)}
+ {const r=rowAt(55.8);blk(r,0,3);spk(r,4);blk(r+2,1,4);spk(r+2,5);blk(r+4,2,5);spk(r+4,6)}
+ {const r=rowAt(58.8);gap(r,5,8,true);blk(r+2,0,3);blk(r+2,9,9)}
+ {const r=rowAt(61.2);M(r,9,6,2,r-1);M(r,8,5,1,r-1);blk(r+1,0,2)}
+ {const r=rowAt(63.8);blk(r,0,2);blk(r,7,9);blk(r+2,3,4);spk(r+2,5);blk(r+4,0,1);blk(r+4,8,9)}
+ {const r=rowAt(66.0);M(r,3,0,2);M(r,4,1,1);M(r,5,8,1);M(r,6,9,2)}
+
+ // [67s - 77s | 1.0x Quiet Breath Before Drop 1] Clean, wide, atmospheric structures
+ {const r=rowAt(68.8);blk(r,0,2);blk(r,7,9);spk(r+2,5)}
+ {const r=rowAt(71.5);M(r,0,3,2);M(r,9,6,2)}
+ {const r=rowAt(74.2);blk(r,4,5);blk(r+1,4,5);spk(r+1,3);spk(r+1,6)}
+
+ // [77s - 83.5s | 1.5x Drop 1 Build] Tightening weave into the 85s drop!
+ {const r=rowAt(77.4);gap(r,2,5,true);blk(r+3,0,1);blk(r+3,6,9);spk(r+3,6)}
+ {const r=rowAt(79.6);gap(r,5,8,true);blk(r+3,0,4);spk(r+3,4);blk(r+3,9,9)}
+ {const r=rowAt(81.8);M(r,0,3,2);M(r,1,4,1);blk(r+2,8,9)}
+
+ // [83.5s - 87.8s | 2.0x FAST DROP 1 PEAK!] Smooth 3-cell sweeping wave + parting finale!
+ wave(83.8,86.8,2.2,1.4,0.0,3);
+ {const r=rowAt(87.2);M(r,3,0,2);M(r,4,1,2);M(r,5,8,2);M(r,6,9,2)}
+
+ // [87.8s - 99s | 1.25x Flowing Mid-Groove] Balanced medium platforms, offset gliders & clean alleys
+ {const r=rowAt(89.5);blk(r,0,2);blk(r,7,9);spk(r,2);spk(r,7)}
+ {const r=rowAt(91.8);blk(r,0,3);spk(r,4);blk(r+3,5,9);spk(r+3,5)}
+ {const r=rowAt(94.2);M(r,9,6,2);M(r,8,5,2);M(r,7,4,1);blk(r+2,0,1)}
+ {const r=rowAt(96.8);blk(r,1,2);blk(r,4,5);spk(r,5);blk(r,8,9)}
+
+ // [99s - 111s | 1.5x Drop 2 Rising Pulses] Alternating pistons, diamond splits & angled gates
+ {const r=rowAt(99.5);M(r,0,3,2);M(r,1,4,2);M(r,2,5,1);blk(r+2,8,9)}
+ {const r=rowAt(101.8);blk(r,4,5);blk(r+1,3,6);spk(r+1,2);spk(r+1,7);blk(r+2,4,5)}
+ {const r=rowAt(104.2);M(r,9,6,2);M(r,8,5,2);M(r,7,4,1);blk(r+2,0,1)}
+ {const r=rowAt(106.5);gap(r,2,5,true);blk(r+3,0,1);blk(r+3,7,9)}
+ {const r=rowAt(108.8);M(r,0,2,2,r-2);M(r,1,3,1,r-2);M(r,9,7,2,r-2);M(r,8,6,1,r-2)}
+
+ // [111s - 121s | 1.25x Steady Climb Into Final Climax] Classic staircase & sliding doors
+ {const r=rowAt(111.8);blk(r,6,9);spk(r,5);blk(r+2,5,8);spk(r+2,4);blk(r+4,4,7);spk(r+4,3)}
+ {const r=rowAt(114.8);blk(r,0,2);blk(r,7,9);M(r+2,4,1,1);M(r+2,5,8,1)}
+ {const r=rowAt(117.5);blk(r,0,3);spk(r,3);blk(r+3,6,9);spk(r+3,6)}
+ {const r=rowAt(119.8);M(r,0,2,2);M(r,9,7,2);blk(r+2,0,1);blk(r+2,8,9)}
+
+ // [121s - 133.2s | 2.0x FAST MASSIVE CLIMAX DROP! (129s Huge Peak!)]
+ {const r=rowAt(121.6);gap(r,3,6,true);blk(r+3,0,2);blk(r+3,7,9)}
+ {const r=rowAt(123.5);M(r,0,3,2);M(r,1,4,1);blk(r+2,8,9)}
+ {const r=rowAt(125.2);M(r,9,6,2);M(r,8,5,1);blk(r+2,0,1)}
+ // Huge 127s-131s peak: sweeping organic wave corridor straight into a parting shutter burst!
+ wave(126.8,130.6,2.4,1.6,0.9,3);
+ {const r=rowAt(131.6);M(r,3,0,2);M(r,4,1,2);M(r,5,8,2);M(r,6,9,2);M(r+2,0,2,1);M(r+2,9,7,1)}
+
+ // [133.2s - 144.3s | 1.0x Dramatic Final Hits (135s & 139s) -> Peaceful Finish!]
+ {const r=rowAt(135.0);blk(r,0,2);spk(r,3);blk(r,7,9);spk(r,6)}
+ {const r=rowAt(137.4);M(r,4,1,2);M(r,5,8,2)}
+ {const r=rowAt(139.5);gap(r,3,6,true);blk(r+2,0,2);blk(r+2,7,9)}
+ {const r=rowAt(142.2);blk(r,0,2);blk(r,7,9)}
+
+ const ph=[{row:0,label:'ECHOES',m:1,t:0}];
+ return{rows,mv,noParts:true,v:V,ph,por,ye,T:144.3,txt:[],lv:LV[8],buf:EB};
+}
 let menuTab='levels',onlineLevels=[],curOnlineDoc=null,adminEditDoc=null,grNetReady=false;
 const grEsc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function packCL(){
@@ -1004,9 +1166,10 @@ function gmBuildLevelSpec(val){
 function gmBuildGameFromSpec(lvSpec){
  if(!lvSpec||lvSpec.kind==='main'){
   const idx=lvSpec?cl(+lvSpec.idx||0,0,LV.length-1):0;
-  const g=GC[idx]||(GC[idx]=(LV[idx].hand==3?buildKinetic():LV[idx].hand==2?buildFinalChallenge():LV[idx].hand?buildVerity():build2(idx)));
+  const g=GC[idx]||(GC[idx]=(LV[idx].hand==4?buildEchoes():LV[idx].hand==3?buildKinetic():LV[idx].hand==2?buildFinalChallenge():LV[idx].hand?buildVerity():build2(idx)));
   g.songSpec=getMainSong(idx);
   if(idx===5){g.buf=isMainSongCustom(5)?null:VB;if(!isMainSongCustom(5)&&!VB)loadVerityBuf()}
+  if(idx===8){g.buf=isMainSongCustom(8)?null:EB;if(!isMainSongCustom(8)&&!EB)loadEchoesBuf()}
   return g;
  }
  return buildFromOnlineDoc({name:lvSpec.name||'MATCH LEVEL',data:lvSpec.data||{}});
@@ -1701,7 +1864,7 @@ function renderMenu(force){
 function start(i){pvStop();stopPreviewSong();closeMusicLib();musicStop();specbar.classList.add('hide');if(i!==300){gmStopCdTimer();gmActiveId='';gmSpectating=false;gmSpecUid=''}Li=i;tb.classList.add('hide');tn=0;cS='';cT=9;
  if(i===200&&curOnlineDoc){G=buildFromOnlineDoc(curOnlineDoc)}
  else if(i>50){curOnlineDoc=null;G=buildCustom()}
- else{curOnlineDoc=null;G=GC[i]||(GC[i]=(LV[i].hand==3?buildKinetic():LV[i].hand==2?buildFinalChallenge():LV[i].hand?buildVerity():build2(i)));G.songSpec=getMainSong(i);if(i===5){G.buf=isMainSongCustom(5)?null:VB;if(!isMainSongCustom(5)&&!VB)loadVerityBuf()}}
+ else{curOnlineDoc=null;G=GC[i]||(GC[i]=(LV[i].hand==4?buildEchoes():LV[i].hand==3?buildKinetic():LV[i].hand==2?buildFinalChallenge():LV[i].hand?buildVerity():build2(i)));G.songSpec=getMainSong(i);if(i===5){G.buf=isMainSongCustom(5)?null:VB;if(!isMainSongCustom(5)&&!VB)loadVerityBuf()}if(i===8){G.buf=isMainSongCustom(8)?null:EB;if(!isMainSongCustom(8)&&!EB)loadEchoesBuf()}}
  if(i>50&&i!==200){const sg=csg();if(CPL.sg==sg&&CPL.plan)G.plan=CPL.plan}bs.n=-1;cheated=0;if(!G.plan)botOn=false;t=0;px=5;py=.5;rt=3;dT=0;shown=0;cp=0;pt=0;st='ready';menu.classList.add('hide');over.classList.add('hide')}
 function toMenu(){pvStop();stopPreviewSong();closeMusicLib();musicStop();specbar.classList.add('hide');nc=false;botOn=false;if(st=='edit'){if(adminEditDoc){adminEditDoc=null;loadCL()}else saveCL()}st='menu';tb.classList.add('hide');renderMenu()}
 function die(){musicStop();st='dead';dT=0;shown=0;pct=Math.min(99,Math.floor((py-.5)/(G.ye-.5)*100));
@@ -1915,7 +2078,7 @@ function draw(){x.clearRect(0,0,W,H);const isVer=!!(G&&G.special==='verity');
   else{x.fillStyle='#ff5577';x.fillText('♥ '+gmMy.lives+'/'+GM_MAX_LIVES+' · TOP '+gmMy.bestPct+'%',W/2,44)}
  }
  if(st=='ready'){x.font='bold 90px monospace';x.fillStyle='#fff';x.fillText(Math.ceil(rt),W/2,H/2-40);x.font='bold 22px monospace';x.fillStyle=lv.col;x.fillText(G.ph[0].label,W/2,H/2);const sn=G.buf?lv.song:(G.songSpec?(G.songSpec.name+' - '+G.songSpec.artist):lv.song);if(sn){x.font='15px monospace';x.fillStyle='#bbb';x.fillText('♪ '+sn,W/2,H/2+30)}}
- else if(st=='play'&&pt<2.2&&!isVer){x.globalAlpha=Math.min(1,2.2-pt);x.font='bold 28px monospace';x.fillStyle=lv.col;x.fillText(G.ph[cp].label+' · '+G.ph[cp].m+'×',W/2,110);x.globalAlpha=1}}
+ else if(st=='play'&&pt<2.2&&!isVer&&!G.noParts){x.globalAlpha=Math.min(1,2.2-pt);x.font='bold 28px monospace';x.fillStyle=lv.col;x.fillText(G.ph[cp].label+' · '+G.ph[cp].m+'×',W/2,110);x.globalAlpha=1}}
 function loop(ts){const dt=Math.min((ts-last)/1000||0,.05);last=ts;upd(dt);draw();if(st=='play'||st=='dead')drawTxt();requestAnimationFrame(loop)}
 // ---- input
 const keys={};
