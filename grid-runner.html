@@ -124,8 +124,8 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
 .sp-row .sp-r{flex-shrink:0;font-weight:700;display:flex;gap:.4em}
 </style>
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261224a"></script>
-<script src="./ug-account.js?v=20261224a"></script>
+<script src="./orb-wars-net.js?v=20261224b"></script>
+<script src="./ug-account.js?v=20261224b"></script>
 </head><body>
 <div class="bg-stage" aria-hidden="true">
   <div class="bg-orb a"></div>
@@ -480,16 +480,16 @@ function loadVerityBuf(){
 }
 function buildVerity(){
  const V=4.2,rows=[],mv=[],deco=[];
- // Exact song-aligned speed profile for hey-its-me-its-verity-song.mp3 (37.77s, 126 BPM, beat 0 = 0.53s)
+ // Full 120.87s song-aligned speed curve (126 BPM, beat 0 = 0.37s) — continuous, no parts!
  const segs=[
-  {t0:0.0,  t1:9.1,  m:1.25}, // Intro & groove
-  {t0:9.1,  t1:16.7, m:1.5},  // 9s & 12s peaks build-up
-  {t0:16.7, t1:24.5, m:2.0},  // Chorus drop (18s, 20s, 22s peaks)
-  {t0:24.5, t1:29.7, m:2.5},  // Climax peak (26s & 28s)
-  {t0:29.7, t1:32.0, m:1.25}, // Dramatic 31s energy dip
-  {t0:32.0, t1:37.5, m:2.5}   // Final surge to finish right at song end!
+  {t0:0.0,   t1:17.5,  m:1.25}, // Intro & Verse 1
+  {t0:17.5,  t1:39.2,  m:1.5},  // Pre-Chorus lift (18s, 28s)
+  {t0:39.2,  t1:59.5,  m:2.0},  // Chorus 1 (40s-44s, 48s, 58s peaks)
+  {t0:59.5,  t1:79.0,  m:1.5},  // Verse 2 & 72s-78s cool-down
+  {t0:79.0,  t1:95.5,  m:2.5},  // Massive Climax / Chorus 2 (80s & 88s-90s peak!)
+  {t0:95.5,  t1:106.5, m:1.25}, // Bridge / Quiet Dip (96s-105s)
+  {t0:106.5, t1:120.8, m:2.5}   // Final Grand Finale (108s-120.8s)
  ];
- // Compute exact starting row for each segment (player starts at py = 0.5 at t = 0)
  let curY=0.5;
  const por=[];
  for(let i=0;i<segs.length;i++){
@@ -499,18 +499,16 @@ function buildVerity(){
   segs[i].y1=curY;
  }
  const ye=Math.round(curY);
- const totalRows=ye+14;
+ const totalRows=ye+16;
  for(let i=0;i<totalRows;i++)rows.push(E());
 
- // Convert any song timestamp (in seconds) to exact grid row!
  const rowAt=sec=>{
   for(const s of segs){
    if(sec<=s.t1)return Math.max(2,Math.min(ye-2,Math.round(s.y0+(sec-s.t0)*V*s.m)));
   }
   return ye-2;
  };
- // Helper: beat k (126 BPM, offset 0.53s) -> exact grid row
- const beatR=k=>rowAt(0.53+k*(60/126));
+ const beatR=k=>rowAt(0.37+k*(60/126));
 
  const p=(r,c,v=2)=>{if(r>=2&&r<ye-1&&c>=0&&c<10)rows[r][c]=v};
  const blk=(r,a,b)=>{for(let c=a;c<=b;c++)p(r,c,2)};
@@ -525,86 +523,118 @@ function buildVerity(){
  };
  const M=(r,c,tc,v=2,tr)=>{if(r>=2&&r<ye-1)mv.push({r,c,tr:tr==null?r:tr,tc,q:v})};
  const dec=(type,r,c,sz,col)=>deco.push({type,r,c,sz:sz||1,col:col||'#b84dff'});
-
- // =========================================================================
- // CONTINUOUS HAND-BUILT JOURNEY (0.5s -> 37.5s) — ZERO REPEATING PARTS!
- // Balanced ~68% structural neon blocks / ~32% sharp accent spikes + smooth motion
- // =========================================================================
-
- // [1.2s - 4.4s] Opening Crystal Archway: asymmetric framed entry with glowing diamond deco
- dec('ring',beatR(3),5,2.6,'#b84dff');
- dec('chev',beatR(2),5,1.2,'#00e5ff');
- {const r=beatR(2);blk(r,0,2);spk(r,3);blk(r,7,9);spk(r,6)}
- {const r=beatR(4);blk(r,0,1);blk(r+1,0,2);spk(r+1,3);blk(r,8,9);blk(r+1,7,9)}
- {const r=beatR(6);blk(r,3,5);spk(r,6);dec('beam',r,2,2,'#00e5ff')}
- {const r=beatR(8);blk(r,0,4);spk(r,5);blk(r+1,0,3);dec('chev',r,7.5,1.1,'#ff2bd6')}
-
- // [4.4s - 8.8s] Floating Stepping Islands + First Graceful Gliding Bridge
- {const r=beatR(10);blk(r,6,9);spk(r,5);blk(r+1,7,9);dec('ring',r,2.5,1.8,'#00e5ff')}
- {const r=beatR(12);blk(r,1,3);blk(r+1,2,3);spk(r,4);blk(r,8,9)}
- {const r=beatR(14);M(r,0,3,2);M(r,1,4,2);M(r,2,5,1);dec('beam',r,7,2.4,'#b84dff')}
- {const r=beatR(16);blk(r,0,2);blk(r,6,9);spk(r,6);dec('chev',r,4.5,1.1,'#00e5ff')}
-
- // [9.0s - 12.6s] 9s Energy Lift: Twin Inward Sanctuary Doors -> Ascending Crystal Staircase
- dec('ring',beatR(18),5,3.2,'#ff2bd6');
- {const r=beatR(18);M(r,0,2,2);M(r,1,3,1);M(r,9,7,2);M(r,8,6,1)}
- {const r=beatR(20);blk(r,0,1);blk(r,4,5);spk(r,4);blk(r,8,9);dec('beam',r,2.5,1.8,'#00e5ff')}
- {const r=beatR(22);blk(r,0,2);spk(r,3);blk(r+2,1,3);spk(r+2,4);blk(r+4,2,4);spk(r+4,5);dec('chev',r+2,7.5,1.3,'#ffd400')}
- // 12s Peak hit: crisp angled archway
- {const r=beatR(25);gap(r,6,8,true);blk(r+1,0,4);blk(r+1,9,9);dec('ring',r,7.5,2.0,'#ffd400')}
-
- // [12.6s - 16.5s] Chevron Fortress + Diagonal Cross-Beams
- {const r=beatR(27);blk(r,7,9);spk(r,6);blk(r+1,8,9);M(r+2,0,3,2);M(r+2,1,4,1)}
- {const r=beatR(30);blk(r,0,1);blk(r,4,5);blk(r+1,3,6);spk(r+1,3);spk(r+1,6);blk(r+2,4,5);dec('ring',r+1,5,2.6,'#00e5ff')}
- {const r=beatR(33);M(r,9,6,2,r-1);M(r,8,5,1,r-1);blk(r+2,0,2);blk(r+2,8,9)}
-
- // [16.7s - 20.8s] CHORUS DROP (2x Speed!): Sweeping Organic S-Curve Canyon (Blocks + Crystal Teeth)
- dec('ring',beatR(35),5,3.8,'#ff2bd6');
- {
-  const rA=beatR(35),rB=beatR(43);
-  const span=Math.max(8,rB-rA);
+ const canyon=(bA,bB,amp,freq,phase,cw,col)=>{
+  const rA=beatR(bA),rB=beatR(bB),span=Math.max(8,rB-rA);
   for(let i=0;i<=span;i++){
    const f=i/span;
-   const center=Math.round(5+2.6*Math.sin(f*Math.PI*1.65));
-   const left=Math.max(1,Math.min(6,center-1));
-   if(i%2===0){
-    gap(rA+i,left,left+2,i%4===0);
-   }else{
-    // Light structural ribs on odd rows for clean visual rhythm
-    p(rA+i,0,2);p(rA+i,9,2);
-   }
-   if(i%6===0)dec('chev',rA+i,left+1.5,1.0,'#00e5ff');
+   const center=Math.round(5+amp*Math.sin(f*Math.PI*freq+phase));
+   const left=Math.max(1,Math.min(9-cw,center-Math.floor(cw/2)));
+   if(i%2===0)gap(rA+i,left,left+cw-1,i%4===0);
+   else{p(rA+i,0,2);p(rA+i,9,2)}
+   if(i%5===0)dec('chev',rA+i,left+cw*0.5,1.0,col||'#00e5ff');
   }
- }
+ };
 
- // [20.8s - 24.4s] Split-Center Twin Sanctuary -> Mechanical Alternating Pistons (22s Peak!)
- {const r=beatR(44);blk(r,4,5);blk(r+1,3,6);blk(r+2,4,5);spk(r+1,2);spk(r+1,7);dec('ring',r+1,5,2.4,'#b84dff')}
- {const r=beatR(46);M(r,0,3,2);M(r,1,4,2);M(r,2,5,1);dec('beam',r,7.5,2.0,'#ff2bd6')}
- {const r=beatR(48);M(r,9,6,2);M(r,8,5,2);M(r,7,4,1);dec('beam',r,2.5,2.0,'#00e5ff')}
- {const r=beatR(50);blk(r,0,2);blk(r,7,9);M(r+1,4,1,1);M(r+1,5,8,1);dec('chev',r+1,5,1.4,'#ffd400')}
+ // ============================================================================
+ // FULL 120.87s HAND-BUILT JOURNEY (Beats 2..250) — NO PARTS, ZERO REPETITION!
+ // ============================================================================
 
- // [24.5s - 29.6s] CLIMAX PEAK (2.5x Speed! Hits 26s & 28s Peaks): Angled Crystal Weave + Shutter Gates
- dec('ring',beatR(52),5,4.0,'#ffd400');
- {const r=beatR(52);gap(r,2,4,true);blk(r+3,0,1);blk(r+3,5,9);spk(r+3,5);dec('chev',r+1,3.5,1.2,'#ff2bd6')}
- {const r=beatR(55);gap(r,6,8,true);blk(r+3,0,4);spk(r+3,4);blk(r+3,9,9);dec('chev',r+1,7.5,1.2,'#00e5ff')}
- {const r=beatR(58);blk(r,0,2);blk(r,7,9);blk(r+2,3,4);spk(r+2,5);blk(r+4,0,1);blk(r+4,8,9);dec('ring',r+2,5,2.8,'#b84dff')}
- // 28s Peak: dramatic twin parting shutters + crisp center alley
- {const r=beatR(60);M(r,3,0,2);M(r,4,1,2);M(r,5,8,2);M(r,6,9,2);M(r+2,0,3,1);M(r+2,9,6,1);dec('ring',r+1,5,3.5,'#ff2bd6')}
+ // [1s - 17.5s | Beats 2..35] Opening Crystal Entry -> Islands -> Bridges -> Arches
+ dec('ring',beatR(2),5,2.8,'#b84dff');dec('chev',beatR(2),5,1.2,'#00e5ff');
+ {const r=beatR(2);blk(r,0,2);spk(r,3);blk(r,7,9);spk(r,6)}
+ {const r=beatR(5);blk(r,0,1);blk(r+1,0,2);spk(r+1,3);blk(r,8,9);blk(r+1,7,9);dec('beam',r+1,5,2.0,'#00e5ff')}
+ {const r=beatR(8);blk(r,4,5);spk(r,3);blk(r+1,4,5);dec('ring',r,7.5,1.7,'#ff2bd6')}
+ {const r=beatR(11);blk(r,0,4);spk(r,5);blk(r+1,0,3);dec('chev',r,7.5,1.1,'#ffd400')}
+ {const r=beatR(14);blk(r,6,9);spk(r,5);blk(r+1,7,9);dec('ring',r,2.5,1.9,'#00e5ff')}
+ {const r=beatR(17);blk(r,1,3);blk(r+1,2,3);spk(r,4);blk(r,8,9);dec('beam',r,6,1.9,'#b84dff')}
+ {const r=beatR(20);M(r,0,3,2);M(r,1,4,2);M(r,2,5,1);blk(r+1,8,9);dec('chev',r,7.5,1.2,'#ff2bd6')}
+ {const r=beatR(23);blk(r,0,2);blk(r,6,9);spk(r,6);blk(r+1,0,1);blk(r+1,7,9);dec('ring',r,4.5,2.0,'#00e5ff')}
+ {const r=beatR(26);M(r,9,6,2);M(r,8,5,2);M(r,7,4,1);blk(r+1,0,1);dec('beam',r,2.5,2.0,'#ffd400')}
+ {const r=beatR(29);blk(r,0,3);spk(r,4);blk(r,8,9);blk(r+4,0,1);blk(r+4,6,9);spk(r+4,6);dec('chev',r+2,5.5,1.2,'#b84dff')}
+ {const r=beatR(32);M(r,0,2,2);M(r,1,3,1);M(r,9,7,2);M(r,8,6,1);dec('ring',r,5,3.0,'#ff2bd6')}
+ {const r=beatR(35);blk(r,0,1);blk(r,4,5);blk(r+1,3,6);spk(r+1,3);spk(r+1,6);blk(r+2,4,5);dec('ring',r+1,5,2.5,'#00e5ff')}
 
- // [29.7s - 31.9s] THE DIP (1.25x Slow-Mo Breath at 31s): Atmospheric Floating Prism
- {const r=beatR(63);dec('ring',r+2,5,4.2,'#00e5ff');dec('chev',r+4,5,1.5,'#ffd400');M(r+2,4,1,2);M(r+2,5,8,2);M(r+3,3,0,1);M(r+3,6,9,1)}
+ // [17.5s - 39.2s | Beats 37..80] Pre-Chorus Lift -> Staircases -> Moving Shutters -> Micro-Canyon -> 28s Surge
+ dec('ring',beatR(37),5,3.4,'#ffd400');
+ {const r=beatR(37);blk(r,0,2);spk(r,3);blk(r+2,1,3);spk(r+2,4);blk(r+4,2,4);spk(r+4,5);dec('chev',r+2,7.5,1.3,'#ffd400')}
+ {const r=beatR(41);gap(r,6,8,true);blk(r+2,0,4);blk(r+2,9,9);dec('ring',r,7.5,2.2,'#00e5ff')}
+ {const r=beatR(44);M(r,9,6,2,r-1);M(r,8,5,1,r-1);blk(r+1,0,2);dec('beam',r,3,2.2,'#ff2bd6')}
+ {const r=beatR(47);blk(r,0,1);blk(r,4,5);spk(r,4);blk(r,8,9);M(r+2,0,3,2);M(r+2,9,6,2);dec('chev',r+1,5,1.2,'#00e5ff')}
+ {const r=beatR(51);blk(r,0,3);blk(r,7,9);spk(r,3);spk(r,7);blk(r+2,0,2);blk(r+2,8,9);dec('ring',r+1,5,2.6,'#b84dff')}
+ {const r=beatR(54);M(r,4,1,1);M(r,5,8,1);M(r+1,3,0,2);M(r+1,6,9,2);dec('ring',r,5,3.1,'#ff2bd6')}
+ // 28s energy lift: sweeping gentle left-to-right arc
+ canyon(57,65,2.2,1.2,0.2,3,'#ffd400');
+ {const r=beatR(67);blk(r,0,2);blk(r,7,9);blk(r+2,3,4);spk(r+2,5);dec('beam',r+1,7,2.2,'#00e5ff')}
+ {const r=beatR(70);M(r,0,4,2);M(r,1,5,1);blk(r+2,8,9);dec('chev',r+1,7.5,1.3,'#ff2bd6')}
+ {const r=beatR(73);M(r,9,5,2);M(r,8,4,1);blk(r+2,0,1);dec('chev',r+1,2.5,1.3,'#00e5ff')}
+ {const r=beatR(76);blk(r,0,2);spk(r,2);blk(r,5,6);blk(r,8,9);dec('ring',r,5,2.8,'#b84dff')}
+ {const r=beatR(79);blk(r,0,3);blk(r,7,9);M(r+1,4,2,1);M(r+1,5,7,1);dec('chev',r+1,5,1.4,'#ffd400')}
 
- // [32.0s - 37.3s] FINAL SURGE (2.5x Crescendo to Finish!): Unique Cathedral Gauntlet
- dec('ring',beatR(67),5,3.8,'#ff2bd6');
- {const r=beatR(67);blk(r,0,3);spk(r,3);blk(r,7,9);dec('chev',r,5.5,1.2,'#00e5ff')}
- {const r=beatR(69);blk(r,0,1);blk(r,4,9);spk(r,4);dec('beam',r,2.5,2.0,'#b84dff')}
- {const r=beatR(71);M(r,0,2,2);M(r,1,3,1);M(r,9,7,2);M(r,8,6,1);dec('ring',r,5,2.6,'#ffd400')}
- {const r=beatR(73);blk(r,0,2);blk(r+1,0,3);spk(r+1,3);blk(r,7,9);blk(r+1,6,9);spk(r+1,6);dec('chev',r+1,5,1.4,'#ff2bd6')}
- // Grand symmetrical cathedral approach straight to FINISH at 37.5s!
- {const r=beatR(75);blk(r,0,2);blk(r,7,9);blk(r+2,0,3);spk(r+2,3);blk(r+2,6,9);spk(r+2,6);dec('ring',r+3,5,3.6,'#00e5ff')}
+ // [39.2s - 59.5s | Beats 82..124] CHORUS 1 (2x!) — Bold Organic Canyon -> Twin Sanctuary -> Mechanical Pistons -> Zigzag Archways
+ dec('ring',beatR(82),5,4.2,'#ff2bd6');
+ canyon(82,92,2.7,1.8,0.0,3,'#00e5ff');
+ {const r=beatR(94);blk(r,4,5);blk(r+1,3,6);blk(r+2,4,5);spk(r+1,2);spk(r+1,7);dec('ring',r+1,5,2.8,'#ffd400')}
+ {const r=beatR(97);M(r,0,3,2);M(r,1,4,2);M(r,2,5,1);blk(r+2,8,9);dec('beam',r+1,7.5,2.4,'#ff2bd6')}
+ {const r=beatR(100);M(r,9,6,2);M(r,8,5,2);M(r,7,4,1);blk(r+2,0,1);dec('beam',r+1,2.5,2.4,'#00e5ff')}
+ {const r=beatR(103);gap(r,2,4,true);blk(r+3,0,1);blk(r+3,6,9);spk(r+3,6);dec('chev',r+1,3.5,1.3,'#b84dff')}
+ {const r=beatR(106);gap(r,6,8,true);blk(r+3,0,4);spk(r+3,4);blk(r+3,9,9);dec('chev',r+1,7.5,1.3,'#ffd400')}
+ {const r=beatR(109);M(r,3,0,2);M(r,4,1,2);M(r,5,8,2);M(r,6,9,2);dec('ring',r,5,3.5,'#ff2bd6')}
+ {const r=beatR(112);blk(r,0,2);blk(r,7,9);blk(r+2,3,6);spk(r+2,3);spk(r+2,6);dec('beam',r+1,5,2.5,'#00e5ff')}
+ {const r=beatR(115);M(r,0,2,2,r-2);M(r,1,3,1,r-2);M(r,9,7,2,r-2);M(r,8,6,1,r-2);dec('ring',r,5,3.0,'#b84dff')}
+ {const r=beatR(118);blk(r,0,4);spk(r,4);blk(r+3,5,9);spk(r+3,5);dec('chev',r+1,7,1.3,'#ffd400')}
+ {const r=beatR(122);gap(r,3,6,true);blk(r+2,0,2);blk(r+2,7,9);dec('ring',r+1,5,3.2,'#00e5ff')}
+
+ // [59.5s - 79.0s | Beats 125..164] Verse 2 & Breakdown — Sculpted Floating Fortresses -> Diagonal Shifts -> Cool-Down Prism
+ dec('ring',beatR(126),5,3.2,'#00e5ff');
+ {const r=beatR(126);blk(r,1,3);spk(r,4);blk(r+2,6,8);spk(r+2,5);dec('beam',r+1,5,2.2,'#b84dff')}
+ {const r=beatR(130);M(r,0,3,2);M(r,9,6,2);blk(r+2,4,5);spk(r+2,4);dec('chev',r+1,5,1.2,'#ff2bd6')}
+ {const r=beatR(134);blk(r,0,2);blk(r+1,1,3);spk(r+1,4);blk(r+2,2,4);blk(r,8,9);dec('ring',r+1,7,2.0,'#ffd400')}
+ {const r=beatR(138);blk(r,6,9);spk(r,5);blk(r+1,5,8);blk(r+2,4,7);spk(r+2,3);dec('ring',r+1,2.5,2.0,'#00e5ff')}
+ {const r=beatR(142);M(r,4,1,2);M(r,5,8,2);M(r+2,0,3,1);M(r+2,9,6,1);dec('ring',r+1,5,3.0,'#b84dff')}
+ {const r=beatR(146);blk(r,0,1);blk(r,3,4);spk(r,5);blk(r,8,9);dec('beam',r,6.5,2.0,'#ff2bd6')}
+ {const r=beatR(150);blk(r,0,2);blk(r,5,6);spk(r,4);blk(r,8,9);dec('beam',r,3.5,2.0,'#00e5ff')}
+ {const r=beatR(154);M(r,0,4,2);M(r,1,5,1);M(r+3,9,5,2);M(r+3,8,4,1);dec('chev',r+1,7,1.3,'#ffd400')}
+ // 72s-78s cool-down breath before the huge 80s climax!
+ {const r=beatR(158);blk(r,0,2);blk(r,7,9);dec('ring',r+1,5,3.6,'#00e5ff');M(r+2,4,1,2);M(r+2,5,8,2)}
+ {const r=beatR(162);blk(r,0,3);spk(r,3);blk(r,7,9);spk(r,7);dec('chev',r+1,5,1.5,'#ff2bd6')}
+
+ // [79.0s - 95.5s | Beats 166..199] MASSIVE CLIMAX / CHORUS 2 (2.5x! Huge 88s-90s Peak!)
+ dec('ring',beatR(166),5,4.4,'#ffd400');
+ {const r=beatR(166);gap(r,2,4,true);blk(r+3,0,1);blk(r+3,6,9);spk(r+3,6);dec('chev',r+1,3.5,1.3,'#ff2bd6')}
+ {const r=beatR(169);gap(r,6,8,true);blk(r+3,0,4);spk(r+3,4);blk(r+3,9,9);dec('chev',r+1,7.5,1.3,'#00e5ff')}
+ {const r=beatR(172);M(r,0,3,2);M(r,1,4,2);M(r,2,5,1);blk(r+2,8,9);dec('beam',r+1,7.5,2.4,'#ffd400')}
+ {const r=beatR(175);M(r,9,6,2);M(r,8,5,2);M(r,7,4,1);blk(r+2,0,1);dec('beam',r+1,2.5,2.4,'#b84dff')}
+ // 84s-91s HUGE 88s PEAK: dramatic sweeping high-speed crystal river!
+ canyon(178,188,2.8,2.1,1.1,3,'#ff2bd6');
+ {const r=beatR(190);M(r,3,0,2);M(r,4,1,2);M(r,5,8,2);M(r,6,9,2);M(r+2,0,3,1);M(r+2,9,6,1);dec('ring',r+1,5,4.0,'#ffd400')}
+ {const r=beatR(193);blk(r,0,2);blk(r,7,9);blk(r+2,3,4);spk(r+2,5);blk(r+4,0,1);blk(r+4,8,9);dec('ring',r+2,5,3.2,'#00e5ff')}
+ {const r=beatR(197);gap(r,3,5,true);M(r+3,9,6,2);M(r+3,8,5,1);dec('chev',r+1,4.5,1.4,'#ff2bd6')}
+
+ // [95.5s - 106.5s | Beats 201..222] Atmospheric Bridge / Quiet Dip (1.25x) — Dreamy Floating Sculptures
+ dec('ring',beatR(201),5,4.5,'#00e5ff');
+ {const r=beatR(201);M(r,4,1,2);M(r,5,8,2);M(r+1,3,0,1);M(r+1,6,9,1)}
+ {const r=beatR(205);blk(r,0,2);blk(r,7,9);dec('chev',r,5,1.5,'#b84dff');blk(r+2,4,5);spk(r+2,4)}
+ {const r=beatR(209);blk(r,0,3);spk(r,3);blk(r+2,6,9);spk(r+2,6);dec('ring',r+1,5,2.8,'#ffd400')}
+ {const r=beatR(213);M(r,0,3,2);M(r,9,6,2);dec('beam',r,5,2.4,'#00e5ff')}
+ {const r=beatR(217);blk(r,1,2);blk(r,4,5);blk(r,7,8);dec('ring',r,5,3.2,'#ff2bd6')}
+ {const r=beatR(221);blk(r,0,2);spk(r,2);blk(r,7,9);spk(r,7);dec('chev',r+1,5,1.6,'#ffd400')}
+
+ // [106.5s - 120.8s | Beats 224..251] FINAL GRAND FINALE (2.5x!) — All-Out Handcrafted Crescendo to 120.87s!
+ dec('ring',beatR(224),5,4.4,'#ff2bd6');
+ {const r=beatR(224);blk(r,0,3);spk(r,3);blk(r,7,9);blk(r+2,0,2);blk(r+2,6,9);spk(r+2,6);dec('chev',r+1,5,1.3,'#00e5ff')}
+ {const r=beatR(227);gap(r,1,3,true);blk(r+3,0,0);blk(r+3,5,9);spk(r+3,5);dec('beam',r+1,2.5,2.4,'#b84dff')}
+ {const r=beatR(230);gap(r,6,8,true);blk(r+3,0,4);spk(r+3,4);blk(r+3,9,9);dec('beam',r+1,7.5,2.4,'#ffd400')}
+ {const r=beatR(233);M(r,0,3,2);M(r,1,4,2);M(r,2,5,1);blk(r+2,8,9);dec('chev',r+1,7.5,1.4,'#ff2bd6')}
+ {const r=beatR(236);M(r,9,6,2);M(r,8,5,2);M(r,7,4,1);blk(r+2,0,1);dec('chev',r+1,2.5,1.4,'#00e5ff')}
+ {const r=beatR(239);blk(r,4,5);blk(r+1,3,6);spk(r+1,2);spk(r+1,7);blk(r+2,4,5);dec('ring',r+1,5,3.4,'#ffd400')}
+ {const r=beatR(242);M(r,3,0,2);M(r,4,1,2);M(r,5,8,2);M(r,6,9,2);dec('ring',r,5,3.8,'#ff2bd6')}
+ {const r=beatR(245);gap(r,2,4,true);blk(r+3,0,1);blk(r+3,6,9);spk(r+3,6);dec('chev',r+1,3.5,1.4,'#00e5ff')}
+ // Final symmetrical cathedral convergence right up to the FINISH line at 120.8s!
+ {const r=beatR(248);M(r,0,2,2);M(r,1,3,1);M(r,9,7,2);M(r,8,6,1);dec('ring',r,5,4.0,'#ffd400')}
+ {const r=beatR(250);blk(r,0,2);blk(r,7,9);blk(r+2,0,3);spk(r+2,3);blk(r+2,6,9);spk(r+2,6);dec('ring',r+2,5,4.4,'#00e5ff');dec('chev',r+3,5,1.6,'#ff2bd6')}
 
  const ph=[{row:0,label:'VERITY',m:1.25,t:0}];
- return{rows,mv,deco,special:'verity',v:V,ph,por,ye,T:37.5,txt:[],lv:LV[5],buf:VB};
+ return{rows,mv,deco,special:'verity',v:V,ph,por,ye,T:120.8,txt:[],lv:LV[5],buf:VB};
 }
 function buildFinalChallenge(){const V=4.2,rows=[],mv=[],por=[{y:0,m:5}],ph=[],txt=[];let T=0,pm=5;const add=n=>{for(let i=0;i<n;i++)rows.push(E())};add(16);
  const SC=[
@@ -1816,7 +1846,7 @@ function drawVerityCell(cx,cy,kind,pulse){
  }
 }
 function draw(){x.clearRect(0,0,W,H);const isVer=!!(G&&G.special==='verity');
- const pulse=isVer?Math.pow(0.5+0.5*Math.cos((t-0.53)*Math.PI*2*(126/60)),4):0;
+ const pulse=isVer?Math.pow(0.5+0.5*Math.cos((t-0.37)*Math.PI*2*(126/60)),4):0;
  x.fillStyle=isVer?`rgba(${Math.round(14+pulse*20)},${Math.round(6+pulse*8)},${Math.round(32+pulse*26)},.46)`:'rgba(4,7,16,.34)';
  x.fillRect(0,0,W,H);if(st=='edit')return drawEdit();if(!G)return;
  const cam=py-3.5,sy=y=>H-(y-cam)*C,lv=G.lv;

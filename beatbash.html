@@ -674,9 +674,9 @@
 </div>
 
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261224a"></script>
-<script src="./ug-account.js?v=20261224a"></script>
-<script src="./beatbash-songs.js?v=20261224a"></script>
+<script src="./orb-wars-net.js?v=20261224b"></script>
+<script src="./ug-account.js?v=20261224b"></script>
+<script src="./beatbash-songs.js?v=20261224b"></script>
 <script>
 (() => {
   'use strict';
@@ -784,8 +784,8 @@
       col: '#b84dff',
       src: './audio/beatbash/lv6_verity.mp3',
       bpm: 126.0,
-      offset: 0.53,
-      dur: 37.77,
+      offset: 0.37,
+      dur: 120.87,
       radius: 41,
       gp: 0
     }
@@ -1092,87 +1092,105 @@
         phrase++;
       }
     } else if (lv.num === 6) {
-      // LEVEL 6 — SPECIAL: Verity ("Hey It's Me, It's Verity" · 126 BPM · 37.77s)
-      // Handcrafted section-by-section choreography synced to the real energy curve & drops!
+      // LEVEL 6 — SPECIAL: Verity ("Hey It's Me, It's Verity" · 126 BPM · Full 120.87s!)
+      // Continuous, non-repeating choreography matched to the full song's real energy curve:
+      // 0-17.5s Intro | 17.5-39.2s Pre-Chorus | 39.2-59.5s Chorus 1 | 59.5-79s Verse 2
+      // 79-95.5s Climax Chorus 2 (88s peak!) | 95.5-106.5s Bridge Dip | 106.5-120.8s Grand Finale!
+      const motifs = [
+        // 0: Flowing top arc + sweeping bottom return slider
+        b => {
+          tap(b, 235, 320, true); tap(b + 1, 365, 225, false); tap(b + 2, 515, 190, false); tap(b + 3, 665, 240, false);
+          slide(b + 4, 1.75, 750, 330, 575, 480, 355, 435, true);
+          tap(b + 6.5, 240, 355, false); tap(b + 7.5, 340, 235, false);
+          return 8.5;
+        },
+        // 1: Rising staircase + curved right-edge boomerang slider
+        b => {
+          tap(b, 260, 435, true); tap(b + 0.75, 395, 345, false); tap(b + 1.5, 535, 250, false); tap(b + 2.5, 675, 200, false);
+          slide(b + 3.5, 1.75, 745, 275, 795, 415, 565, 460, true);
+          tap(b + 6, 415, 440, true); tap(b + 7, 285, 345, false);
+          return 8.0;
+        },
+        // 2: Punchy double-taps + S-curve diagonal slider
+        b => {
+          tap(b, 430, 195, true); tap(b + 0.5, 565, 195, false);
+          tap(b + 1.5, 715, 275, false); tap(b + 2, 715, 395, false);
+          slide(b + 3, 1.5, 630, 455, 430, 350, 245, 440, true);
+          tap(b + 5.25, 245, 285, true); tap(b + 6, 375, 215, false); tap(b + 6.75, 520, 185, false);
+          return 7.75;
+        },
+        // 3: Pentagon star jump + overhead arc slider (Chorus energy!)
+        b => {
+          const pent = [[500,175],[735,275],[650,455],[350,455],[265,275]];
+          for (let i = 0; i < pent.length; i++) tap(b + i * 0.75, pent[i][0], pent[i][1], i === 0);
+          slide(b + 4, 1.75, 330, 200, 520, 320, 745, 210, true);
+          tap(b + 6.5, 745, 365, false); tap(b + 7, 620, 440, false);
+          return 8.0;
+        },
+        // 4: Cross-screen horizontal dash + twin opposing sliders (Climax!)
+        b => {
+          tap(b, 235, 215, true); tap(b + 0.75, 760, 215, false);
+          tap(b + 1.5, 500, 315, false); tap(b + 2.25, 235, 435, false); tap(b + 3, 760, 435, false);
+          slide(b + 3.75, 1.5, 690, 355, 500, 165, 295, 355, true);
+          tap(b + 6, 405, 235, true); tap(b + 6.5, 500, 195, false); tap(b + 7, 595, 235, false);
+          return 8.0;
+        },
+        // 5: Rapid diamond spiral + crisp wrap-around slider (Peak!)
+        b => {
+          tap(b, 500, 175, true); tap(b + 0.5, 645, 235, false); tap(b + 1, 755, 325, false);
+          tap(b + 1.75, 645, 435, false); tap(b + 2.25, 500, 465, false); tap(b + 2.75, 355, 435, false);
+          tap(b + 3.5, 245, 325, false); tap(b + 4, 355, 235, false);
+          slide(b + 4.75, 1.75, 470, 195, 775, 260, 680, 450, true);
+          return 7.5;
+        },
+        // 6: Twin cross sliders + 4-hit crescendo burst (Grand Finale!)
+        b => {
+          slide(b, 1.5, 240, 210, 500, 425, 760, 210, true);
+          slide(b + 2.25, 1.5, 760, 435, 500, 215, 240, 435, true);
+          tap(b + 4.5, 330, 310, true); tap(b + 5, 445, 235, false);
+          tap(b + 5.5, 560, 235, false); tap(b + 6, 675, 310, false); tap(b + 6.75, 500, 430, false);
+          return 7.75;
+        }
+      ];
 
-      // Section 1: Intro Groove (beats 2..17 | 1.5s..8.6s)
-      tap(2, 240, 320, true);
-      tap(3, 370, 230, false);
-      tap(4, 520, 195, false);
-      tap(5, 670, 245, false);
-      slide(6, 1.75, 750, 330, 580, 480, 360, 435, true);
-      tap(8.5, 240, 360, false);
-      tap(9.5, 340, 240, false);
-      tap(10, 455, 205, false);
-      tap(11, 610, 210, false);
-      slide(12, 1.75, 720, 260, 790, 405, 570, 460, true);
-      tap(14.5, 420, 440, true);
-      tap(15.5, 290, 355, false);
-      tap(16.5, 290, 225, false);
+      // Walk through the entire 120.87s song (beats 2..246) picking motifs that match each musical moment
+      let b = 2;
+      let idx = 0;
+      const seqIntro = [0, 1, 2, 0];
+      const seqPre   = [2, 1, 3, 2, 4, 1];
+      const seqCh1   = [3, 4, 5, 6, 3, 4];
+      const seqV2    = [0, 2, 1, 3, 0];
+      const seqClmx  = [5, 6, 4, 5, 6];
+      const seqFin   = [6, 5, 4, 6];
+      let cIntro = 0, cPre = 0, cCh1 = 0, cV2 = 0, cClmx = 0, cFin = 0;
 
-      // Section 2: Build-Up (beats 18..33 | 9.1s..16.2s — hits 9s & 12s peaks)
-      tap(17.5, 440, 195, true);
-      tap(18, 560, 195, false);
-      tap(19, 715, 275, false);
-      tap(19.5, 715, 395, false);
-      slide(20.5, 1.5, 630, 455, 430, 350, 245, 440, true);
-      tap(22.5, 245, 290, true);
-      tap(23, 365, 220, false);
-      tap(24, 510, 185, false);
-      tap(24.5, 650, 225, false);
-      tap(25.5, 755, 325, false);
-      slide(26.5, 1.75, 710, 425, 500, 270, 285, 195, true);
-      tap(29, 235, 315, true);
-      tap(29.5, 345, 395, false);
-      tap(30, 475, 445, false);
-      tap(31, 620, 415, false);
-      tap(32, 745, 315, false);
-      tap(32.5, 645, 210, false);
-
-      // Section 3: Chorus Drop (beats 33.5..51 | 16.5s..24.8s — hits 18s, 20s, 22s peaks)
-      const pent = [[500,175],[730,275],[650,455],[350,455],[270,275]];
-      for (let i = 0; i < pent.length; i++) tap(33.5 + i * 0.75, pent[i][0], pent[i][1], i === 0);
-      slide(37.5, 1.75, 330, 200, 520, 320, 745, 210, true);
-      tap(40, 745, 365, true);
-      tap(40.5, 635, 440, false);
-      tap(41, 500, 455, false);
-      tap(42, 340, 420, false);
-      tap(42.5, 240, 320, false);
-      slide(43.5, 1.5, 260, 205, 470, 145, 675, 215, true);
-      tap(45.75, 760, 315, true);
-      tap(46.5, 520, 315, false);
-      tap(47.25, 240, 315, false);
-      slide(48, 1.75, 280, 435, 500, 310, 735, 435, true);
-      tap(50.5, 640, 250, true);
-      tap(51, 500, 190, false);
-
-      // Section 4: Climax Peak (beats 52..61 | 25.3s..29.6s — peak at 28s!)
-      tap(52, 340, 210, true);
-      tap(52.5, 230, 305, false);
-      tap(53, 330, 415, false);
-      tap(53.5, 475, 455, false);
-      tap(54.5, 645, 415, false);
-      tap(55, 765, 305, false);
-      tap(55.5, 665, 205, false);
-      slide(56.5, 1.5, 540, 185, 350, 290, 235, 435, true);
-      slide(58.75, 1.5, 360, 450, 560, 320, 755, 205, true);
-      tap(61, 500, 310, true);
-
-      // Section 5: The Dip & Final Drop (beats 62..72 | 30.0s..35.2s — dip at 31s -> final surge!)
-      slide(62, 2.5, 270, 245, 500, 155, 730, 245, true);
-      tap(65.25, 740, 385, true);
-      tap(65.75, 610, 445, false);
-      tap(66.25, 460, 445, false);
-      tap(66.75, 330, 385, false);
-      tap(67.5, 250, 260, false);
-      tap(68.25, 410, 195, false);
-      tap(69, 590, 195, false);
-      slide(69.75, 1.75, 720, 265, 520, 465, 310, 350, true);
-      tap(72.25, 240, 225, true);
-      tap(73, 410, 185, false);
-      tap(73.75, 590, 185, false);
-      tap(74.25, 745, 265, false);
-      slide(75.0, 1.75, 720, 395, 500, 485, 290, 310, true);
+      while (b < 245) {
+        const sec = lv.offset + b * spb;
+        if (sec >= 95.5 && sec < 106.0) {
+          // Atmospheric Bridge / Quiet Dip (95.5s-106s): graceful slow sliders & wide breaths!
+          slide(b, 2.5, 260, 245, 500, 150, 740, 245, true);
+          tap(b + 3.5, 650, 405, false);
+          tap(b + 4.5, 350, 405, false);
+          slide(b + 5.5, 2.5, 740, 395, 500, 485, 260, 395, true);
+          b += 9.5;
+          continue;
+        }
+        let mIdx = 0;
+        if (sec < 17.5)      mIdx = seqIntro[(cIntro++) % seqIntro.length];
+        else if (sec < 39.2) mIdx = seqPre[(cPre++) % seqPre.length];
+        else if (sec < 59.5) mIdx = seqCh1[(cCh1++) % seqCh1.length];
+        else if (sec < 79.0) mIdx = seqV2[(cV2++) % seqV2.length];
+        else if (sec < 95.5) mIdx = seqClmx[(cClmx++) % seqClmx.length];
+        else                 mIdx = seqFin[(cFin++) % seqFin.length];
+        b += motifs[mIdx](b);
+        idx++;
+      }
+      // Final grand closing flourish right up to 120.2s!
+      tap(246, 250, 235, true);
+      tap(246.75, 415, 190, false);
+      tap(247.5, 585, 190, false);
+      tap(248.25, 750, 255, false);
+      slide(249.0, 2.0, 725, 395, 500, 485, 285, 310, true);
     }
 
     return notes;
