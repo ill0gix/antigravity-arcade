@@ -1308,8 +1308,45 @@
     'blockforge.html': 'blockforge'
   };
   let playEvents = [];
+  let gameTimeDocs = [];
   let playsWatched = false;
+  let gameTimeWatched = false;
   const playListeners = new Set();
+
+  const GAME_TO_ACTIVITY = {};
+  Object.keys(FILE_TO_GAME).forEach(f => {
+    if (PAGE_TO_ACTIVITY[f]) GAME_TO_ACTIVITY[FILE_TO_GAME[f]] = PAGE_TO_ACTIVITY[f];
+  });
+
+  function getAnonId() {
+    const k = 'ug_anon_id_v1';
+    try {
+      let v = localStorage.getItem(k);
+      if (!v) {
+        v = 'an_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+        localStorage.setItem(k, v);
+      }
+      return v;
+    } catch (_) {
+      return 'an_' + Math.random().toString(36).slice(2, 10);
+    }
+  }
+
+  function getLiveGamePlayers(gameId) {
+    const targetAct = GAME_TO_ACTIVITY[gameId];
+    if (!targetAct) return 0;
+    const now = Date.now();
+    const seen = new Set();
+    Object.keys(onlineMap).forEach(k => {
+      const rec = onlineMap[k];
+      if (!rec || rec.active === false || !rec.t) return;
+      const age = now - (rec._rxAt || rec.t || 0);
+      if (age >= -60000 && age <= 75000 && rec.game === targetAct) {
+        seen.add(rec.uid || k);
+      }
+    });
+    return seen.size;
+  }
 
   function computePlayStats() {
     const now = Date.now();
@@ -1318,13 +1355,20 @@
     for (const ev of playEvents) {
       if (!ev || !ev.g) continue;
       const g = ev.g;
-      if (!stats[g]) stats[g] = { total: 0, hour: 0, day: 0, week: 0 };
+      if (!stats[g]) stats[g] = { total: 0, hour: 0, day: 0, week: 0, live: 0 };
       stats[g].total++;
       const age = now - (ev.t || 0);
       if (age >= -60000 && age <= HR) stats[g].hour++;
       if (age >= -60000 && age <= DAY) stats[g].day++;
       if (age >= -60000 && age <= WK) stats[g].week++;
     }
+    Object.keys(GAME_TO_ACTIVITY).forEach(g => {
+      const lv = getLiveGamePlayers(g);
+      if (lv > 0) {
+        if (!stats[g]) stats[g] = { total: 0, hour: 0, day: 0, week: 0, live: 0 };
+        stats[g].live = lv;
+      }
+    });
     return stats;
   }
 
@@ -1334,14 +1378,215 @@
   }
 
   function watchPlays() {
-    if (!db || playsWatched) return;
-    playsWatched = true;
-    try {
-      db.collection('play_events').onSnapshot(snap => {
-        playEvents = snap.docs.map(d => d.data()).filter(x => x && x.g && x.t);
-        notifyPlays();
-      }, () => {});
-    } catch (_) {}
+    if (!db) return;
+    if (!playsWatched) {
+      playsWatched = true;
+      try {
+        db.collection('play_events').onSnapshot(snap => {
+          playEvents = snap.docs.map(d => d.data()).filter(x => x && x.g && x.t);
+          notifyPlays();
+        }, () => {});
+      } catch (_) {}
+    }
+    if (!gameTimeWatched) {
+      gameTimeWatched = true;
+      try {
+        db.collection('game_time').onSnapshot(snap => {
+          gameTimeDocs = snap.docs.map(d => d.data()).filter(x => x && x.g && typeof x.ms === 'number');
+          notifyPlays();
+        }, () => {});
+      } catch (_) {}
+    }
+  }
+
+  // Per-game active play-time tracker (1 lightweight doc per player per game per hour)
+  let gtTimer = null;
+  let gtFlushTimer = null;
+  let gtLastTick = 0;
+  let gtGameId = '';
+  let gtHourKey = 0;
+  let gtHourMs = 0;
+  let gtDirty = false;
+  let gtWired = false;
+
+  function gtStorageKey(g, h) { return 'ug_gt_v1_' + g + '_' + h; }
+  function loadLocalGtMs(g, h) {
+    try { return Math.max(0, +localStorage.getItem(gtStorageKey(g, h)) || 0); } catch (_) { return 0; }
+  }
+  function saveLocalGtMs(g, h, ms) {
+    try { localStorage.setItem(gtStorageKey(g, h), String(Math.round(ms))); } catch (_) {}
+  }
+
+  function flushGameTime() {
+    if (!db || !gtGameId || gtHourMs <= 0) return;
+    const now = Date.now();
+    const actor = uid || getAnonId();
+    const docId = 'gt_' + gtGameId + '_' + gtHourKey + '_' + actor;
+    const rec = {
+      g: gtGameId,
+      h: gtHourKey,
+      t: gtHourKey * 3600000,
+      lastT: now,
+      u: actor,
+      ms: Math.round(gtHourMs)
+    };
+    gtDirty = false;
+    db.doc('game_time/' + docId).set(rec).catch(() => {});
+  }
+
+  function startGameTimeTracker(gameId) {
+    if (!gameId) return;
+    gtGameId = gameId;
+    const now = Date.now();
+    gtHourKey = Math.floor(now / 3600000);
+    gtHourMs = loadLocalGtMs(gtGameId, gtHourKey);
+    gtLastTick = now;
+    if (!gtTimer) {
+      gtTimer = setInterval(() => {
+        const t = Date.now();
+        if (!isPageActive()) { gtLastTick = t; return; }
+        const hNow = Math.floor(t / 3600000);
+        if (hNow !== gtHourKey) {
+          if (gtDirty) flushGameTime();
+          gtHourKey = hNow;
+          gtHourMs = loadLocalGtMs(gtGameId, gtHourKey);
+        }
+        const dt = Math.min(MAX_ACTIVE_STEP_MS, Math.max(0, t - gtLastTick));
+        gtLastTick = t;
+        if (dt > 0) {
+          gtHourMs += dt;
+          gtDirty = true;
+          saveLocalGtMs(gtGameId, gtHourKey, gtHourMs);
+        }
+      }, 1000);
+    }
+    if (!gtFlushTimer) {
+      gtFlushTimer = setInterval(() => {
+        if (gtDirty) flushGameTime();
+      }, 20000);
+    }
+    if (!gtWired && typeof window !== 'undefined') {
+      gtWired = true;
+      const onEnd = () => { if (gtDirty) flushGameTime(); };
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) onEnd();
+        else gtLastTick = Date.now();
+      });
+      window.addEventListener('pagehide', onEnd);
+      window.addEventListener('beforeunload', onEnd);
+    }
+  }
+
+  function fmtBucketLabel(ts, bucketMs, showDate) {
+    const d = new Date(ts);
+    const hr = d.getHours();
+    const mn = String(d.getMinutes()).padStart(2, '0');
+    const ap = hr >= 12 ? 'p' : 'a';
+    const h12 = (hr % 12) || 12;
+    if (bucketMs < 3600000) return `${h12}:${mn}${ap}`;
+    if (showDate) return `${d.getMonth() + 1}/${d.getDate()} ${h12}${ap}`;
+    return `${h12}${ap}`;
+  }
+
+  function getGameSeries(gameId, rawHours) {
+    const hours = Math.max(1, Math.min(168, Math.round(+rawHours || 50)));
+    const now = Date.now();
+    let bucketMs = 3600000;
+    let count = hours;
+    if (hours <= 1) { bucketMs = 5 * 60000; count = 12; }
+    else if (hours <= 6) { bucketMs = 30 * 60000; count = 12; }
+    else if (hours <= 50) { bucketMs = 3600000; count = hours; }
+    else { bucketMs = 6 * 3600000; count = Math.ceil(hours / 6); }
+
+    const endEdge = Math.floor(now / bucketMs) * bucketMs + bucketMs;
+    const startEdge = endEdge - count * bucketMs;
+    const showDate = hours > 24;
+    const buckets = [];
+    for (let i = 0; i < count; i++) {
+      const tStart = startEdge + i * bucketMs;
+      const tEnd = tStart + bucketMs;
+      buckets.push({
+        tStart,
+        tEnd,
+        label: fmtBucketLabel(tStart, bucketMs, showDate),
+        playersSet: new Set(),
+        players: 0,
+        plays: 0,
+        playTimeMs: 0,
+        playTimeMin: 0
+      });
+    }
+
+    let allTimePlays = 0;
+    for (let idx = 0; idx < playEvents.length; idx++) {
+      const ev = playEvents[idx];
+      if (!ev || ev.g !== gameId) continue;
+      allTimePlays++;
+      const t = ev.t || 0;
+      if (t < startEdge || t >= endEdge) continue;
+      const bi = Math.floor((t - startEdge) / bucketMs);
+      if (bi >= 0 && bi < count) {
+        buckets[bi].plays++;
+        buckets[bi].playersSet.add(ev.u || ('anon_' + idx));
+      }
+    }
+
+    for (let idx = 0; idx < gameTimeDocs.length; idx++) {
+      const gt = gameTimeDocs[idx];
+      if (!gt || gt.g !== gameId || !(gt.ms > 0)) continue;
+      const refT = bucketMs < 3600000 ? (gt.lastT || gt.t || 0) : (gt.t || 0);
+      if (refT < startEdge || refT >= endEdge) continue;
+      const bi = Math.floor((refT - startEdge) / bucketMs);
+      if (bi >= 0 && bi < count) {
+        buckets[bi].playTimeMs += gt.ms;
+        if (gt.u) buckets[bi].playersSet.add(gt.u);
+      }
+    }
+
+    const livePlayers = getLiveGamePlayers(gameId);
+    if (livePlayers > 0 && count > 0) {
+      const lastB = buckets[count - 1];
+      const targetAct = GAME_TO_ACTIVITY[gameId];
+      Object.keys(onlineMap).forEach(k => {
+        const rec = onlineMap[k];
+        if (!rec || rec.active === false || !rec.t) return;
+        const age = now - (rec._rxAt || rec.t || 0);
+        if (age >= -60000 && age <= 75000 && rec.game === targetAct) {
+          lastB.playersSet.add(rec.uid || k);
+        }
+      });
+    }
+
+    let totalPlays = 0;
+    let peakPlayers = 0;
+    let totalPlayTimeMs = 0;
+    const out = buckets.map(b => {
+      const players = b.playersSet.size;
+      const playTimeMin = Math.round((b.playTimeMs / 60000) * 10) / 10;
+      totalPlays += b.plays;
+      if (players > peakPlayers) peakPlayers = players;
+      totalPlayTimeMs += b.playTimeMs;
+      return {
+        tStart: b.tStart,
+        tEnd: b.tEnd,
+        label: b.label,
+        players,
+        plays: b.plays,
+        playTimeMin
+      };
+    });
+
+    return {
+      gameId,
+      hours,
+      bucketMs,
+      buckets: out,
+      totalPlays,
+      peakPlayers: Math.max(peakPlayers, livePlayers),
+      livePlayers,
+      totalPlayTimeMin: Math.round((totalPlayTimeMs / 60000) * 10) / 10,
+      allTimePlays
+    };
   }
 
   async function recordPlay(gameId) {
@@ -1351,7 +1596,7 @@
     const now = Date.now();
     const id = 'pe_' + gameId + '_' + now.toString(36) + '_' + Math.random().toString(36).slice(2, 6);
     try {
-      await db.doc('play_events/' + id).set({ g: gameId, t: now, u: uid || '' });
+      await db.doc('play_events/' + id).set({ g: gameId, t: now, u: uid || getAnonId() });
     } catch (_) {}
     // Every 30 games played awards +1 GamePoint!
     if (state.user && !state.banned) {
@@ -1978,6 +2223,7 @@
         if (gid && !window._ugPlayRecorded) {
           window._ugPlayRecorded = true;
           recordPlay(gid);
+          startGameTimeTracker(gid);
         }
       } catch (_) {}
       return res;
@@ -2392,6 +2638,8 @@
     onChange,
     recordPlay,
     getPlayStats: computePlayStats,
+    getGameSeries,
+    getLiveGamePlayers,
     onPlaysChange,
     getGP,
     fmtGP,

@@ -818,13 +818,91 @@
     background: linear-gradient(90deg, #00e5ff, #a855f7); color: #050814; white-space: nowrap;
   }
   .trend-go:hover { filter: brightness(1.1); }
+  .trend-row { cursor: pointer; }
+  .trend-row.selected { border-color: #00e5ff; box-shadow: 0 0 22px rgba(0,229,255,.32); background: rgba(14, 24, 48, 0.96); }
+  .trend-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .trend-graph-btn {
+    all: unset; cursor: pointer; padding: 8px 13px; border-radius: 10px; font-size: 12.5px; font-weight: 800;
+    color: #00e5ff; background: rgba(0,229,255,.1); border: 1px solid rgba(0,229,255,.4); white-space: nowrap;
+    transition: all .15s;
+  }
+  .trend-graph-btn:hover, .trend-row.selected .trend-graph-btn {
+    background: rgba(0,229,255,.22); border-color: #00e5ff; color: #fff; box-shadow: 0 0 12px rgba(0,229,255,.35);
+  }
+  .trend-live {
+    display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 800;
+    color: #4ade80; background: rgba(74,222,128,.12); border: 1px solid rgba(74,222,128,.35);
+    padding: 2px 8px; border-radius: 999px;
+  }
+  .trend-live::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 8px #4ade80; }
+  #trend-graph-panel {
+    display: none; flex-direction: column; gap: 14px; padding: 16px 18px; border-radius: 18px;
+    background: linear-gradient(160deg, rgba(11, 18, 38, 0.97), rgba(7, 11, 24, 0.98));
+    border: 1px solid rgba(0, 229, 255, 0.42);
+    box-shadow: 0 12px 36px rgba(0,0,0,.55), 0 0 26px rgba(0,229,255,.16);
+  }
+  #trend-graph-panel.open { display: flex; }
+  .tg-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .tg-game { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .tg-thumb { width: 72px; aspect-ratio: 16/9; border-radius: 9px; overflow: hidden; border: 1px solid rgba(255,255,255,.15); flex-shrink: 0; }
+  .tg-thumb svg { width: 100%; height: 100%; display: block; }
+  .tg-title { margin: 0; font-size: 18px; font-weight: 900; color: #fff; }
+  .tg-sub { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+  .tg-head-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .tg-close {
+    all: unset; cursor: pointer; width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center;
+    font-size: 20px; font-weight: 800; color: #94a3b8; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14);
+  }
+  .tg-close:hover { color: #fff; border-color: #f87171; background: rgba(248,113,113,.15); }
+  .tg-controls { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .tg-periods, .tg-metrics { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tg-pbtn {
+    all: unset; cursor: pointer; padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 800;
+    color: #cbd5e1; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); transition: all .14s;
+  }
+  .tg-pbtn:hover { border-color: #00e5ff; color: #fff; }
+  .tg-pbtn.active { background: rgba(0,229,255,.22); border-color: #00e5ff; color: #fff; box-shadow: 0 0 12px rgba(0,229,255,.3); }
+  .tg-mbtn {
+    all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 800;
+    color: #94a3b8; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.14); transition: all .14s;
+  }
+  .tg-mbtn .dot { width: 8px; height: 8px; border-radius: 50%; opacity: .45; }
+  .tg-mbtn.on { color: #fff; background: rgba(255,255,255,.1); border-color: var(--mc, #00e5ff); box-shadow: 0 0 10px rgba(0,0,0,.35); }
+  .tg-mbtn.on .dot { opacity: 1; box-shadow: 0 0 8px var(--mc, #00e5ff); }
+  .tg-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .tg-kpi {
+    padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.04);
+    border: 1px solid rgba(255,255,255,.09); display: flex; flex-direction: column; gap: 2px;
+  }
+  .tg-kpi span { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: #94a3b8; }
+  .tg-kpi b { font-size: 18px; font-weight: 900; color: #fff; }
+  .tg-kpi small { font-size: 11.5px; color: #94a3b8; }
+  .tg-chart-wrap {
+    position: relative; width: 100%; height: 250px; border-radius: 14px;
+    background: rgba(5, 9, 20, 0.85); border: 1px solid rgba(255,255,255,.1); overflow: hidden;
+    touch-action: none;
+  }
+  #tg-canvas { width: 100%; height: 100%; display: block; cursor: crosshair; }
+  #tg-tip {
+    position: absolute; pointer-events: none; display: none; z-index: 4;
+    min-width: 158px; padding: 9px 11px; border-radius: 11px;
+    background: rgba(8, 13, 28, 0.96); border: 1px solid rgba(0,229,255,.5);
+    box-shadow: 0 8px 24px rgba(0,0,0,.6); font-size: 12px; color: #e2e8f0;
+  }
+  #tg-tip.show { display: block; }
+  .tg-tip-time { font-weight: 900; color: #fff; margin-bottom: 5px; font-size: 12px; border-bottom: 1px solid rgba(255,255,255,.1); padding-bottom: 4px; }
+  .tg-tip-row { display: flex; justify-content: space-between; gap: 12px; margin: 2px 0; font-weight: 700; }
+  .tg-note { font-size: 11.5px; color: #64748b; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
   @media (max-width: 600px) {
     .trend-thumb { display: none; }
+    .tg-kpis { grid-template-columns: 1fr; }
+    .tg-chart-wrap { height: 220px; }
   }
 </style>
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261224g"></script>
-<script src="./ug-account.js?v=20261224g"></script>
+<script src="./orb-wars-net.js?v=20261224h"></script>
+<script src="./ug-account.js?v=20261224h"></script>
 </head>
 <body>
 <div class="bg-stage" aria-hidden="true">
@@ -869,7 +947,7 @@
       <div class="header-actions">
         <span class="pill-stat" id="count-pill">8 Playable Games</span>
         <span class="rgb-btn-shell" id="ug-admin-shell" style="display:none">
-          <a class="icon-btn" id="ug-admin-btn" href="./admin.html?v=20261224g" style="text-decoration:none;color:#fca5a5;border-color:rgba(248,113,113,.55)">Admin</a>
+          <a class="icon-btn" id="ug-admin-btn" href="./admin.html?v=20261224h" style="text-decoration:none;color:#fca5a5;border-color:rgba(248,113,113,.55)">Admin</a>
         </span>
         <span class="rgb-btn-shell">
           <button class="ug-acc-btn" id="ug-acc-btn" type="button">Account / Sign In</button>
@@ -910,6 +988,42 @@
           <button class="tw-btn" data-tw="day" type="button">Last Day</button>
           <button class="tw-btn" data-tw="week" type="button">Last Week</button>
         </div>
+      </div>
+      <div id="trend-graph-panel" aria-label="Game Activity Graph">
+        <div class="tg-head">
+          <div class="tg-game">
+            <div class="tg-thumb" id="tg-thumb"></div>
+            <div>
+              <h3 class="tg-title" id="tg-title">Game Analytics</h3>
+              <div class="tg-sub" id="tg-sub">Select a time period &amp; hover/tap the graph for details</div>
+            </div>
+          </div>
+          <div class="tg-head-right">
+            <a class="trend-go" id="tg-play" href="#">Play &rarr;</a>
+            <button class="tg-close" id="tg-close" type="button" aria-label="Close graph">&times;</button>
+          </div>
+        </div>
+        <div class="tg-controls">
+          <div class="tg-periods" id="tg-periods" role="group" aria-label="Graph time period">
+            <button class="tg-pbtn" data-hrs="1" type="button">1H</button>
+            <button class="tg-pbtn" data-hrs="6" type="button">6H</button>
+            <button class="tg-pbtn" data-hrs="12" type="button">12H</button>
+            <button class="tg-pbtn" data-hrs="24" type="button">24H</button>
+            <button class="tg-pbtn active" data-hrs="50" type="button">50H</button>
+            <button class="tg-pbtn" data-hrs="168" type="button">7D</button>
+          </div>
+          <div class="tg-metrics" id="tg-metrics" role="group" aria-label="Graph metrics">
+            <button class="tg-mbtn on" data-m="players" style="--mc:#00e5ff" type="button"><span class="dot" style="background:#00e5ff"></span>Player Count</button>
+            <button class="tg-mbtn on" data-m="plays" style="--mc:#4ade80" type="button"><span class="dot" style="background:#4ade80"></span>Plays</button>
+            <button class="tg-mbtn on" data-m="playTimeMin" style="--mc:#c084fc" type="button"><span class="dot" style="background:#c084fc"></span>Play Time</button>
+          </div>
+        </div>
+        <div class="tg-kpis" id="tg-kpis"></div>
+        <div class="tg-chart-wrap" id="tg-chart-wrap">
+          <canvas id="tg-canvas"></canvas>
+          <div id="tg-tip"></div>
+        </div>
+        <div class="tg-note" id="tg-note"></div>
       </div>
       <div class="trend-list" id="trend-list"></div>
     </section>
@@ -1221,6 +1335,326 @@ function getGamePlays(id) {
   return (playStats && playStats[id]) || { total: 0, hour: 0, day: 0, week: 0 };
 }
 
+let selectedGraphGameId = null;
+let graphHours = 50;
+let graphMetrics = { players: true, plays: true, playTimeMin: true };
+let graphLastSeries = null;
+let graphHoverIdx = -1;
+
+const tgPanel = document.getElementById('trend-graph-panel');
+const tgThumb = document.getElementById('tg-thumb');
+const tgTitle = document.getElementById('tg-title');
+const tgSub = document.getElementById('tg-sub');
+const tgPlay = document.getElementById('tg-play');
+const tgKpis = document.getElementById('tg-kpis');
+const tgCanvas = document.getElementById('tg-canvas');
+const tgWrap = document.getElementById('tg-chart-wrap');
+const tgTip = document.getElementById('tg-tip');
+const tgNote = document.getElementById('tg-note');
+
+function fmtPlayMin(m) {
+  const v = Math.max(0, +m || 0);
+  if (v === 0) return '0m';
+  if (v < 1) return Math.round(v * 60) + 's';
+  if (v < 60) return (v < 10 ? v.toFixed(1) : Math.round(v)) + 'm';
+  const h = Math.floor(v / 60);
+  const rem = Math.round(v % 60);
+  return rem ? `${h}h ${rem}m` : `${h}h`;
+}
+
+function openGameGraph(gameId) {
+  selectedGraphGameId = gameId;
+  graphHoverIdx = -1;
+  renderTrending();
+  renderGameGraph();
+  if (tgPanel && tgPanel.scrollIntoView) {
+    tgPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+}
+
+function renderGameGraph() {
+  if (!tgPanel) return;
+  if (!selectedGraphGameId) {
+    tgPanel.classList.remove('open');
+    return;
+  }
+  const g = GAMES.find(x => x.id === selectedGraphGameId && !x.isApp);
+  if (!g) {
+    tgPanel.classList.remove('open');
+    return;
+  }
+  tgPanel.classList.add('open');
+  tgThumb.innerHTML = g.cover;
+  tgTitle.textContent = g.title + ' — Activity Graph';
+  const periodLabel = graphHours === 168 ? 'Last 7 Days' : (graphHours === 1 ? 'Last 1 Hour' : `Last ${graphHours} Hours`);
+  tgSub.textContent = `${g.genre} · ${periodLabel} · Hover or touch graph to inspect`;
+  tgPlay.href = './' + g.file + '?v=20261224h';
+
+  const series = (window.UGAccount && UGAccount.getGameSeries)
+    ? UGAccount.getGameSeries(g.id, graphHours)
+    : { gameId: g.id, hours: graphHours, bucketMs: 3600000, buckets: [], totalPlays: 0, peakPlayers: 0, livePlayers: 0, totalPlayTimeMin: 0, allTimePlays: 0 };
+  graphLastSeries = series;
+
+  tgKpis.innerHTML = `
+    <div class="tg-kpi">
+      <span style="color:#00e5ff">👥 Player Count</span>
+      <b>${series.livePlayers.toLocaleString()} live</b>
+      <small>Peak: ${series.peakPlayers.toLocaleString()} (${periodLabel})</small>
+    </div>
+    <div class="tg-kpi">
+      <span style="color:#4ade80">▶ Plays</span>
+      <b>${series.totalPlays.toLocaleString()}</b>
+      <small>All-time: ${series.allTimePlays.toLocaleString()} total</small>
+    </div>
+    <div class="tg-kpi">
+      <span style="color:#c084fc">⏱ Play Time</span>
+      <b>${fmtPlayMin(series.totalPlayTimeMin)}</b>
+      <small>Total active time (${periodLabel})</small>
+    </div>
+  `;
+
+  drawGameGraphCanvas();
+}
+
+function drawGameGraphCanvas() {
+  if (!tgCanvas || !tgWrap || !graphLastSeries) return;
+  const rect = tgWrap.getBoundingClientRect();
+  const W = Math.max(260, Math.floor(rect.width));
+  const H = Math.max(180, Math.floor(rect.height));
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (tgCanvas.width !== W * dpr || tgCanvas.height !== H * dpr) {
+    tgCanvas.width = W * dpr;
+    tgCanvas.height = H * dpr;
+  }
+  const ctx = tgCanvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+
+  const buckets = graphLastSeries.buckets || [];
+  const n = buckets.length;
+  const activeKeys = [
+    { key: 'players', label: 'Players', col: '#00e5ff', fill: 'rgba(0,229,255,0.16)', fmt: v => String(Math.round(v)) },
+    { key: 'plays', label: 'Plays', col: '#4ade80', fill: 'rgba(74,222,128,0.14)', fmt: v => String(Math.round(v)) },
+    { key: 'playTimeMin', label: 'Play Time', col: '#c084fc', fill: 'rgba(192,132,252,0.14)', fmt: v => fmtPlayMin(v) }
+  ].filter(s => graphMetrics[s.key]);
+
+  const padL = activeKeys.length === 1 ? 46 : 20;
+  const padR = 16;
+  const padT = 18;
+  const padB = 30;
+  const plotW = Math.max(10, W - padL - padR);
+  const plotH = Math.max(10, H - padT - padB);
+
+  // Compute max per series (min 1 so zero-lines sit cleanly at the bottom)
+  const maxByKey = {};
+  for (const s of activeKeys) {
+    let mx = 0;
+    for (let i = 0; i < n; i++) {
+      const v = +buckets[i][s.key] || 0;
+      if (v > mx) mx = v;
+    }
+    maxByKey[s.key] = mx > 0 ? mx : 1;
+  }
+
+  // Horizontal grid lines
+  const gridRows = 4;
+  ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+  ctx.lineWidth = 1;
+  ctx.font = '700 10.5px system-ui, -apple-system, sans-serif';
+  ctx.fillStyle = '#64748b';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  for (let r = 0; r <= gridRows; r++) {
+    const y = padT + (plotH * r) / gridRows;
+    ctx.beginPath();
+    ctx.moveTo(padL, y);
+    ctx.lineTo(W - padR, y);
+    ctx.stroke();
+    if (activeKeys.length === 1) {
+      const s = activeKeys[0];
+      const val = maxByKey[s.key] * (1 - r / gridRows);
+      ctx.fillText(s.key === 'playTimeMin' ? fmtPlayMin(val) : String(Math.round(val)), padL - 6, y);
+    }
+  }
+
+  if (n === 0) return;
+  const xFor = i => padL + (n === 1 ? plotW * 0.5 : (i / (n - 1)) * plotW);
+
+  // X-axis labels
+  ctx.fillStyle = '#94a3b8';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  const maxLabels = Math.max(4, Math.floor(plotW / 72));
+  const step = Math.max(1, Math.ceil((n - 1) / maxLabels));
+  for (let i = 0; i < n; i += step) {
+    ctx.fillText(buckets[i].label, xFor(i), H - padB + 8);
+  }
+  if ((n - 1) % step !== 0) {
+    ctx.fillText(buckets[n - 1].label, xFor(n - 1), H - padB + 8);
+  }
+
+  // Draw each active series
+  for (const s of activeKeys) {
+    const mx = maxByKey[s.key];
+    const pts = buckets.map((b, i) => ({
+      x: xFor(i),
+      y: padT + plotH - (Math.max(0, +b[s.key] || 0) / mx) * plotH
+    }));
+
+    // Gradient area fill
+    const grad = ctx.createLinearGradient(0, padT, 0, padT + plotH);
+    grad.addColorStop(0, s.fill);
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, padT + plotH);
+    for (let i = 0; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.lineTo(pts[pts.length - 1].x, padT + plotH);
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // Neon stroke
+    ctx.save();
+    ctx.beginPath();
+    for (let i = 0; i < pts.length; i++) {
+      if (i === 0) ctx.moveTo(pts[i].x, pts[i].y);
+      else ctx.lineTo(pts[i].x, pts[i].y);
+    }
+    ctx.strokeStyle = s.col;
+    ctx.lineWidth = 2.4;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.shadowColor = s.col;
+    ctx.shadowBlur = 8;
+    ctx.stroke();
+    ctx.restore();
+
+    // Small dots for non-zero points when buckets <= 50
+    if (n <= 50) {
+      ctx.fillStyle = s.col;
+      for (let i = 0; i < pts.length; i++) {
+        if ((+buckets[i][s.key] || 0) > 0) {
+          ctx.beginPath();
+          ctx.arc(pts[i].x, pts[i].y, 2.7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+  }
+
+  // Hover crosshair + highlight rings
+  if (graphHoverIdx >= 0 && graphHoverIdx < n) {
+    const hx = xFor(graphHoverIdx);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(hx, padT);
+    ctx.lineTo(hx, padT + plotH);
+    ctx.stroke();
+    ctx.restore();
+
+    for (const s of activeKeys) {
+      const v = Math.max(0, +buckets[graphHoverIdx][s.key] || 0);
+      const hy = padT + plotH - (v / maxByKey[s.key]) * plotH;
+      ctx.beginPath();
+      ctx.arc(hx, hy, 5.2, 0, Math.PI * 2);
+      ctx.fillStyle = '#070b18';
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = s.col;
+      ctx.stroke();
+    }
+  }
+
+  // Footer note with peaks when multi-series
+  if (tgNote) {
+    const peaks = activeKeys.map(s => `<span style="color:${s.col}">● ${s.label} peak: <b>${s.key === 'playTimeMin' ? fmtPlayMin(maxByKey[s.key]) : (buckets.some(b => (+b[s.key] || 0) > 0) ? Math.round(maxByKey[s.key]) : 0)}</b></span>`).join(' · ');
+    tgNote.innerHTML = `<span>${peaks}</span><span>${activeKeys.length > 1 ? 'Each line auto-scales to its peak for readability' : 'Exact Y-axis scale'}</span>`;
+  }
+}
+
+function updateGraphHover(clientX) {
+  if (!graphLastSeries || !graphLastSeries.buckets.length || !tgWrap) return;
+  const rect = tgWrap.getBoundingClientRect();
+  const activeCount = Object.values(graphMetrics).filter(Boolean).length;
+  const padL = activeCount === 1 ? 46 : 20;
+  const padR = 16;
+  const plotW = Math.max(10, rect.width - padL - padR);
+  const relX = Math.max(0, Math.min(plotW, clientX - rect.left - padL));
+  const n = graphLastSeries.buckets.length;
+  const idx = n === 1 ? 0 : Math.round((relX / plotW) * (n - 1));
+  graphHoverIdx = Math.max(0, Math.min(n - 1, idx));
+  drawGameGraphCanvas();
+
+  const b = graphLastSeries.buckets[graphHoverIdx];
+  const d0 = new Date(b.tStart);
+  const d1 = new Date(b.tEnd);
+  const fmtT = d => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const fmtD = d => `${d.getMonth() + 1}/${d.getDate()}`;
+  const timeTxt = graphLastSeries.hours > 24
+    ? `${fmtD(d0)} ${fmtT(d0)} – ${fmtT(d1)}`
+    : `${fmtT(d0)} – ${fmtT(d1)}`;
+  tgTip.innerHTML = `
+    <div class="tg-tip-time">${timeTxt}</div>
+    <div class="tg-tip-row"><span style="color:#00e5ff">👥 Players</span><b>${b.players}</b></div>
+    <div class="tg-tip-row"><span style="color:#4ade80">▶ Plays</span><b>${b.plays}</b></div>
+    <div class="tg-tip-row"><span style="color:#c084fc">⏱ Play Time</span><b>${fmtPlayMin(b.playTimeMin)}</b></div>
+  `;
+  tgTip.classList.add('show');
+  const tipW = tgTip.offsetWidth || 168;
+  const px = padL + (n === 1 ? plotW * 0.5 : (graphHoverIdx / (n - 1)) * plotW);
+  const left = (px + 14 + tipW > rect.width) ? Math.max(8, px - tipW - 14) : (px + 14);
+  tgTip.style.left = left + 'px';
+  tgTip.style.top = '12px';
+}
+
+if (tgCanvas) {
+  tgCanvas.addEventListener('pointermove', e => updateGraphHover(e.clientX));
+  tgCanvas.addEventListener('pointerdown', e => updateGraphHover(e.clientX));
+  tgCanvas.addEventListener('pointerleave', () => {
+    graphHoverIdx = -1;
+    if (tgTip) tgTip.classList.remove('show');
+    drawGameGraphCanvas();
+  });
+}
+if (document.getElementById('tg-close')) {
+  document.getElementById('tg-close').addEventListener('click', () => {
+    selectedGraphGameId = null;
+    graphHoverIdx = -1;
+    if (tgTip) tgTip.classList.remove('show');
+    renderTrending();
+    renderGameGraph();
+  });
+}
+if (document.getElementById('tg-periods')) {
+  document.getElementById('tg-periods').addEventListener('click', e => {
+    const btn = e.target.closest('.tg-pbtn');
+    if (!btn) return;
+    graphHours = +btn.dataset.hrs || 50;
+    graphHoverIdx = -1;
+    if (tgTip) tgTip.classList.remove('show');
+    document.querySelectorAll('.tg-pbtn').forEach(b => b.classList.toggle('active', b === btn));
+    renderGameGraph();
+  });
+}
+if (document.getElementById('tg-metrics')) {
+  document.getElementById('tg-metrics').addEventListener('click', e => {
+    const btn = e.target.closest('.tg-mbtn');
+    if (!btn) return;
+    const m = btn.dataset.m;
+    const onCount = Object.values(graphMetrics).filter(Boolean).length;
+    if (graphMetrics[m] && onCount <= 1) return;
+    graphMetrics[m] = !graphMetrics[m];
+    btn.classList.toggle('on', graphMetrics[m]);
+    drawGameGraphCanvas();
+  });
+}
+window.addEventListener('resize', () => {
+  if (selectedGraphGameId && activeCat === 'trending') drawGameGraphCanvas();
+});
+
 function renderTrending() {
   const q = query.trim().toLowerCase();
   const winLabel = trendWin === 'hour' ? 'last hour' : (trendWin === 'day' ? 'last day' : 'last week');
@@ -1228,7 +1662,8 @@ function renderTrending() {
     .filter(g => !g.isApp && (!q || (g.title + ' ' + g.desc + ' ' + g.tags.join(' ') + ' ' + g.genre).toLowerCase().includes(q)))
     .map(g => {
       const ps = getGamePlays(g.id);
-      return { g, winCount: ps[trendWin] || 0, total: ps.total || 0 };
+      const live = (window.UGAccount && UGAccount.getLiveGamePlayers) ? UGAccount.getLiveGamePlayers(g.id) : (ps.live || 0);
+      return { g, winCount: ps[trendWin] || 0, total: ps.total || 0, live };
     })
     .sort((a, b) => (b.winCount - a.winCount) || (b.total - a.total) || a.g.title.localeCompare(b.g.title));
 
@@ -1237,9 +1672,11 @@ function renderTrending() {
     const g = item.g;
     const rank = idx + 1;
     const rc = rank === 1 ? 'r1' : (rank === 2 ? 'r2' : (rank === 3 ? 'r3' : ''));
-    const url = './' + g.file + '?v=20261224g';
+    const url = './' + g.file + '?v=20261224h';
+    const isSel = selectedGraphGameId === g.id;
+    const liveHtml = item.live > 0 ? `<span class="trend-live">${item.live} playing</span>` : '';
     return `
-      <div class="trend-row">
+      <div class="trend-row${isSel ? ' selected' : ''}" data-gid="${g.id}">
         <div class="trend-rank ${rc}">#${rank}</div>
         <div class="trend-thumb">${g.cover}</div>
         <div class="trend-info">
@@ -1248,13 +1685,26 @@ function renderTrending() {
             <span>${g.genre}</span>
             <span class="trend-plays">▶ ${item.winCount.toLocaleString()} ${item.winCount === 1 ? 'play' : 'plays'} (${winLabel})</span>
             <span>· ${item.total.toLocaleString()} total</span>
+            ${liveHtml}
           </div>
         </div>
-        <a class="trend-go" href="${url}">Play &rarr;</a>
+        <div class="trend-actions">
+          <button class="trend-graph-btn" type="button" data-graph="${g.id}">📊 Graph</button>
+          <a class="trend-go" href="${url}">Play &rarr;</a>
+        </div>
       </div>
     `;
   }).join('');
+  if (selectedGraphGameId) renderGameGraph();
 }
+
+trendListEl.addEventListener('click', e => {
+  if (e.target.closest('.trend-go')) return;
+  const gBtn = e.target.closest('[data-graph]');
+  const row = e.target.closest('.trend-row');
+  const gid = gBtn ? gBtn.dataset.graph : (row ? row.dataset.gid : '');
+  if (gid) openGameGraph(gid);
+});
 
 function render() {
   if (activeCat === 'trending') {
@@ -1275,7 +1725,7 @@ function render() {
   countPill.textContent = gameCount ? `${gameCount} Playable ${gameCount === 1 ? 'Game' : 'Games'}` : 'Chat App';
   grid.innerHTML = '';
   list.forEach((g, idx) => {
-    const soloUrl = './' + g.file + '?v=20261224g';
+    const soloUrl = './' + g.file + '?v=20261224h';
     const ps = getGamePlays(g.id);
     const card = document.createElement('article');
     card.className = 'card';
