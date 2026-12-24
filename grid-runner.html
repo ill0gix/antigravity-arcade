@@ -124,8 +124,8 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
 .sp-row .sp-r{flex-shrink:0;font-weight:700;display:flex;gap:.4em}
 </style>
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261224f"></script>
-<script src="./ug-account.js?v=20261224f"></script>
+<script src="./orb-wars-net.js?v=20261224g"></script>
+<script src="./ug-account.js?v=20261224g"></script>
 </head><body>
 <div class="bg-stage" aria-hidden="true">
   <div class="bg-orb a"></div>
@@ -366,8 +366,8 @@ function tick(){const S=G.lv.s||DS,m=mAt(G.por,py),sd=60/(S.bpm*(1+(m-1)*.4))/4;
 function musicStop(){clearInterval(mT);mT=0;if(mS){try{mS.stop()}catch(e){}mS=null}if(mEl){try{mEl.pause();mEl.currentTime=0}catch(e){}}}
 function stopPreviewSong(){if(pvSong){pvSong=null;musicStop()}}
 function realSongUrl(id){
- if(id==='main_5')return './audio/beatbash/lv6_verity.mp3?v=20261224f';
- if(id==='main_8')return './audio/beatbash/gr_echoes.mp3?v=20261224f';
+ if(id==='main_5')return './audio/beatbash/lv6_verity.mp3?v=20261224g';
+ if(id==='main_8')return './audio/beatbash/gr_echoes.mp3?v=20261224g';
  return '';
 }
 function previewSong(s){
@@ -500,7 +500,7 @@ function botD5(s,mm){const P=G.plan,n=cl(Math.floor((py-.5)/P.dy),0,P.N-1),at=(m
 let vl=0,VB=null,vbRawP=null,vbDecP=null;
 async function idbK(k,v){try{const d=await idbo();if(d)d.transaction('f','readwrite').objectStore('f').put(v,k)}catch(e){}}
 async function idbGK(k){try{const d=await idbo();return await new Promise(r=>{const q=d.transaction('f').objectStore('f').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r()})}catch(e){}}
-vbRawP=fetch('./audio/beatbash/lv6_verity.mp3?v=20261224f',{cache:'no-store'}).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
+vbRawP=fetch('./audio/beatbash/lv6_verity.mp3?v=20261224g',{cache:'no-store'}).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
 function loadVerityBuf(){
  if(VB)return Promise.resolve(VB);
  if(vbDecP)return vbDecP;
@@ -679,7 +679,7 @@ function buildVerity(){
  {const r=beatR(250);blk(r,0,2);blk(r,7,9);blk(r+2,0,3);spk(r+2,3);blk(r+2,6,9);spk(r+2,6);dec('ring',r+2,5,4.4,'#00e5ff');dec('chev',r+3,5,1.6,'#ff2bd6')}
 
  const ph=[{row:0,label:'VERITY',m:1.25,t:0}];
- return{rows,mv,deco,special:'verity',v:V,ph,por,ye,T:120.8,txt:[],lv:LV[5],buf:VB,songSrc:'./audio/beatbash/lv6_verity.mp3?v=20261224f'};
+ return{rows,mv,deco,special:'verity',v:V,ph,por,ye,T:120.8,txt:[],lv:LV[5],buf:VB,songSrc:'./audio/beatbash/lv6_verity.mp3?v=20261224g'};
 }
 function buildFinalChallenge(){const V=4.2,rows=[],mv=[],por=[{y:0,m:5}],ph=[],txt=[];let T=0,pm=5;const add=n=>{for(let i=0;i<n;i++)rows.push(E())};add(16);
  const SC=[
@@ -845,7 +845,7 @@ function buildKinetic(){const V=4.2,rows=[],mv=[],por=[{y:0,m:1.25}],ph=[],txt=[
  }
  const ye=rows.length;add(18);return{rows,mv,v:V,ph,por,ye,T,txt,lv:LV[7]}}
 let EB=null,ebRawP=null,ebDecP=null;
-ebRawP=fetch('./audio/beatbash/gr_echoes.mp3?v=20261224f',{cache:'no-store'}).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
+ebRawP=fetch('./audio/beatbash/gr_echoes.mp3?v=20261224g',{cache:'no-store'}).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
 function loadEchoesBuf(){
  if(EB)return Promise.resolve(EB);
  if(ebDecP)return ebDecP;
@@ -1003,7 +1003,7 @@ function buildEchoes(){
  {const r=rowAt(142.2);blk(r,0,2);blk(r,7,9)}
 
  const ph=[{row:0,label:'ECHOES',m:1,t:0}];
- return{rows,mv,noParts:true,v:V,ph,por,ye,T:144.3,txt:[],lv:LV[8],buf:EB,songSrc:'./audio/beatbash/gr_echoes.mp3?v=20261224f'};
+ return{rows,mv,noParts:true,v:V,ph,por,ye,T:144.3,txt:[],lv:LV[8],buf:EB,songSrc:'./audio/beatbash/gr_echoes.mp3?v=20261224g'};
 }
 let menuTab='levels',onlineLevels=[],curOnlineDoc=null,adminEditDoc=null,grNetReady=false;
 const grEsc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1669,6 +1669,17 @@ function initOnlineLevels(){
   if(db){
    db.collection('gr_levels').onSnapshot(snap=>{
     onlineLevels=snap.docs.map(d=>d.data()).filter(Boolean).sort((a,b)=>(b.t||0)-(a.t||0));
+    if(window.UGAccount&&UGAccount.checkLevelPlayMilestones){
+     const me=UGAccount.getState();
+     if(me&&me.user){
+      const myKey=UGAccount.nk?UGAccount.nk(me.user):me.user.toLowerCase();
+      for(const l of onlineLevels){
+       if(l.status==='approved'&&(l.plays||0)>=100&&((l.authorUid&&l.authorUid===me.uid)||(l.authorUser&&(UGAccount.nk?UGAccount.nk(l.authorUser):l.authorUser.toLowerCase())===myKey))){
+        UGAccount.checkLevelPlayMilestones('gr',l,l.plays);
+       }
+      }
+     }
+    }
     if(st=='menu')renderMenu(false);
    },()=>{});
    db.collection('gr_matches').onSnapshot(snap=>{
@@ -1743,7 +1754,9 @@ function playOnlineById(id){
  const doc=onlineLevels.find(x=>x.id===id);if(!doc)return;
  curOnlineDoc=doc;
  if(doc.status==='approved'&&window.UGAccount&&UGAccount.getDb()){
-  UGAccount.getDb().doc('gr_levels/'+id).update({plays:(doc.plays||0)+1,t:Date.now()}).catch(()=>{});
+  const nextPlays=(doc.plays||0)+1;
+  UGAccount.getDb().doc('gr_levels/'+id).update({plays:nextPlays,t:Date.now()}).catch(()=>{});
+  if(UGAccount.checkLevelPlayMilestones)UGAccount.checkLevelPlayMilestones('gr',doc,nextPlays);
  }
  start(200);
 }
@@ -1936,7 +1949,7 @@ function win(){musicStop();st='win';t=60;
   gmShowStatBoard();
   return;
  }
- let gpMsg='';if(!cheated&&Li<200){const firstClear=(best[Li]||0)<100;best[Li]=100;save();if(firstClear&&Li>=0&&Li<=4&&window.UGAccount&&UGAccount.awardGP){const gp=Li+1;UGAccount.awardGP(gp,'Grid Runner '+G.lv.n+' first clear');gpMsg=` <b style="color:#facc15">+${gp} GP!</b>`}}showOver(`<h2 style="color:${G.lv.col}">LEVEL COMPLETE</h2><p>${grEsc(G.lv.n)} cleared${cheated?' (cheated run, not saved)':''}${gpMsg}</p>`+(Li<LV.length-1?'<button data-a="next" style="--c:#2ee66b">NEXT LEVEL</button>':'')+'<button data-a="retry">REPLAY</button><button data-a="menu">MENU</button>')}
+ if(!cheated&&Li<200){best[Li]=100;save()}showOver(`<h2 style="color:${G.lv.col}">LEVEL COMPLETE</h2><p>${grEsc(G.lv.n)} cleared${cheated?' (cheated run, not saved)':''}</p>`+(Li<LV.length-1?'<button data-a="next" style="--c:#2ee66b">NEXT LEVEL</button>':'')+'<button data-a="retry">REPLAY</button><button data-a="menu">MENU</button>')}
 function showOver(h){lh=h;const inMatch=!!(gmActiveId&&Li===300);const g=!inMatch&&(st=='dead'||st=='win'||st=='pause'),lb=g&&G?(Li===200?('<p>CURRENT '+(st=='win'?100:pcur())+'%</p>'):('<p>CURRENT '+(st=='win'?100:pcur())+'% · BEST '+(best[Li]||0)+'%</p>')):'';const isAdm=!!(window.UGAccount&&UGAccount.getState().admin);over.innerHTML=(g?h.replace('</h2>','</h2>'+lb):h)+(g?'<button data-a="bot" style="--c:#7cf">PATHFINDER: '+(botOn?'ON':'OFF')+'</button><button data-a="nc" style="--c:#ffd400">'+ncl()+'</button>':'')+(g&&Li>50&&Li!==200?'<button data-a="edit" style="--c:#4da3ff">BACK TO EDITOR</button>':'')+(g&&Li===200&&isAdm&&curOnlineDoc?'<button data-a="oledit" data-id="'+grEsc(curOnlineDoc.id)+'" style="--c:#4da3ff">✎ EDIT THIS LEVEL</button>':'');over.classList.remove('hide')}
 function upd(dt){if(pv)pvUpd(dt);
  if(gmActiveId&&Li===300){

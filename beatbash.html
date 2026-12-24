@@ -585,7 +585,7 @@
         <span class="bb-pill">🎯 <b>1.0s</b> Click Window</span>
         <span class="bb-pill">➡️ <b>Drag</b> Arrow Sliders On-Track</span>
         <span class="bb-pill">❤️ <b>5 Misses</b> = Game Over</span>
-        <span class="bb-pill">💎 Clear Lv 1–5 for <b>+1 to +5 GP</b></span>
+        <span class="bb-pill">💎 Level Plays GP: <b>100→1 · 500→5 · 1K→5 · 5K→10 · 10K→30</b></span>
       </div>
     </div>
     <div class="bb-tabs" id="bb-tabs"></div>
@@ -674,9 +674,9 @@
 </div>
 
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261224f"></script>
-<script src="./ug-account.js?v=20261224f"></script>
-<script src="./beatbash-songs.js?v=20261224f"></script>
+<script src="./orb-wars-net.js?v=20261224g"></script>
+<script src="./ug-account.js?v=20261224g"></script>
+<script src="./beatbash-songs.js?v=20261224g"></script>
 <script>
 (() => {
   'use strict';
@@ -782,7 +782,7 @@
       diff: 'SPECIAL',
       stars: 4,
       col: '#b84dff',
-      src: './audio/beatbash/lv6_verity.mp3?v=20261224f',
+      src: './audio/beatbash/lv6_verity.mp3?v=20261224g',
       bpm: 126.0,
       offset: 0.37,
       dur: 120.87,
@@ -1841,14 +1841,11 @@
       }
     }
     let gpHtml = '';
-    if (countsAsWin && firstClear && !curLv.isCustom && curLv.gp > 0 && window.UGAccount && UGAccount.awardGP) {
-      UGAccount.awardGP(curLv.gp, 'BeatBash ' + curLv.diff + ' first clear');
-      gpHtml = `<div class="gp-toast">+${curLv.gp} GAMEPOINT${curLv.gp > 1 ? 'S' : ''}!</div>`;
-    } else if (isPrac) {
-      gpHtml = `<div style="margin-top:6px;font-size:12px;color:#fde047;font-weight:800">🛡 Practice Mode — not counted as a win · no GP · grade not saved</div>`;
+    if (isPrac) {
+      gpHtml = `<div style="margin-top:6px;font-size:12px;color:#fde047;font-weight:800">🛡 Practice Mode — not counted as a win · grade not saved</div>`;
     } else if (isBot) {
       const opt = botKind === 'optimal' && isUgAdmin();
-      gpHtml = `<div style="margin-top:6px;font-size:12px;color:#f9a8d4;font-weight:800">${opt ? '🤖 Optimal Mode' : '🧪 AutoTest'} — not counted as a win · no GP · grade not saved</div>`;
+      gpHtml = `<div style="margin-top:6px;font-size:12px;color:#f9a8d4;font-weight:800">${opt ? '🤖 Optimal Mode' : '🧪 AutoTest'} — not counted as a win · grade not saved</div>`;
     }
     const titleTxt = isPrac ? 'PRACTICE COMPLETE' : (isBot ? ((botKind === 'optimal' && isUgAdmin()) ? 'BOT RUN COMPLETE' : 'AUTOTEST COMPLETE') : 'SONG CLEARED!');
     const titleCol = isPrac ? '#ffd400' : (isBot ? '#ff2bd6' : curLv.col);
@@ -2766,7 +2763,9 @@
     const doc = onlineLevels.find(x => x.id === id);
     if (!doc) return;
     if (doc.status === 'approved' && window.UGAccount && UGAccount.getDb()) {
-      UGAccount.getDb().doc('bb_levels/' + id).update({ plays: (doc.plays || 0) + 1, t: Date.now() }).catch(() => {});
+      const nextPlays = (doc.plays || 0) + 1;
+      UGAccount.getDb().doc('bb_levels/' + id).update({ plays: nextPlays, t: Date.now() }).catch(() => {});
+      if (UGAccount.checkLevelPlayMilestones) UGAccount.checkLevelPlayMilestones('bb', doc, nextPlays);
     }
     startCustomLevel(doc, false);
   }
@@ -2831,6 +2830,17 @@
       if (db) {
         db.collection('bb_levels').onSnapshot(snap => {
           onlineLevels = snap.docs.map(d => d.data()).filter(Boolean).sort((a, b) => (b.t || 0) - (a.t || 0));
+          if (window.UGAccount && UGAccount.checkLevelPlayMilestones) {
+            const me = UGAccount.getState();
+            if (me && me.user) {
+              const myKey = UGAccount.nk ? UGAccount.nk(me.user) : me.user.toLowerCase();
+              for (const l of onlineLevels) {
+                if (l.status === 'approved' && (l.plays || 0) >= 100 && ((l.authorUid && l.authorUid === me.uid) || (l.authorUser && (UGAccount.nk ? UGAccount.nk(l.authorUser) : l.authorUser.toLowerCase()) === myKey))) {
+                  UGAccount.checkLevelPlayMilestones('bb', l, l.plays);
+                }
+              }
+            }
+          }
           if (state === 'menu') renderMenu();
         }, () => {});
       }
@@ -2967,7 +2977,7 @@
               <span>♪ ${lv.artist}</span>
               <span>${Math.round(lv.bpm)} BPM · ${Math.round(lv.dur)}s</span>
               <span>${lv._blockCount} blocks · ${fmtBps(lv._blockCount, lv.dur)}</span>
-              <span>${lv.gp > 0 ? (b ? '✓ GP claimed' : ('+' + lv.gp + ' GP (1st clear)')) : '★ SPECIAL'}</span>
+              ${lv.gp === 0 ? '<span>★ SPECIAL</span>' : ''}
               ${bestTxt}
             </div>
           </div>

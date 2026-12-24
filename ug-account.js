@@ -1353,14 +1353,14 @@
     try {
       await db.doc('play_events/' + id).set({ g: gameId, t: now, u: uid || '' });
     } catch (_) {}
-    // Every 10 games played awards +1 GamePoint!
+    // Every 30 games played awards +1 GamePoint!
     if (state.user && !state.banned) {
       try {
         const pk = scopedKey('ug_gp_playcount_v1');
         const next = (+localStorage.getItem(pk) || 0) + 1;
         localStorage.setItem(pk, String(next));
-        if (next % 10 === 0) {
-          await awardGP(1, '10 games played bonus');
+        if (next % 30 === 0) {
+          await awardGP(1, '30 games played bonus');
         }
       } catch (_) {}
     }
@@ -1435,11 +1435,11 @@
     } catch (_) {}
   }
 
-  async function writeGPTx(toUid, toUser, delta, reason, fromUser) {
+  async function writeGPTx(toUid, toUser, delta, reason, fromUser, fixedId) {
     const d = roundGP(delta);
     if (!db || !d) return;
     const now = Date.now();
-    const id = 'gp_' + now.toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+    const id = fixedId || ('gp_' + now.toString(36) + '_' + Math.random().toString(36).slice(2, 8));
     const tx = {
       id,
       toUid: toUid || '',
@@ -1454,6 +1454,45 @@
     // Keep local array immediately fresh even before snapshot fires
     if (!gpTxList.some(x => x.id === id)) gpTxList.push(tx);
     notifyGP();
+  }
+
+  const LEVEL_PLAY_MILESTONES = [
+    { plays: 100, gp: 1 },
+    { plays: 500, gp: 5 },
+    { plays: 1000, gp: 5 },
+    { plays: 5000, gp: 10 },
+    { plays: 10000, gp: 30 }
+  ];
+
+  async function checkLevelPlayMilestones(gameKey, levelDoc, playsCount) {
+    await init();
+    if (!db || !levelDoc || !levelDoc.id) return 0;
+    if (levelDoc.status && levelDoc.status !== 'approved') return 0;
+    const toUid = levelDoc.authorUid || '';
+    const toUser = levelDoc.authorUser || '';
+    const toKey = toUser ? nk(toUser) : '';
+    if (!toUid && !toKey) return 0;
+    const plays = Math.max(0, Math.floor(+(playsCount != null ? playsCount : levelDoc.plays) || 0));
+    if (plays < 100) return 0;
+    const gk = String(gameKey || 'lvl').replace(/[^a-z0-9_-]/gi, '').toLowerCase() || 'lvl';
+    const lid = String(levelDoc.id).replace(/[^a-z0-9_-]/gi, '');
+    if (!lid) return 0;
+    const gameLabel = gk === 'gr' ? 'Grid Runner' : (gk === 'bb' ? 'BeatBash' : 'Level');
+    const lvlName = String(levelDoc.name || 'Level').slice(0, 28);
+    const isMe = !!(state.user && ((toUid && toUid === uid) || (toKey && toKey === nk(state.user))));
+    let awardedTotal = 0;
+    for (const m of LEVEL_PLAY_MILESTONES) {
+      if (plays < m.plays) continue;
+      const txId = 'gp_lvl_' + gk + '_' + lid + '_' + m.plays;
+      if (gpTxList.some(x => x && x.id === txId)) continue;
+      const reason = `${gameLabel} "${lvlName}" hit ${m.plays.toLocaleString()} plays!`;
+      try {
+        await writeGPTx(toUid, toUser, m.gp, reason, '', txId);
+        awardedTotal += m.gp;
+        if (isMe) showGPToast(m.gp, reason);
+      } catch (_) {}
+    }
+    return awardedTotal;
   }
 
   async function awardGP(amount, reason) {
@@ -1694,7 +1733,7 @@
         <span>@${esc(state.user)} · Main UltimateGames Currency</span>
       </div>
       <div style="font-size:12px;color:#94a3b8;line-height:1.45;margin-bottom:10px">
-        <strong style="color:#e2e8f0">How to earn:</strong> Orb Wars online win (+5) · Grid Runner &amp; BeatBash Lv 1–5 (+1 to +5, repeatable) · Chance Lab Mythic (+3 auto / +15 manual), Godly (+10 auto / +30 manual), or 500 Credits → 1 GP · Every 10 games played (+1).
+        <strong style="color:#e2e8f0">How to earn:</strong> Orb Wars online win (+1) · Chance Lab Godly (+5) or 500 Credits → 1 GP · Every 30 games played (+1) · Your Grid Runner / BeatBash level plays: 100 (+1), 500 (+5), 1,000 (+5), 5,000 (+10), 10,000 (+30).
       </div>
       <label class="ug-gp-lbl" for="ug-gp-to">Send GamePoints to Account</label>
       <select class="ug-gp-sel" id="ug-gp-to">${optsHtml}</select>
@@ -2358,6 +2397,8 @@
     fmtGP,
     gpIconHtml,
     awardGP,
+    checkLevelPlayMilestones,
+    LEVEL_PLAY_MILESTONES,
     adminGrantGP,
     sendGP,
     openGPModal,

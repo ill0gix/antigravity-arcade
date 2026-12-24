@@ -938,8 +938,7 @@ function rollOnce(quiet){
   const i=tier(rate(s));
   earnRoll(i,+s);
   if(window.UGAccount&&UGAccount.awardGP){
-    if(i===5)UGAccount.awardGP(running?3:15,running?'Mythic (auto roll)':'Mythic roll!');
-    else if(i===6)UGAccount.awardGP(running?10:30,running?'Godly (auto roll)':'Godly roll!');
+    if(i===6)UGAccount.awardGP(5,running?'Godly (auto roll)':'Godly roll!');
   }
   return {s,i};
 }
@@ -1996,7 +1995,7 @@ addEventListener('beforeunload',clSaveAllNow);
 </div>
 
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261224f"></script>
-<script src="./ug-account.js?v=20261224f"></script>
+<script src="./orb-wars-net.js?v=20261224g"></script>
+<script src="./ug-account.js?v=20261224g"></script>
 </body>
 </html>
