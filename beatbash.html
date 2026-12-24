@@ -674,9 +674,9 @@
 </div>
 
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261223p"></script>
-<script src="./ug-account.js?v=20261223p"></script>
-<script src="./beatbash-songs.js?v=20261223p"></script>
+<script src="./orb-wars-net.js?v=20261224a"></script>
+<script src="./ug-account.js?v=20261224a"></script>
+<script src="./beatbash-songs.js?v=20261224a"></script>
 <script>
 (() => {
   'use strict';
@@ -787,7 +787,7 @@
       offset: 0.53,
       dur: 37.77,
       radius: 41,
-      gp: 5
+      gp: 0
     }
   ];
 
@@ -805,7 +805,7 @@
     // Helper: add a tap circle on exact musical beat `beat`
     function tap(beat, x, y, newCombo) {
       const hitTime = lv.offset + beat * spb;
-      if (hitTime < 1.35 || hitTime > lv.dur - 2.6) return;
+      if (hitTime < 1.35 || hitTime > lv.dur - 0.65) return;
       if (newCombo) { comboIdx = 1; colorGroup = (colorGroup + 1) % COMBO_COLS.length; }
       notes.push({
         type: 'circle',
@@ -825,7 +825,7 @@
     function slide(beat, durBeats, x1, y1, cx, cy, x2, y2, newCombo) {
       const hitTime = lv.offset + beat * spb;
       const durSec = Math.max(0.55, durBeats * spb);
-      if (hitTime < 1.35 || hitTime + durSec > lv.dur - 2.2) return;
+      if (hitTime < 1.35 || hitTime + durSec > lv.dur - 0.35) return;
       if (newCombo) { comboIdx = 1; colorGroup = (colorGroup + 1) % COMBO_COLS.length; }
       notes.push({
         type: 'slider',
@@ -1167,7 +1167,12 @@
       tap(67.5, 250, 260, false);
       tap(68.25, 410, 195, false);
       tap(69, 590, 195, false);
-      slide(69.75, 2.0, 720, 265, 500, 465, 290, 310, true);
+      slide(69.75, 1.75, 720, 265, 520, 465, 310, 350, true);
+      tap(72.25, 240, 225, true);
+      tap(73, 410, 185, false);
+      tap(73.75, 590, 185, false);
+      tap(74.25, 745, 265, false);
+      slide(75.0, 1.75, 720, 395, 500, 485, 290, 310, true);
     }
 
     return notes;
@@ -1809,6 +1814,7 @@
     const isBot = runUsedBot || botMode;
     const countsAsWin = !isPrac && !isBot;
 
+    const firstClear = !bestMap[curLv.id];
     if (countsAsWin) {
       const prev = bestMap[curLv.id];
       if (!prev || score > prev.score) {
@@ -1817,8 +1823,8 @@
       }
     }
     let gpHtml = '';
-    if (countsAsWin && !curLv.isCustom && curLv.gp > 0 && window.UGAccount && UGAccount.awardGP) {
-      UGAccount.awardGP(curLv.gp, 'BeatBash ' + curLv.diff + ' clear');
+    if (countsAsWin && firstClear && !curLv.isCustom && curLv.gp > 0 && window.UGAccount && UGAccount.awardGP) {
+      UGAccount.awardGP(curLv.gp, 'BeatBash ' + curLv.diff + ' first clear');
       gpHtml = `<div class="gp-toast">+${curLv.gp} GAMEPOINT${curLv.gp > 1 ? 'S' : ''}!</div>`;
     } else if (isPrac) {
       gpHtml = `<div style="margin-top:6px;font-size:12px;color:#fde047;font-weight:800">🛡 Practice Mode — not counted as a win · no GP · grade not saved</div>`;
@@ -2927,7 +2933,7 @@
               <span>♪ ${lv.artist}</span>
               <span>${Math.round(lv.bpm)} BPM · ${Math.round(lv.dur)}s</span>
               <span>${lv._blockCount} blocks · ${fmtBps(lv._blockCount, lv.dur)}</span>
-              <span>+${lv.gp} GP</span>
+              <span>${lv.gp > 0 ? (b ? '✓ GP claimed' : ('+' + lv.gp + ' GP (1st clear)')) : '★ SPECIAL'}</span>
               ${bestTxt}
             </div>
           </div>
@@ -3203,9 +3209,11 @@
       }
     }
 
-    // Check win condition (song finished or all notes resolved after end)
+    // Check win condition (song finished or all notes resolved at end of song)
     const allDone = notes.length > 0 && notes.every(n => n.state === 'hit' || n.state === 'miss');
-    if (songTime >= curLv.dur - 0.15 || (allDone && songTime >= notes[notes.length - 1].hitTime + 1.2)) {
+    const lastN = notes.length ? notes[notes.length - 1] : null;
+    const lastEnd = lastN ? (lastN.type === 'slider' ? (lastN.endTime || lastN.hitTime) : lastN.hitTime) : 0;
+    if (songTime >= curLv.dur - 0.15 || (allDone && songTime >= Math.max(curLv.dur - 0.45, lastEnd + 0.9))) {
       triggerWin();
       return;
     }
