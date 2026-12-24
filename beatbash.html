@@ -674,9 +674,9 @@
 </div>
 
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261224e"></script>
-<script src="./ug-account.js?v=20261224e"></script>
-<script src="./beatbash-songs.js?v=20261224e"></script>
+<script src="./orb-wars-net.js?v=20261224f"></script>
+<script src="./ug-account.js?v=20261224f"></script>
+<script src="./beatbash-songs.js?v=20261224f"></script>
 <script>
 (() => {
   'use strict';
@@ -782,7 +782,7 @@
       diff: 'SPECIAL',
       stars: 4,
       col: '#b84dff',
-      src: './audio/beatbash/lv6_verity.mp3?v=20261224e',
+      src: './audio/beatbash/lv6_verity.mp3?v=20261224f',
       bpm: 126.0,
       offset: 0.37,
       dur: 120.87,
@@ -2011,7 +2011,9 @@
     const built = sorted.map((b, i) => {
       const col = COMBO_COLS[Math.floor(i / 4) % COMBO_COLS.length];
       const num = (i % 4) + 1;
-      const hitTime = Math.max(0.85, +b.hitTime || 1);
+      const hitTime = Math.max(0.25, +b.hitTime || 1);
+      const appearTime = Math.max(0, hitTime - PERFECT_AT);
+      const expireTime = hitTime + (APPEAR_SEC - PERFECT_AT);
       if (b.type === 'slider') {
         const dur = Math.max(0.55, +b.dur || 1.1);
         const pts = (b.pts && b.pts.length >= 2) ? b.pts.map(p => [clampX(p[0]), clampY(p[1])]) : null;
@@ -2022,9 +2024,9 @@
           cy: clampY(b.cy != null ? b.cy : (b.y + b.ey) / 2),
           ex: clampX(b.ex), ey: clampY(b.ey),
           pts,
-          appearTime: hitTime - PERFECT_AT,
+          appearTime,
           hitTime,
-          expireTime: hitTime - PERFECT_AT + APPEAR_SEC,
+          expireTime,
           dur,
           endTime: hitTime + dur,
           num, col, state: 'pending', progress: 0, lastTick: 0, pointerId: null, hitAt: 0, judge: ''
@@ -2033,9 +2035,9 @@
       return {
         type: 'circle',
         x: clampX(b.x), y: clampY(b.y),
-        appearTime: hitTime - PERFECT_AT,
+        appearTime,
         hitTime,
-        expireTime: hitTime - PERFECT_AT + APPEAR_SEC,
+        expireTime,
         num, col, state: 'pending', hitAt: 0, judge: ''
       };
     });
@@ -2092,8 +2094,7 @@
     }
     if (!target) return;
 
-    const elapsed = songTime - target.appearTime; // 0..1.0s
-    const diff = Math.abs(elapsed - PERFECT_AT);
+    const diff = Math.abs(songTime - target.hitTime);
     let kind = 'good';
     if (diff <= 0.16) kind = 'perfect';
     else if (diff <= 0.34) kind = 'great';
@@ -2357,9 +2358,23 @@
     edSetTool('auto');
   }
 
+  const ED_LIVE_OFFSET = 0.16; // Compensate live audio buffer + human tap latency when placing while playing
+  function edGetPlaceTime() {
+    let t = edTime;
+    if (edPlaying) {
+      if (!edUseFallback && audioEl && !audioEl.paused && audioEl.currentTime > 0) {
+        t = audioEl.currentTime;
+      } else {
+        t = (performance.now() - edFallbackStart) / 1000;
+      }
+      t -= ED_LIVE_OFFSET;
+    }
+    return Math.max(0.25, Math.round(t * 100) / 100);
+  }
+
   function edPlaceCircle(vx, vy, forcedHitTime) {
     const x = clampX(vx), y = clampY(vy);
-    const hitTime = Math.max(0.25, Math.round((forcedHitTime != null ? forcedHitTime : edTime) * 100) / 100);
+    const hitTime = forcedHitTime != null ? Math.max(0.25, Math.round(forcedHitTime * 100) / 100) : edGetPlaceTime();
     edBlocks.push({ type: 'circle', x: Math.round(x), y: Math.round(y), hitTime });
     edBlocks.sort((a, b) => a.hitTime - b.hitTime);
     spawnWave(x, y, '#00e5ff', 28, 76);
@@ -2569,7 +2584,7 @@
           ex: sx, ey: sy,
           pts: [[Math.round(sx), Math.round(sy)]],
           totalLen: 0,
-          hitTime: Math.max(0.25, Math.round(edTime * 100) / 100),
+          hitTime: edGetPlaceTime(),
           pid: e.pointerId
         };
       }
@@ -2612,8 +2627,9 @@
           edPlaceCircle(d.x, d.y, d.hitTime);
         } else {
           const pts = smoothSliderPts(rawPts);
+          const liveNow = edGetPlaceTime();
           const dur = edPlaying
-            ? Math.max(0.65, Math.min(4.0, Math.round((edTime - d.hitTime) * 100) / 100))
+            ? Math.max(0.55, Math.min(4.0, Math.round((liveNow - d.hitTime) * 100) / 100))
             : Math.max(0.75, Math.min(3.2, Math.round((totalLen / 240) * 100) / 100));
           const midPt = pts[Math.floor(pts.length / 2)] || [(d.x + d.ex) / 2, (d.y + d.ey) / 2];
           edBlocks.push({
@@ -3319,7 +3335,7 @@
 
     // 5. Start circle (when pending) OR Glowing Slider Ball (when dragging)
     if (!isDrag) {
-      drawHitCircleHead(n.x, n.y, R, n.col, n.num, elapsed);
+      drawHitCircleHead(n.x, n.y, R, n.col, n.num, PERFECT_AT - (n.hitTime - songTime));
     } else {
       // Guide pace ring showing where the beat is along the track
       const beatT = Math.max(0, Math.min(1, (songTime - n.hitTime) / n.dur));
@@ -3582,7 +3598,7 @@
     for (let i = visible.length - 1; i >= 0; i--) {
       const n = visible[i];
       if (n.type === 'slider') drawSlider(n, R);
-      else drawHitCircleHead(n.x, n.y, R, n.col, n.num, songTime - n.appearTime);
+      else drawHitCircleHead(n.x, n.y, R, n.col, n.num, PERFECT_AT - (n.hitTime - songTime));
     }
 
     // Shockwaves
