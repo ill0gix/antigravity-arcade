@@ -732,9 +732,9 @@
 </div>
 
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261225c"></script>
-<script src="./ug-account.js?v=20261225c"></script>
-<script src="./beatbash-songs.js?v=20261225c"></script>
+<script src="./orb-wars-net.js?v=20261225d"></script>
+<script src="./ug-account.js?v=20261225d"></script>
+<script src="./beatbash-songs.js?v=20261225d"></script>
 <script>
 (() => {
   'use strict';
@@ -840,7 +840,7 @@
       diff: 'SPECIAL',
       stars: 4,
       col: '#b84dff',
-      src: './audio/beatbash/lv6_verity.mp3?v=20261225c',
+      src: './audio/beatbash/lv6_verity.mp3?v=20261225d',
       bpm: 126.0,
       offset: 0.37,
       dur: 120.87,
@@ -3396,6 +3396,14 @@
     await bmStartLevelFromSpec(m.level, false);
     bmSyncMyPlayer(true);
     bmSendPosTransient(true);
+    if (m.level && m.level.kind === 'online' && m.level.id && m.hostUid === bmMyIdentity().uid && window.UGAccount && UGAccount.getDb()) {
+      const odoc = onlineLevels.find(x => x && x.id === m.level.id);
+      if (odoc && odoc.status === 'approved') {
+        const nextPlays = (odoc.plays || 0) + Math.max(1, bmGetPlayers(m.id).length);
+        UGAccount.getDb().doc('bb_levels/' + odoc.id).update({ plays: nextPlays, t: Date.now() }).catch(() => {});
+        if (UGAccount.checkLevelPlayMilestones) UGAccount.checkLevelPlayMilestones('bb', odoc, nextPlays);
+      }
+    }
   }
 
   async function bmRetryLife() {
