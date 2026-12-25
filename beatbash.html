@@ -732,9 +732,9 @@
 </div>
 
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261225d"></script>
-<script src="./ug-account.js?v=20261225d"></script>
-<script src="./beatbash-songs.js?v=20261225d"></script>
+<script src="./orb-wars-net.js?v=20261225e"></script>
+<script src="./ug-account.js?v=20261225e"></script>
+<script src="./beatbash-songs.js?v=20261225e"></script>
 <script>
 (() => {
   'use strict';
@@ -840,7 +840,7 @@
       diff: 'SPECIAL',
       stars: 4,
       col: '#b84dff',
-      src: './audio/beatbash/lv6_verity.mp3?v=20261225d',
+      src: './audio/beatbash/lv6_verity.mp3?v=20261225e',
       bpm: 126.0,
       offset: 0.37,
       dur: 120.87,
@@ -2987,7 +2987,9 @@
     const doc = onlineLevels.find(x => x.id === id);
     const label = doc ? doc.name : 'this online level';
     confirmDeleteModal('DELETE ONLINE LEVEL?', `Are you sure you want to permanently delete "<b>${bbEsc(label)}</b>"?`, async () => {
-      await db.doc('bb_levels/' + id).delete().catch(() => {});
+      const delT = Math.max(Date.now(), (doc && doc.t ? doc.t + 1 : 0));
+      await db.doc('bb_levels/' + id).set({ id, status: 'deleted', _deleted: true, deletedBy: stA.user || '', t: delT }).catch(() => {});
+      onlineLevels = onlineLevels.filter(x => x && x.id !== id);
       renderMenu();
     });
   }
@@ -3778,7 +3780,7 @@
       const db = UGAccount.getDb();
       if (db) {
         db.collection('bb_levels').onSnapshot(snap => {
-          onlineLevels = snap.docs.map(d => d.data()).filter(Boolean).sort((a, b) => (b.t || 0) - (a.t || 0));
+          onlineLevels = snap.docs.map(d => d.data()).filter(x => x && !x._deleted && x.status !== 'deleted').sort((a, b) => (b.t || 0) - (a.t || 0));
           if (window.UGAccount && UGAccount.checkLevelPlayMilestones) {
             const me = UGAccount.getState();
             if (me && me.user) {

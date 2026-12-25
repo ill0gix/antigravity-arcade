@@ -206,7 +206,9 @@
     if (remoteDb && typeof remoteDb === 'object') {
       for (const [k, v] of Object.entries(remoteDb)) {
         const cur = store[k];
-        if (!cur || (v && (v.t || 0) >= (cur.t || 0))) {
+        const vt = (v && v.t) || 0, ct = (cur && cur.t) || 0;
+        const winDeleteTie = cur && cur._deleted && !(v && v._deleted) && vt === ct;
+        if (!cur || (v && !winDeleteTie && vt >= ct)) {
           store[k] = preserveProfileRoles(k, cur, clone(v));
           changed = true;
         } else if (k.startsWith('profiles/') && cur && v && (v.roleT || 0) > (cur.roleT || 0)) {
@@ -256,7 +258,10 @@
     const prev = store[path];
     if (op === 'set') store[path] = preserveProfileRoles(path, prev, clone(data));
     else if (op === 'update') store[path] = preserveProfileRoles(path, prev, Object.assign({}, prev || {}, clone(data)));
-    else if (op === 'delete') delete store[path];
+    else if (op === 'delete') {
+      const delT = Math.max(Date.now(), (data && data.t) || 0, (prev && prev.t ? prev.t + 1 : 0));
+      store[path] = { _deleted: true, t: delT };
+    }
 
     const diskOp = isPrivatePath(path) ? null : { op, path, data: store[path] };
     persistAllLocal(fromRemote ? null : diskOp, null);
@@ -1076,13 +1081,13 @@
 
   // ---------------- Firestore-compatible DB Facade ----------------
   function makeDocSnap(id, val) {
-    const exists = val !== undefined && val !== null;
+    const exists = val !== undefined && val !== null && !val._deleted;
     return { id, exists, data: () => (exists ? clone(val) : undefined) };
   }
   function makeQuerySnap(colPath, filter) {
     const pref = colPath + '/', depth = colPath.split('/').length + 1, docs = [];
     for (const [k, v] of Object.entries(store)) {
-      if (!k.startsWith(pref) || v === undefined || v === null) continue;
+      if (!k.startsWith(pref) || v === undefined || v === null || v._deleted) continue;
       const parts = k.split('/');
       if (parts.length !== depth) continue;
       if (filter && v[filter.field] !== filter.val) continue;
@@ -1138,7 +1143,7 @@
       const fire = () => {
         const docs = [];
         for (const [k, v] of Object.entries(store)) {
-          if (k.startsWith(prefix) && v !== undefined && v !== null) {
+          if (k.startsWith(prefix) && v !== undefined && v !== null && !v._deleted) {
             docs.push({ path: k, id: k.split('/').pop(), data: clone(v) });
           }
         }
