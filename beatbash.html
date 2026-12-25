@@ -732,9 +732,9 @@
 </div>
 
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261225a"></script>
-<script src="./ug-account.js?v=20261225a"></script>
-<script src="./beatbash-songs.js?v=20261225a"></script>
+<script src="./orb-wars-net.js?v=20261225b"></script>
+<script src="./ug-account.js?v=20261225b"></script>
+<script src="./beatbash-songs.js?v=20261225b"></script>
 <script>
 (() => {
   'use strict';
@@ -840,7 +840,7 @@
       diff: 'SPECIAL',
       stars: 4,
       col: '#b84dff',
-      src: './audio/beatbash/lv6_verity.mp3?v=20261225a',
+      src: './audio/beatbash/lv6_verity.mp3?v=20261225b',
       bpm: 126.0,
       offset: 0.37,
       dur: 120.87,
@@ -1751,8 +1751,8 @@
           const pls = bmRankPlayers(bmGetMatch(), bmGetPlayers());
           const me = bmMyIdentity();
           const rIdx = pls.findIndex(p => p.uid === me.uid);
-          const pct = curLv ? Math.min(99, Math.round((songTime / Math.max(1, curLv.dur)) * 100)) : 0;
-          mb.textContent = `♥ ${bmMy.lives}/${BM_MAX_LIVES} · #${rIdx >= 0 ? (rIdx + 1) : 1}/${Math.max(1, pls.length)} · ${pct}%`;
+          const bestSc = Math.max(bmMy.bestScore || 0, score || 0);
+          mb.textContent = `♥ ${bmMy.lives}/${BM_MAX_LIVES} · #${rIdx >= 0 ? (rIdx + 1) : 1}/${Math.max(1, pls.length)} · BEST ${bestSc.toLocaleString()}`;
         }
       } else {
         mb.classList.add('hide');
@@ -1879,6 +1879,8 @@
       bmMy.lives = Math.max(0, bmMy.lives - 1);
       bmMy.curPct = pct;
       if (pct > bmMy.bestPct) bmMy.bestPct = pct;
+      bmMy.curScore = score;
+      if (score > (bmMy.bestScore || 0)) bmMy.bestScore = score;
       if (bmMy.lives <= 0) {
         bmMy.done = true;
         bmMy.alive = false;
@@ -1890,11 +1892,11 @@
       bmSendPosTransient(true);
       bmSyncMyPlayer(true);
       modalCard.innerHTML = `
-        <h2 style="color:#ff3b5c">LIFE LOST</h2>
-        <p>${curLv.name} · Reached <b>${pct}%</b> (Best: <b>${bmMy.bestPct}%</b>)</p>
-        <p style="color:#ffd400;font-weight:900;font-size:15px">♥ ${bmMy.lives} / ${BM_MAX_LIVES} LIVES REMAINING</p>
+        <h2 style="color:#ff3b5c">ATTEMPT OVER</h2>
+        <p>${curLv.name} · Score: <b>${score.toLocaleString()}</b> (${pct}%) · Best Score: <b style="color:#ffd400">${bmMy.bestScore.toLocaleString()}</b></p>
+        <p style="color:#ffd400;font-weight:900;font-size:15px">♥ ${bmMy.lives} / ${BM_MAX_LIVES} ATTEMPTS REMAINING</p>
         <div class="modal-btns" style="margin-top:14px">
-          <button class="bb-btn" style="--c:#2ee66b" id="m-bm-retry">↻ NEXT LIFE</button>
+          <button class="bb-btn" style="--c:#2ee66b" id="m-bm-retry">↻ NEXT ATTEMPT</button>
           <button class="bb-btn" style="--c:#ff3b5c" id="m-bm-leave">LEAVE MATCH</button>
         </div>`;
       modalEl.classList.remove('hide');
@@ -1931,9 +1933,12 @@
     playHitSound('win', combo);
     if (bmActiveId && !bmSpectating) {
       // Admin Optimal Mode idk counts as a real win in multiplayer matches!
+      // Beating the level locks this attempt's score as your final score for the match!
       bmMy.cleared = true;
       bmMy.bestPct = 100;
       bmMy.curPct = 100;
+      bmMy.curScore = score;
+      bmMy.bestScore = score;
       bmMy.clearMs = Math.max(100, Date.now() - (bmMy.startedAt || Date.now()));
       bmMy.done = true;
       bmSendPosTransient(true);
@@ -2990,7 +2995,7 @@
   let bmLastDbSync = 0;
   let bmLastBoardSig = '';
   let bmLastSpecSig = '';
-  let bmMy = { lives: BM_MAX_LIVES, bestPct: 0, curPct: 0, cleared: false, clearMs: null, done: false, alive: true, runId: 1, startedAt: 0 };
+  let bmMy = { lives: BM_MAX_LIVES, bestPct: 0, curPct: 0, bestScore: 0, curScore: 0, cleared: false, clearMs: null, done: false, alive: true, runId: 1, startedAt: 0 };
 
   function bmGuestId() {
     try {
@@ -3057,18 +3062,19 @@
 
   function bmRankPlayers(m, pls) {
     return (pls || []).slice().sort((a, b) => {
+      const sDiff = (b.bestScore || 0) - (a.bestScore || 0);
+      if (sDiff !== 0) return sDiff;
       if (a.cleared && !b.cleared) return -1;
       if (!a.cleared && b.cleared) return 1;
+      const pDiff = (b.bestPct || 0) - (a.bestPct || 0);
+      if (pDiff !== 0) return pDiff;
       if (a.cleared && b.cleared) {
         const d = (a.clearMs || 9e12) - (b.clearMs || 9e12);
         if (d !== 0) return d;
-        return String(a.uid || '').localeCompare(String(b.uid || ''));
       }
-      const pDiff = (b.bestPct || 0) - (a.bestPct || 0);
-      if (pDiff !== 0) return pDiff;
       const lDiff = (b.lives || 0) - (a.lives || 0);
       if (lDiff !== 0) return lDiff;
-      return (a.joinedAt || 0) - (b.joinedAt || 0);
+      return String(a.uid || '').localeCompare(String(b.uid || ''));
     });
   }
 
@@ -3144,6 +3150,8 @@
       lives: bmMy.lives,
       bestPct: bmMy.bestPct,
       curPct: bmMy.curPct,
+      bestScore: bmMy.bestScore || 0,
+      curScore: bmMy.curScore || 0,
       cleared: !!bmMy.cleared,
       clearMs: bmMy.clearMs,
       done: !!bmMy.done,
@@ -3177,6 +3185,8 @@
       y: cy,
       down: cdown,
       pct: bmMy.cleared ? 100 : Math.min(99, pct),
+      sc: score || 0,
+      bs: bmMy.bestScore || 0,
       t: +(songTime || 0).toFixed(2),
       lives: bmMy.lives,
       runId: bmMy.runId || 1
@@ -3190,7 +3200,7 @@
     const nowMs = performance.now();
     let g = bmGhostPos[pkt.uid];
     if (!g) {
-      g = { samples: [], x: pkt.x || 640, y: pkt.y || 360, down: 0, pct: 0, songTime: 0, lives: BM_MAX_LIVES, runId: pkt.runId || 1, lastRx: nowMs };
+      g = { samples: [], x: pkt.x || 640, y: pkt.y || 360, down: 0, pct: 0, sc: 0, bs: 0, songTime: 0, lives: BM_MAX_LIVES, runId: pkt.runId || 1, lastRx: nowMs };
       bmGhostPos[pkt.uid] = g;
     }
     if (pkt.runId && pkt.runId !== g.runId) {
@@ -3200,6 +3210,8 @@
     g.samples.push({ t: nowMs, x: +pkt.x || 0, y: +pkt.y || 0, down: pkt.down ? 1 : 0, songTime: +pkt.t || 0 });
     if (g.samples.length > 18) g.samples.shift();
     g.pct = +pkt.pct || 0;
+    if (pkt.sc != null) g.sc = +pkt.sc || 0;
+    if (pkt.bs != null) g.bs = +pkt.bs || 0;
     g.lives = pkt.lives != null ? +pkt.lives : g.lives;
     g.lastRx = nowMs;
   }
@@ -3256,7 +3268,7 @@
       bmGhostPos = {};
       bmCdForId = '';
       bmLaunchedForId = '';
-      bmMy = { lives: BM_MAX_LIVES, bestPct: 0, curPct: 0, cleared: false, clearMs: null, done: false, alive: true, runId: 1, startedAt: 0 };
+      bmMy = { lives: BM_MAX_LIVES, bestPct: 0, curPct: 0, bestScore: 0, curScore: 0, cleared: false, clearMs: null, done: false, alive: true, runId: 1, startedAt: 0 };
       bmLocalLock = { id: mid, doc: mDoc, until: now + 5000 };
       bmMatches = [mDoc, ...bmMatches.filter(x => x && x.id !== mid)];
       await db.doc('bb_matches/' + mid).set(mDoc).catch(() => {});
@@ -3279,7 +3291,7 @@
     bmGhostPos = {};
     bmCdForId = '';
     bmLaunchedForId = '';
-    bmMy = { lives: BM_MAX_LIVES, bestPct: 0, curPct: 0, cleared: false, clearMs: null, done: false, alive: true, runId: 1, startedAt: 0 };
+    bmMy = { lives: BM_MAX_LIVES, bestPct: 0, curPct: 0, bestScore: 0, curScore: 0, cleared: false, clearMs: null, done: false, alive: true, runId: 1, startedAt: 0 };
     await bmSyncMyPlayer(true);
     menuTab = 'mp';
     bmHandleMatchTick();
@@ -3355,7 +3367,7 @@
       botMode = false;
     }
     syncModeButtons();
-    bmMy = { lives: BM_MAX_LIVES, bestPct: 0, curPct: 0, cleared: false, clearMs: null, done: false, alive: true, runId: (bmMy.runId || 0) + 1, startedAt: Date.now() };
+    bmMy = { lives: BM_MAX_LIVES, bestPct: 0, curPct: 0, bestScore: 0, curScore: 0, cleared: false, clearMs: null, done: false, alive: true, runId: (bmMy.runId || 0) + 1, startedAt: Date.now() };
     await bmStartLevelFromSpec(m.level, false);
     bmSyncMyPlayer(true);
     bmSendPosTransient(true);
@@ -3432,29 +3444,30 @@
     const me = bmMyIdentity();
     const pls = bmRankPlayers(m, bmGetPlayers(m.id));
     const allDone = m.status === 'ended' || (pls.length > 0 && pls.every(p => p.done));
-    const sig = m.id + '|' + allDone + '|' + pls.map(p => `${p.uid}:${p.bestPct || 0}:${p.lives}:${p.cleared ? 1 : 0}:${p.done ? 1 : 0}:${p.clearMs || 0}`).join(',');
+    const sig = m.id + '|' + allDone + '|' + pls.map(p => `${p.uid}:${p.bestScore || 0}:${p.bestPct || 0}:${p.lives}:${p.cleared ? 1 : 0}:${p.done ? 1 : 0}`).join(',');
     if (!force && !modalEl.classList.contains('hide') && sig === bmLastBoardSig) return;
     bmLastBoardSig = sig;
     const remCnt = pls.filter(p => !p.done).length;
     const winner = pls[0];
     const medals = ['🥇', '🥈', '🥉'];
     const winBanner = winner
-      ? `<div class="bm-winner">${allDone ? '🏆 WINNER: ' : '👑 LEADER: '}${bbEsc(winner.disp || winner.name)} · ${winner.cleared ? ('CLEARED ' + bmFormatMs(winner.clearMs)) : ('TOP ' + (winner.bestPct || 0) + '%')}</div>`
+      ? `<div class="bm-winner">${allDone ? '🏆 WINNER: ' : '👑 LEADER: '}${bbEsc(winner.disp || winner.name)} · ${(winner.bestScore || 0).toLocaleString()} PTS${winner.cleared ? ' (CLEARED)' : (' · ' + (winner.bestPct || 0) + '%')}</div>`
       : '';
     const rows = pls.map((p, idx) => {
       const rank = medals[idx] || ('#' + (idx + 1));
       const col = bmPlayerColor(m.id, p.uid, pls);
       const av = window.UGAccount && UGAccount.avatarHtml ? UGAccount.avatarHtml(p.avatar || (UGAccount.getAvatar ? UGAccount.getAvatar(p.uid, p.name) : ''), p.disp || p.name, 20) : '';
       const bd = window.UGAccount && UGAccount.badgeHtml ? UGAccount.badgeHtml(p.ver, p.vip, p.adm) : '';
+      const scoreTxt = `<b style="color:#ffd400">${(p.bestScore || 0).toLocaleString()} pts</b>`;
       const statTxt = p.cleared
-        ? `<span style="color:#2ee66b">100%</span><span style="color:#ffd400">✓ ${bmFormatMs(p.clearMs)}</span>`
-        : `<span style="color:#00e5ff">${p.bestPct || 0}%</span><span style="color:${p.done ? '#f87171' : '#94a3b8'}">${p.done ? '♥ 0/5' : ('♥ ' + p.lives + '/5')}</span>`;
+        ? `${scoreTxt}<span style="color:#2ee66b">✓ CLEARED</span>`
+        : `${scoreTxt}<span style="color:#00e5ff">${p.bestPct || 0}%</span><span style="color:${p.done ? '#f87171' : '#94a3b8'}">${p.done ? '♥ 0/5' : ('♥ ' + p.lives + '/5')}</span>`;
       return `<div class="bm-prow${idx === 0 ? ' win' : ''}${p.uid === me.uid ? ' me' : ''}">`
         + `<div class="bm-pinfo"><b>${rank}</b><span class="bm-dot" style="background:${col};color:${col}"></span>${bd}${av}<span>${bbEsc(p.disp || p.name)}</span></div>`
         + `<div class="bm-pstat">${statTxt}</div></div>`;
     }).join('');
     const sub = allDone
-      ? `Final Stat Board · ${bbEsc(m.level ? m.level.name : 'Match')}`
+      ? `Final Stat Board · ${bbEsc(m.level ? m.level.name : 'Match')} (Highest Single-Attempt Score)`
       : `⏳ Waiting for ${remCnt} player${remCnt === 1 ? '' : 's'} to finish… (live)`;
     const isHost = m.hostUid === me.uid;
     modalCard.innerHTML = `
@@ -3485,18 +3498,18 @@
       const alive = pls.find(p => !p.done) || pls[0];
       bmSpecUid = alive.uid;
     }
-    const sig = m.id + '|' + bmSpecUid + '|' + pls.map(p => `${p.uid}:${p.bestPct || 0}:${p.lives}:${p.done ? 1 : 0}`).join(',');
+    const sig = m.id + '|' + bmSpecUid + '|' + pls.map(p => `${p.uid}:${p.bestScore || 0}:${p.lives}:${p.done ? 1 : 0}`).join(',');
     if (!force && sig === bmLastSpecSig && !spb.classList.contains('hide')) return;
     bmLastSpecSig = sig;
     const chips = pls.map((p, idx) => {
       const col = bmPlayerColor(m.id, p.uid, pls);
       const on = p.uid === bmSpecUid;
       const g = bmGhostPos[p.uid];
-      const livePct = (g && !p.done) ? g.pct : (p.bestPct || 0);
+      const dispSc = (g && !p.done) ? Math.max(p.bestScore || 0, g.bs || 0, g.sc || 0) : (p.bestScore || 0);
       return `<button class="bm-sp-chip${on ? ' on' : ''}" data-spuid="${bbEsc(p.uid)}" type="button">`
         + `<span class="bm-dot" style="background:${col};color:${col}"></span>`
         + `<span>#${idx + 1} ${bbEsc(p.disp || p.name)}</span>`
-        + `<b style="color:${p.cleared ? '#2ee66b' : '#00e5ff'}">${p.cleared ? '100%' : (livePct + '%')}</b>`
+        + `<b style="color:${p.cleared ? '#2ee66b' : '#ffd400'}">${dispSc.toLocaleString()}</b>`
         + `</button>`;
     }).join('');
     spb.innerHTML = chips
@@ -3648,7 +3661,7 @@
       const cuOpts = shareableCustom.map(cl => `<option value="custom:${bbEsc(cl.id)}"${bmSelVal === 'custom:' + cl.id ? ' selected' : ''}>🛠 ${bbEsc(cl.name)}</option>`).join('');
       html += `
         <div class="bm-card">
-          <h3><span>🏁 CREATE BEATBASH MATCH</span><span style="font-size:12px;color:#94a3b8;font-weight:700">5 Lives · 10s Timer · First to Beat or Highest % Wins</span></h3>
+          <h3><span>🏁 CREATE BEATBASH MATCH</span><span style="font-size:12px;color:#94a3b8;font-weight:700">5 Attempts · 10s Timer · Highest Single-Attempt Score Wins</span></h3>
           <div class="bm-row">
             <select class="bm-sel" id="bm-lv-sel">
               <optgroup label="Main Levels">${mainOpts}</optgroup>
@@ -4069,6 +4082,8 @@
       const pct = Math.min(99, Math.round((songTime / Math.max(1, curLv.dur)) * 100));
       bmMy.curPct = pct;
       if (pct > bmMy.bestPct) bmMy.bestPct = pct;
+      bmMy.curScore = score;
+      if (score > (bmMy.bestScore || 0)) bmMy.bestScore = score;
       bmUpdateGhosts();
       bmSendPosTransient(false);
       bmSyncMyPlayer(false);
