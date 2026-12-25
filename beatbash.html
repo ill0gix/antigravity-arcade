@@ -502,6 +502,58 @@
   }
   .hide { display: none !important; }
 
+  /* ---- BeatBash Multiplayer ---- */
+  .bm-card {
+    background: rgba(12, 16, 32, 0.92); border: 1px solid rgba(0, 229, 255, 0.34);
+    border-radius: 16px; padding: 14px 16px; margin-bottom: 12px;
+    box-shadow: 0 8px 26px rgba(0,0,0,0.45);
+  }
+  .bm-card h3 { margin: 0 0 8px; font-size: 16px; font-weight: 900; color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .bm-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .bm-sel {
+    flex: 1; min-width: 190px; background: rgba(7, 11, 24, 0.95); color: #fff;
+    border: 1px solid rgba(0, 229, 255, 0.42); border-radius: 10px; padding: 9px 12px;
+    font: 700 13px system-ui, sans-serif; outline: none;
+  }
+  .bm-cd-box {
+    text-align: center; padding: 14px; border-radius: 14px; margin: 10px 0;
+    background: radial-gradient(circle, rgba(0,229,255,0.2), rgba(184,77,255,0.12));
+    border: 1px solid rgba(0,229,255,0.5);
+  }
+  .bm-cd-num { font-size: 46px; font-weight: 900; color: #ffd400; text-shadow: 0 0 22px rgba(255,212,0,0.65); line-height: 1; }
+  .bm-plist { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
+  .bm-prow {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 7px 10px; border-radius: 10px; background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.08); font-size: 13px; font-weight: 700;
+  }
+  .bm-prow.win { background: rgba(250, 204, 21, 0.14); border-color: rgba(250, 204, 21, 0.55); }
+  .bm-prow.me { border-color: rgba(0, 229, 255, 0.55); }
+  .bm-pinfo { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .bm-pinfo .ug-av { width: 20px !important; height: 20px !important; }
+  .bm-pinfo .ug-bdg, .bm-pinfo svg { width: 15px !important; height: 15px !important; max-width: 15px !important; max-height: 15px !important; flex-shrink: 0; }
+  .bm-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; box-shadow: 0 0 8px currentColor; }
+  .bm-pstat { display: flex; align-items: center; gap: 8px; white-space: nowrap; font-size: 12.5px; }
+  .bm-winner {
+    padding: 9px 12px; border-radius: 12px; margin: 8px 0 10px; font-weight: 900; font-size: 14px;
+    background: linear-gradient(90deg, rgba(250,204,21,0.22), rgba(46,230,107,0.18));
+    border: 1px solid rgba(250,204,21,0.55); color: #fde047;
+  }
+  .bm-board { max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin: 8px 0 14px; text-align: left; }
+  .hud-badge.match { background: rgba(0, 229, 255, 0.16); border: 1px solid rgba(0, 229, 255, 0.55); color: #aef7ff; }
+  #bm-specbar {
+    position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 26;
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center;
+    max-width: 94vw; padding: 8px 12px; border-radius: 16px;
+    background: rgba(8, 12, 26, 0.94); border: 1px solid rgba(0, 229, 255, 0.45);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.6); pointer-events: auto;
+  }
+  .bm-sp-chip {
+    all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; color: #cbd5e1;
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14);
+  }
+  .bm-sp-chip.on { color: #fff; background: rgba(0, 229, 255, 0.22); border-color: #00e5ff; box-shadow: 0 0 12px rgba(0,229,255,0.35); }
   @media (max-width: 680px) {
     .hud-row { padding: 44px 10px 0 10px; }
     .hud-right { margin-right: 0; }
@@ -525,6 +577,7 @@
       </div>
       <div class="hud-badge prac hide" id="hud-prac-badge">🛡 PRACTICE · MISSES: <b id="hud-prac-misses">0</b></div>
       <div class="hud-badge bot hide" id="hud-bot-badge">AUTOTEST</div>
+      <div class="hud-badge match hide" id="hud-match-badge">♥ 5/5 · #1</div>
       <div class="hud-stat">SCORE <b id="hud-score">0</b></div>
       <div class="hud-stat">ACC <b id="hud-acc">100%</b></div>
     </div>
@@ -538,6 +591,8 @@
   <span id="combo-num">0x</span>
   <small>COMBO</small>
 </div>
+
+<div id="bm-specbar" class="hide"></div>
 
 <div id="builder-top" class="hide">
   <button class="ed-btn" id="ed-menu" type="button">← MENU</button>
@@ -645,6 +700,9 @@
     <div id="tab-review-body" class="hide">
       <div class="lv-list" id="review-list"></div>
     </div>
+    <div id="tab-mp-body" class="hide">
+      <div id="bm-panel"></div>
+    </div>
     <div class="bb-vol">
       <label>🎵 Music <input type="range" id="vol-music" min="0" max="100" value="82"></label>
       <label>🥁 Hit Sounds <input type="range" id="vol-sfx" min="0" max="100" value="90"></label>
@@ -674,9 +732,9 @@
 </div>
 
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261224h"></script>
-<script src="./ug-account.js?v=20261224h"></script>
-<script src="./beatbash-songs.js?v=20261224h"></script>
+<script src="./orb-wars-net.js?v=20261225a"></script>
+<script src="./ug-account.js?v=20261225a"></script>
+<script src="./beatbash-songs.js?v=20261225a"></script>
 <script>
 (() => {
   'use strict';
@@ -782,7 +840,7 @@
       diff: 'SPECIAL',
       stars: 4,
       col: '#b84dff',
-      src: './audio/beatbash/lv6_verity.mp3?v=20261224h',
+      src: './audio/beatbash/lv6_verity.mp3?v=20261225a',
       bpm: 126.0,
       offset: 0.37,
       dur: 120.87,
@@ -1682,6 +1740,24 @@
     comboNum.style.color = admBot
       ? (combo >= 25 ? '#ff9a8b' : (combo >= 10 ? '#ff8da1' : '#ffbac5'))
       : (combo >= 25 ? '#ffd400' : (combo >= 10 ? '#00e5ff' : '#fff'));
+    const mb = document.getElementById('hud-match-badge');
+    if (mb) {
+      if (bmActiveId) {
+        mb.classList.remove('hide');
+        if (bmSpectating) {
+          const sp = bmGetPlayers().find(p => p.uid === bmSpecUid);
+          mb.textContent = '👁 SPECTATING ' + (sp ? (sp.disp || sp.name) : 'MATCH');
+        } else {
+          const pls = bmRankPlayers(bmGetMatch(), bmGetPlayers());
+          const me = bmMyIdentity();
+          const rIdx = pls.findIndex(p => p.uid === me.uid);
+          const pct = curLv ? Math.min(99, Math.round((songTime / Math.max(1, curLv.dur)) * 100)) : 0;
+          mb.textContent = `♥ ${bmMy.lives}/${BM_MAX_LIVES} · #${rIdx >= 0 ? (rIdx + 1) : 1}/${Math.max(1, pls.length)} · ${pct}%`;
+        }
+      } else {
+        mb.classList.add('hide');
+      }
+    }
     if (curLv) {
       progFill.style.width = Math.max(0, Math.min(100, (songTime / curLv.dur) * 100)).toFixed(1) + '%';
     }
@@ -1799,6 +1875,33 @@
     stopMusic();
     const acc = calcAcc();
     const pct = Math.min(99, Math.round((songTime / Math.max(1, curLv.dur)) * 100));
+    if (bmActiveId && !bmSpectating) {
+      bmMy.lives = Math.max(0, bmMy.lives - 1);
+      bmMy.curPct = pct;
+      if (pct > bmMy.bestPct) bmMy.bestPct = pct;
+      if (bmMy.lives <= 0) {
+        bmMy.done = true;
+        bmMy.alive = false;
+        bmSendPosTransient(true);
+        bmSyncMyPlayer(true).then(() => { bmCheckAutoEnd(); bmShowStatBoard(true); });
+        bmShowStatBoard(true);
+        return;
+      }
+      bmSendPosTransient(true);
+      bmSyncMyPlayer(true);
+      modalCard.innerHTML = `
+        <h2 style="color:#ff3b5c">LIFE LOST</h2>
+        <p>${curLv.name} · Reached <b>${pct}%</b> (Best: <b>${bmMy.bestPct}%</b>)</p>
+        <p style="color:#ffd400;font-weight:900;font-size:15px">♥ ${bmMy.lives} / ${BM_MAX_LIVES} LIVES REMAINING</p>
+        <div class="modal-btns" style="margin-top:14px">
+          <button class="bb-btn" style="--c:#2ee66b" id="m-bm-retry">↻ NEXT LIFE</button>
+          <button class="bb-btn" style="--c:#ff3b5c" id="m-bm-leave">LEAVE MATCH</button>
+        </div>`;
+      modalEl.classList.remove('hide');
+      document.getElementById('m-bm-retry').onclick = () => bmRetryLife();
+      document.getElementById('m-bm-leave').onclick = () => bmLeaveMatch();
+      return;
+    }
     const backEd = curLv.fromBuilder ? `<button class="bb-btn" style="--c:#b84dff" id="m-ed">🛠 BUILDER</button>` : '';
     modalCard.innerHTML = `
       <h2 style="color:#ff3b5c">STAGE FAILED</h2>
@@ -1826,6 +1929,18 @@
     activeDragNote = null;
     stopMusic();
     playHitSound('win', combo);
+    if (bmActiveId && !bmSpectating) {
+      // Admin Optimal Mode idk counts as a real win in multiplayer matches!
+      bmMy.cleared = true;
+      bmMy.bestPct = 100;
+      bmMy.curPct = 100;
+      bmMy.clearMs = Math.max(100, Date.now() - (bmMy.startedAt || Date.now()));
+      bmMy.done = true;
+      bmSendPosTransient(true);
+      bmSyncMyPlayer(true).then(() => { bmCheckAutoEnd(); bmShowStatBoard(true); });
+      bmShowStatBoard(true);
+      return;
+    }
     const acc = calcAcc();
     const gr = calcGrade(acc, misses);
     const isPrac = runUsedPractice || practiceMode;
@@ -1881,10 +1996,32 @@
     if (state === 'play') {
       state = 'pause';
       if (audioEl) try { audioEl.pause(); } catch (_) {}
-      const backEd = curLv && curLv.fromBuilder ? `<button class="bb-btn" style="--c:#b84dff" id="m-ed">🛠 BUILDER</button>` : '';
       const adm = isUgAdmin();
-      const atOn = botMode && botKind === 'autotest';
       const optOn = isOptimalActive();
+      if (bmActiveId && !bmSpectating) {
+        modalCard.innerHTML = `
+          <h2 style="color:#00e5ff">MATCH PAUSED</h2>
+          <p>${curLv.name} · ♥ ${bmMy.lives}/${BM_MAX_LIVES} Lives</p>
+          ${adm ? `<div class="modal-btns" style="margin-top:12px"><button class="bb-btn" style="--c:#b84dff" id="m-bot">Optimal Mode idk: ${optOn ? 'ON' : 'OFF'}</button></div>` : ''}
+          <div class="modal-btns" style="margin-top:12px">
+            <button class="bb-btn" style="--c:#2ee66b" id="m-res">▶ RESUME</button>
+            <button class="bb-btn" style="--c:#ff3b5c" id="m-bm-leave">LEAVE MATCH</button>
+          </div>`;
+        modalEl.classList.remove('hide');
+        const mBotEl = document.getElementById('m-bot');
+        if (mBotEl) mBotEl.onclick = () => {
+          if (!isUgAdmin()) return;
+          if (botMode && botKind === 'optimal') { botMode = false; }
+          else { botMode = true; botKind = 'optimal'; }
+          syncModeButtons(); updateHud();
+          mBotEl.textContent = 'Optimal Mode idk: ' + (isOptimalActive() ? 'ON' : 'OFF');
+        };
+        document.getElementById('m-res').onclick = () => togglePause();
+        document.getElementById('m-bm-leave').onclick = () => bmLeaveMatch();
+        return;
+      }
+      const backEd = curLv && curLv.fromBuilder ? `<button class="bb-btn" style="--c:#b84dff" id="m-ed">🛠 BUILDER</button>` : '';
+      const atOn = botMode && botKind === 'autotest';
       modalCard.innerHTML = `
         <h2 style="color:#00e5ff">PAUSED</h2>
         <p>${curLv.name} · ${curLv.diff}</p>
@@ -1949,6 +2086,8 @@
     builderBarEl.classList.add('hide');
     songModalEl.classList.add('hide');
     modalEl.classList.add('hide');
+    const spb = document.getElementById('bm-specbar');
+    if (spb) spb.classList.add('hide');
     menuEl.classList.remove('hide');
     resize();
     syncModeButtons();
@@ -2823,9 +2962,773 @@
     renderMenu();
   }
 
+  // =========================================================================
+  // BEATBASH ONLINE MULTIPLAYER (Matches, 10s Countdown, 5 Lives, Spectate, Ghost Pointers)
+  // =========================================================================
+  const BM_MAX_LIVES = 5;
+  const BM_LOBBY_TTL_MS = 10 * 60 * 1000;
+  const BM_PLAY_TTL_MS = 12 * 60 * 1000;
+  const BM_INTERP_DELAY = 95;
+  const BM_COLS = ['#00e5ff', '#ff2bd6', '#2ee66b', '#ffd400', '#ff6b35', '#a855f7', '#38bdf8', '#fb7185'];
+
+  let bmMatches = [];
+  let bmPlayers = [];
+  let bmActiveId = '';
+  let bmSpectating = false;
+  let bmSpecUid = '';
+  let bmSelVal = 'main:0';
+  let bmGhostPos = {};
+  let bmLocalLock = null;
+  let bmBusyCreate = false;
+  let bmBusyStart = false;
+  let bmCdTimer = 0;
+  let bmCdForId = '';
+  let bmCdEndLocal = 0;
+  let bmLaunchedForId = '';
+  let bmPosSubDone = false;
+  let bmLastPosSend = 0;
+  let bmLastDbSync = 0;
+  let bmLastBoardSig = '';
+  let bmLastSpecSig = '';
+  let bmMy = { lives: BM_MAX_LIVES, bestPct: 0, curPct: 0, cleared: false, clearMs: null, done: false, alive: true, runId: 1, startedAt: 0 };
+
+  function bmGuestId() {
+    try {
+      let g = localStorage.getItem('bb_mp_guest_id');
+      if (!g) {
+        g = 'bbg_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+        localStorage.setItem('bb_mp_guest_id', g);
+      }
+      return g;
+    } catch (_) { return 'bbg_' + Math.random().toString(36).slice(2, 8); }
+  }
+
+  function bmMyIdentity() {
+    const stA = window.UGAccount ? UGAccount.getState() : null;
+    if (stA && stA.signedIn && stA.user) {
+      return {
+        uid: stA.uid || ('u_' + stA.user.toLowerCase()),
+        name: stA.user,
+        disp: stA.disp || stA.user,
+        avatar: stA.avatar || '',
+        ver: !!stA.verified,
+        vip: !!stA.vip,
+        adm: !!stA.admin
+      };
+    }
+    const gid = bmGuestId();
+    return { uid: gid, name: 'Guest-' + gid.slice(-4), disp: 'Guest-' + gid.slice(-4), avatar: '', ver: false, vip: false, adm: false };
+  }
+
+  function bmGetMatch(id) {
+    const mid = id || bmActiveId;
+    return bmMatches.find(m => m && m.id === mid) || null;
+  }
+
+  function bmGetPlayers(id) {
+    const mid = id || bmActiveId;
+    return bmPlayers.filter(p => p && p.mid === mid).sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
+  }
+
+  function bmIsLiveMatch(m) {
+    if (!m || !m.id) return false;
+    const now = Date.now();
+    const age = now - (m.updatedAt || m.createdAt || 0);
+    if (m.status === 'lobby' || m.status === 'countdown') return age < BM_LOBBY_TTL_MS;
+    if (m.status === 'playing') return age < BM_PLAY_TTL_MS;
+    return false;
+  }
+
+  function bmPlayerColor(mid, pUid, pls) {
+    const list = pls || bmGetPlayers(mid);
+    const idx = list.findIndex(p => p && p.uid === pUid);
+    if (idx >= 0) return BM_COLS[idx % BM_COLS.length];
+    let h = 0;
+    for (let i = 0; i < (pUid || '').length; i++) h = (h * 31 + pUid.charCodeAt(i)) | 0;
+    return BM_COLS[Math.abs(h) % BM_COLS.length];
+  }
+
+  function bmFormatMs(ms) {
+    const s = Math.max(0, (+ms || 0) / 1000);
+    const mn = Math.floor(s / 60);
+    const rem = (s % 60).toFixed(1).padStart(4, '0');
+    return mn > 0 ? `${mn}:${rem}` : `${s.toFixed(2)}s`;
+  }
+
+  function bmRankPlayers(m, pls) {
+    return (pls || []).slice().sort((a, b) => {
+      if (a.cleared && !b.cleared) return -1;
+      if (!a.cleared && b.cleared) return 1;
+      if (a.cleared && b.cleared) {
+        const d = (a.clearMs || 9e12) - (b.clearMs || 9e12);
+        if (d !== 0) return d;
+        return String(a.uid || '').localeCompare(String(b.uid || ''));
+      }
+      const pDiff = (b.bestPct || 0) - (a.bestPct || 0);
+      if (pDiff !== 0) return pDiff;
+      const lDiff = (b.lives || 0) - (a.lives || 0);
+      if (lDiff !== 0) return lDiff;
+      return (a.joinedAt || 0) - (b.joinedAt || 0);
+    });
+  }
+
+  function bmBuildLevelSpec(val) {
+    const v = String(val || bmSelVal || 'main:0');
+    if (v.startsWith('main:')) {
+      const idx = Math.max(0, Math.min(LEVELS.length - 1, parseInt(v.slice(5), 10) || 0));
+      const lv = LEVELS[idx];
+      return { kind: 'main', idx, id: lv.id, name: `${lv.num}. ${lv.name} (${lv.diff})` };
+    }
+    if (v.startsWith('online:')) {
+      const id = v.slice(7);
+      const doc = onlineLevels.find(x => x.id === id);
+      if (doc) {
+        return {
+          kind: 'online', id: doc.id, name: doc.name,
+          data: { id: doc.id, name: doc.name, song: doc.song, radius: doc.radius || 46, blocks: doc.blocks }
+        };
+      }
+    }
+    if (v.startsWith('custom:')) {
+      const id = v.slice(7);
+      const cl = customLevels.find(x => x.id === id);
+      if (cl && cl.song && !cl.song.isFile) {
+        return {
+          kind: 'custom', id: cl.id, name: cl.name,
+          data: { id: cl.id, name: cl.name, song: cl.song, radius: cl.radius || 46, blocks: cl.blocks }
+        };
+      }
+    }
+    const lv = LEVELS[0];
+    return { kind: 'main', idx: 0, id: lv.id, name: `${lv.num}. ${lv.name} (${lv.diff})` };
+  }
+
+  async function bmStartLevelFromSpec(spec, spectateOnly) {
+    const s = spec || { kind: 'main', idx: 0 };
+    if (s.kind === 'main') {
+      const idx = Math.max(0, Math.min(LEVELS.length - 1, +s.idx || 0));
+      const lv = LEVELS[idx];
+      await launchPlayWithNotes(lv, makeBeatmap(lv));
+    } else if (s.data && s.data.blocks && s.data.blocks.length) {
+      await startCustomLevel(s.data, false);
+    } else {
+      const lv = LEVELS[0];
+      await launchPlayWithNotes(lv, makeBeatmap(lv));
+    }
+    if (spectateOnly) {
+      state = 'spectate';
+      botMode = false;
+      practiceMode = false;
+      bmRenderSpecBar(true);
+    }
+  }
+
+  async function bmSyncMyPlayer(force) {
+    if (!bmActiveId || bmSpectating || !window.UGAccount || !UGAccount.getDb()) return;
+    const now = Date.now();
+    if (!force && now - bmLastDbSync < 900) return;
+    bmLastDbSync = now;
+    const db = UGAccount.getDb();
+    const me = bmMyIdentity();
+    const existing = bmGetPlayers(bmActiveId).find(p => p.uid === me.uid);
+    const doc = {
+      id: bmActiveId + '_' + me.uid,
+      mid: bmActiveId,
+      uid: me.uid,
+      name: me.name,
+      disp: me.disp,
+      avatar: me.avatar,
+      ver: me.ver,
+      vip: me.vip,
+      adm: me.adm,
+      lives: bmMy.lives,
+      bestPct: bmMy.bestPct,
+      curPct: bmMy.curPct,
+      cleared: !!bmMy.cleared,
+      clearMs: bmMy.clearMs,
+      done: !!bmMy.done,
+      alive: !bmMy.done && bmMy.lives > 0,
+      runId: bmMy.runId || 1,
+      joinedAt: (existing && existing.joinedAt) || now,
+      updatedAt: now
+    };
+    const i = bmPlayers.findIndex(p => p && p.id === doc.id);
+    if (i >= 0) bmPlayers[i] = doc;
+    else bmPlayers.push(doc);
+    await db.doc('bb_mplayers/' + doc.id).set(doc).catch(() => {});
+  }
+
+  function bmSendPosTransient(force) {
+    if (!bmActiveId || bmSpectating || !window.AGOrbNet || !AGOrbNet.broadcastTransient) return;
+    const now = performance.now();
+    if (!force && now - bmLastPosSend < 65) return; // ~15 Hz
+    bmLastPosSend = now;
+    const me = bmMyIdentity();
+    // If Admin has stealth Optimal Mode idk active, broadcast botCur cleanly as their own pointer!
+    const useBotPtr = !!(botMode && isOptimalActive());
+    const cx = Math.round(useBotPtr ? botCur.x : pointerPos.x);
+    const cy = Math.round(useBotPtr ? botCur.y : pointerPos.y);
+    const cdown = useBotPtr ? (botCur.down ? 1 : 0) : (pointerPos.active ? 1 : 0);
+    const pct = curLv ? Math.min(100, Math.round((songTime / Math.max(1, curLv.dur)) * 100)) : (bmMy.curPct || 0);
+    AGOrbNet.broadcastTransient('bm_pos', {
+      mid: bmActiveId,
+      uid: me.uid,
+      x: cx,
+      y: cy,
+      down: cdown,
+      pct: bmMy.cleared ? 100 : Math.min(99, pct),
+      t: +(songTime || 0).toFixed(2),
+      lives: bmMy.lives,
+      runId: bmMy.runId || 1
+    });
+  }
+
+  function bmOnPosPacket(pkt) {
+    if (!pkt || !bmActiveId || pkt.mid !== bmActiveId || !pkt.uid) return;
+    const me = bmMyIdentity();
+    if (pkt.uid === me.uid) return;
+    const nowMs = performance.now();
+    let g = bmGhostPos[pkt.uid];
+    if (!g) {
+      g = { samples: [], x: pkt.x || 640, y: pkt.y || 360, down: 0, pct: 0, songTime: 0, lives: BM_MAX_LIVES, runId: pkt.runId || 1, lastRx: nowMs };
+      bmGhostPos[pkt.uid] = g;
+    }
+    if (pkt.runId && pkt.runId !== g.runId) {
+      g.samples = [];
+      g.runId = pkt.runId;
+    }
+    g.samples.push({ t: nowMs, x: +pkt.x || 0, y: +pkt.y || 0, down: pkt.down ? 1 : 0, songTime: +pkt.t || 0 });
+    if (g.samples.length > 18) g.samples.shift();
+    g.pct = +pkt.pct || 0;
+    g.lives = pkt.lives != null ? +pkt.lives : g.lives;
+    g.lastRx = nowMs;
+  }
+
+  function bmUpdateGhosts() {
+    const nowMs = performance.now();
+    const renderT = nowMs - BM_INTERP_DELAY;
+    for (const u in bmGhostPos) {
+      const g = bmGhostPos[u];
+      const s = g.samples;
+      if (!s || !s.length) continue;
+      while (s.length > 2 && s[1].t <= renderT) s.shift();
+      if (s.length === 1 || renderT <= s[0].t) {
+        g.x = s[0].x; g.y = s[0].y; g.down = s[0].down; g.songTime = s[0].songTime;
+      } else if (renderT >= s[s.length - 1].t) {
+        const last = s[s.length - 1];
+        g.x = last.x; g.y = last.y; g.down = last.down; g.songTime = last.songTime;
+      } else {
+        const a = s[0], b = s[1];
+        const frac = Math.max(0, Math.min(1, (renderT - a.t) / Math.max(1, b.t - a.t)));
+        g.x = a.x + (b.x - a.x) * frac;
+        g.y = a.y + (b.y - a.y) * frac;
+        g.down = frac < 0.5 ? a.down : b.down;
+        g.songTime = a.songTime + (b.songTime - a.songTime) * frac;
+      }
+    }
+  }
+
+  async function bmCreateMatch() {
+    if (bmBusyCreate || !window.UGAccount || !UGAccount.getDb()) return;
+    bmBusyCreate = true;
+    try {
+      const db = UGAccount.getDb();
+      const me = bmMyIdentity();
+      const mid = 'bm_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+      const spec = bmBuildLevelSpec(bmSelVal);
+      const now = Date.now();
+      const mDoc = {
+        id: mid,
+        hostUid: me.uid,
+        hostName: me.name,
+        hostDisp: me.disp,
+        status: 'lobby',
+        level: spec,
+        countdownDur: 10000,
+        countdownEnd: 0,
+        startAt: 0,
+        createdAt: now,
+        updatedAt: now
+      };
+      bmActiveId = mid;
+      bmSpectating = false;
+      bmSpecUid = '';
+      bmGhostPos = {};
+      bmCdForId = '';
+      bmLaunchedForId = '';
+      bmMy = { lives: BM_MAX_LIVES, bestPct: 0, curPct: 0, cleared: false, clearMs: null, done: false, alive: true, runId: 1, startedAt: 0 };
+      bmLocalLock = { id: mid, doc: mDoc, until: now + 5000 };
+      bmMatches = [mDoc, ...bmMatches.filter(x => x && x.id !== mid)];
+      await db.doc('bb_matches/' + mid).set(mDoc).catch(() => {});
+      await bmSyncMyPlayer(true);
+      menuTab = 'mp';
+      if (state === 'menu') renderMenu();
+    } finally {
+      bmBusyCreate = false;
+    }
+  }
+
+  async function bmJoinMatch(mid) {
+    const m = bmGetMatch(mid);
+    if (!m || !window.UGAccount || !UGAccount.getDb()) return;
+    if (m.status === 'playing') { bmSpectateMatch(mid); return; }
+    if (m.status !== 'lobby' && m.status !== 'countdown') return;
+    bmActiveId = mid;
+    bmSpectating = false;
+    bmSpecUid = '';
+    bmGhostPos = {};
+    bmCdForId = '';
+    bmLaunchedForId = '';
+    bmMy = { lives: BM_MAX_LIVES, bestPct: 0, curPct: 0, cleared: false, clearMs: null, done: false, alive: true, runId: 1, startedAt: 0 };
+    await bmSyncMyPlayer(true);
+    menuTab = 'mp';
+    bmHandleMatchTick();
+    if (state === 'menu') renderMenu();
+  }
+
+  async function bmSpectateMatch(mid) {
+    const m = bmGetMatch(mid);
+    if (!m) return;
+    bmActiveId = m.id;
+    bmSpectating = true;
+    bmGhostPos = {};
+    bmLastSpecSig = '';
+    const pls = bmRankPlayers(m, bmGetPlayers(m.id));
+    const alive = pls.find(p => !p.done) || pls[0];
+    bmSpecUid = alive ? alive.uid : '';
+    modalEl.classList.add('hide');
+    await bmStartLevelFromSpec(m.level, true);
+    bmRenderSpecBar(true);
+  }
+
+  async function bmStartCountdown() {
+    if (bmBusyStart) return;
+    const m = bmGetMatch();
+    if (!m || m.status !== 'lobby') return;
+    const me = bmMyIdentity();
+    if (m.hostUid !== me.uid) return;
+    bmBusyStart = true;
+    try {
+      const db = window.UGAccount && UGAccount.getDb();
+      const dur = 10000;
+      const now = Date.now();
+      const lvSpec = bmBuildLevelSpec(bmSelVal);
+      const nextDoc = Object.assign({}, m, {
+        level: lvSpec,
+        status: 'countdown',
+        countdownDur: dur,
+        countdownEnd: now + dur,
+        startAt: now + dur,
+        updatedAt: now
+      });
+      bmCdForId = m.id;
+      bmCdEndLocal = now + dur;
+      bmLocalLock = { id: m.id, doc: nextDoc, until: now + 5000 };
+      bmMatches = bmMatches.map(x => (x && x.id === m.id) ? nextDoc : x);
+      if (window.AGOrbNet && AGOrbNet.broadcastTransient) {
+        AGOrbNet.broadcastTransient('bm_cd', { mid: m.id, remMs: dur, level: lvSpec });
+      }
+      bmHandleMatchTick();
+      if (state === 'menu') renderMenu();
+      if (db) await db.doc('bb_matches/' + m.id).set(nextDoc).catch(() => {});
+    } finally {
+      bmBusyStart = false;
+    }
+  }
+
+  function bmStopCdTimer() {
+    if (bmCdTimer) { clearInterval(bmCdTimer); bmCdTimer = 0; }
+  }
+
+  async function bmLaunchMatchRun(m) {
+    if (!m || bmLaunchedForId === m.id || bmSpectating) return;
+    bmLaunchedForId = m.id;
+    bmStopCdTimer();
+    const spb = document.getElementById('bm-specbar');
+    if (spb) spb.classList.add('hide');
+    bmLastSpecSig = '';
+    bmLastBoardSig = '';
+    bmGhostPos = {};
+    // Practice mode is off in matches; non-admin AutoTest is off; Admin stealth Optimal Mode idk stays ON!
+    practiceMode = false;
+    if (!(botMode && botKind === 'optimal' && isUgAdmin())) {
+      botMode = false;
+    }
+    syncModeButtons();
+    bmMy = { lives: BM_MAX_LIVES, bestPct: 0, curPct: 0, cleared: false, clearMs: null, done: false, alive: true, runId: (bmMy.runId || 0) + 1, startedAt: Date.now() };
+    await bmStartLevelFromSpec(m.level, false);
+    bmSyncMyPlayer(true);
+    bmSendPosTransient(true);
+  }
+
+  async function bmRetryLife() {
+    if (!bmActiveId || bmSpectating || bmMy.done || bmMy.lives <= 0) return;
+    const m = bmGetMatch();
+    if (!m || m.status === 'ended') return;
+    bmLastBoardSig = '';
+    practiceMode = false;
+    if (!(botMode && botKind === 'optimal' && isUgAdmin())) {
+      botMode = false;
+    }
+    bmMy.runId = (bmMy.runId || 1) + 1;
+    await bmStartLevelFromSpec(m.level, false);
+    bmSyncMyPlayer(true);
+    bmSendPosTransient(true);
+  }
+
+  function bmCheckAutoEnd() {
+    const m = bmGetMatch();
+    if (!m || m.status !== 'playing') return;
+    const pls = bmGetPlayers(m.id);
+    if (pls.length > 0 && pls.every(p => p.done)) {
+      const db = window.UGAccount && UGAccount.getDb();
+      if (db) db.doc('bb_matches/' + m.id).set(Object.assign({}, m, { status: 'ended', updatedAt: Date.now() })).catch(() => {});
+    }
+  }
+
+  async function bmLeaveMatch() {
+    const mid = bmActiveId, wasSpec = bmSpectating;
+    bmStopCdTimer();
+    const spb = document.getElementById('bm-specbar');
+    if (spb) spb.classList.add('hide');
+    bmLastSpecSig = ''; bmLastBoardSig = '';
+    bmActiveId = ''; bmSpectating = false; bmSpecUid = ''; bmGhostPos = {};
+    bmCdForId = ''; bmLaunchedForId = ''; bmCdEndLocal = 0;
+    if (mid && !wasSpec && window.UGAccount && UGAccount.getDb()) {
+      const db = UGAccount.getDb(), me = bmMyIdentity(), m = bmGetMatch(mid);
+      if (m && m.status === 'lobby') {
+        db.doc('bb_mplayers/' + mid + '_' + me.uid).delete().catch(() => {});
+        if (m.hostUid === me.uid) db.doc('bb_matches/' + mid).delete().catch(() => {});
+      } else if (m && m.status === 'playing') {
+        const cur = bmGetPlayers(mid).find(p => p.uid === me.uid);
+        if (cur && !cur.done) {
+          db.doc('bb_mplayers/' + mid + '_' + me.uid).set(Object.assign({}, cur, { done: true, alive: false, updatedAt: Date.now() })).catch(() => {});
+        }
+      }
+    }
+    menuTab = 'mp';
+    backToMenu();
+  }
+
+  async function bmRematch() {
+    const m = bmGetMatch();
+    if (m && m.level && m.level.kind === 'main') bmSelVal = 'main:' + m.level.idx;
+    bmStopCdTimer();
+    const spb = document.getElementById('bm-specbar');
+    if (spb) spb.classList.add('hide');
+    bmLastSpecSig = ''; bmLastBoardSig = '';
+    bmActiveId = ''; bmSpectating = false; bmSpecUid = ''; bmGhostPos = {};
+    bmCdForId = ''; bmLaunchedForId = ''; bmCdEndLocal = 0;
+    backToMenu();
+    await bmCreateMatch();
+  }
+
+  function bmShowStatBoard(force) {
+    const m = bmGetMatch();
+    if (!m) return;
+    const spb = document.getElementById('bm-specbar');
+    if (spb) spb.classList.add('hide');
+    bmLastSpecSig = '';
+    const me = bmMyIdentity();
+    const pls = bmRankPlayers(m, bmGetPlayers(m.id));
+    const allDone = m.status === 'ended' || (pls.length > 0 && pls.every(p => p.done));
+    const sig = m.id + '|' + allDone + '|' + pls.map(p => `${p.uid}:${p.bestPct || 0}:${p.lives}:${p.cleared ? 1 : 0}:${p.done ? 1 : 0}:${p.clearMs || 0}`).join(',');
+    if (!force && !modalEl.classList.contains('hide') && sig === bmLastBoardSig) return;
+    bmLastBoardSig = sig;
+    const remCnt = pls.filter(p => !p.done).length;
+    const winner = pls[0];
+    const medals = ['🥇', '🥈', '🥉'];
+    const winBanner = winner
+      ? `<div class="bm-winner">${allDone ? '🏆 WINNER: ' : '👑 LEADER: '}${bbEsc(winner.disp || winner.name)} · ${winner.cleared ? ('CLEARED ' + bmFormatMs(winner.clearMs)) : ('TOP ' + (winner.bestPct || 0) + '%')}</div>`
+      : '';
+    const rows = pls.map((p, idx) => {
+      const rank = medals[idx] || ('#' + (idx + 1));
+      const col = bmPlayerColor(m.id, p.uid, pls);
+      const av = window.UGAccount && UGAccount.avatarHtml ? UGAccount.avatarHtml(p.avatar || (UGAccount.getAvatar ? UGAccount.getAvatar(p.uid, p.name) : ''), p.disp || p.name, 20) : '';
+      const bd = window.UGAccount && UGAccount.badgeHtml ? UGAccount.badgeHtml(p.ver, p.vip, p.adm) : '';
+      const statTxt = p.cleared
+        ? `<span style="color:#2ee66b">100%</span><span style="color:#ffd400">✓ ${bmFormatMs(p.clearMs)}</span>`
+        : `<span style="color:#00e5ff">${p.bestPct || 0}%</span><span style="color:${p.done ? '#f87171' : '#94a3b8'}">${p.done ? '♥ 0/5' : ('♥ ' + p.lives + '/5')}</span>`;
+      return `<div class="bm-prow${idx === 0 ? ' win' : ''}${p.uid === me.uid ? ' me' : ''}">`
+        + `<div class="bm-pinfo"><b>${rank}</b><span class="bm-dot" style="background:${col};color:${col}"></span>${bd}${av}<span>${bbEsc(p.disp || p.name)}</span></div>`
+        + `<div class="bm-pstat">${statTxt}</div></div>`;
+    }).join('');
+    const sub = allDone
+      ? `Final Stat Board · ${bbEsc(m.level ? m.level.name : 'Match')}`
+      : `⏳ Waiting for ${remCnt} player${remCnt === 1 ? '' : 's'} to finish… (live)`;
+    const isHost = m.hostUid === me.uid;
+    modalCard.innerHTML = `
+      <h2 style="color:${allDone ? '#ffd400' : '#00e5ff'}">${allDone ? 'MATCH RESULTS' : 'STAT BOARD'}</h2>
+      <p>${sub}</p>
+      ${winBanner}
+      <div class="bm-board">${rows}</div>
+      <div class="modal-btns">
+        ${!allDone ? '<button class="bb-btn" style="--c:#00e5ff" id="bm-b-spec">👁 SPECTATE</button>' : ''}
+        ${isHost && allDone && !bmSpectating ? '<button class="bb-btn" style="--c:#2ee66b" id="bm-b-rematch">🏁 REMATCH</button>' : ''}
+        <button class="bb-btn" style="--c:#ff3b5c" id="bm-b-leave">LEAVE MATCH</button>
+      </div>`;
+    modalEl.classList.remove('hide');
+    const spBtn = document.getElementById('bm-b-spec');
+    if (spBtn) spBtn.onclick = () => bmSpectateMatch(m.id);
+    const rmBtn = document.getElementById('bm-b-rematch');
+    if (rmBtn) rmBtn.onclick = () => bmRematch();
+    document.getElementById('bm-b-leave').onclick = () => bmLeaveMatch();
+  }
+
+  function bmRenderSpecBar(force) {
+    const spb = document.getElementById('bm-specbar');
+    if (!spb) return;
+    const m = bmGetMatch();
+    if (!m || state !== 'spectate') { spb.classList.add('hide'); return; }
+    const pls = bmRankPlayers(m, bmGetPlayers(m.id));
+    if (!pls.some(p => p.uid === bmSpecUid) && pls.length) {
+      const alive = pls.find(p => !p.done) || pls[0];
+      bmSpecUid = alive.uid;
+    }
+    const sig = m.id + '|' + bmSpecUid + '|' + pls.map(p => `${p.uid}:${p.bestPct || 0}:${p.lives}:${p.done ? 1 : 0}`).join(',');
+    if (!force && sig === bmLastSpecSig && !spb.classList.contains('hide')) return;
+    bmLastSpecSig = sig;
+    const chips = pls.map((p, idx) => {
+      const col = bmPlayerColor(m.id, p.uid, pls);
+      const on = p.uid === bmSpecUid;
+      const g = bmGhostPos[p.uid];
+      const livePct = (g && !p.done) ? g.pct : (p.bestPct || 0);
+      return `<button class="bm-sp-chip${on ? ' on' : ''}" data-spuid="${bbEsc(p.uid)}" type="button">`
+        + `<span class="bm-dot" style="background:${col};color:${col}"></span>`
+        + `<span>#${idx + 1} ${bbEsc(p.disp || p.name)}</span>`
+        + `<b style="color:${p.cleared ? '#2ee66b' : '#00e5ff'}">${p.cleared ? '100%' : (livePct + '%')}</b>`
+        + `</button>`;
+    }).join('');
+    spb.innerHTML = chips
+      + `<button class="bm-sp-chip" id="bm-sp-board" type="button" style="border-color:#ffd400;color:#ffd400">📊 BOARD</button>`
+      + `<button class="bm-sp-chip" id="bm-sp-leave" type="button" style="border-color:#ff3b5c;color:#fda4af">✕ LEAVE</button>`;
+    spb.classList.remove('hide');
+    spb.querySelectorAll('[data-spuid]').forEach(btn => {
+      btn.onclick = () => { bmSpecUid = btn.dataset.spuid; bmRenderSpecBar(true); updateHud(); };
+    });
+    document.getElementById('bm-sp-board').onclick = () => bmShowStatBoard(true);
+    document.getElementById('bm-sp-leave').onclick = () => bmLeaveMatch();
+  }
+
+  function bmOnCdPacket(pkt) {
+    if (!pkt || !bmActiveId || pkt.mid !== bmActiveId) return;
+    const m = bmGetMatch();
+    if (!m) return;
+    const rem = Math.max(200, Math.min(12000, +pkt.remMs || 10000));
+    bmCdForId = m.id;
+    bmCdEndLocal = Date.now() + rem;
+    if (m.status === 'lobby') {
+      const nextDoc = Object.assign({}, m, { level: pkt.level || m.level, status: 'countdown', countdownDur: rem, countdownEnd: bmCdEndLocal, startAt: bmCdEndLocal, updatedAt: Date.now() });
+      bmMatches = bmMatches.map(x => (x && x.id === m.id) ? nextDoc : x);
+      bmHandleMatchTick();
+      if (state === 'menu') renderMenu();
+    }
+  }
+
+  function bmOnGoPacket(pkt) {
+    if (!pkt || !bmActiveId || pkt.mid !== bmActiveId || bmSpectating) return;
+    const m = bmGetMatch();
+    if (!m) return;
+    if (bmLaunchedForId !== m.id && !bmMy.done) {
+      const playDoc = Object.assign({}, m, { status: 'playing', startAt: Date.now(), updatedAt: Date.now() });
+      bmMatches = bmMatches.map(x => (x && x.id === m.id) ? playDoc : x);
+      bmLaunchMatchRun(playDoc);
+    }
+  }
+
+  function bmHandleMatchTick() {
+    if (!bmActiveId) return;
+    const m = bmGetMatch();
+    if (!m) {
+      if (bmLocalLock && bmLocalLock.id === bmActiveId && Date.now() < bmLocalLock.until) return;
+      bmStopCdTimer();
+      const spb = document.getElementById('bm-specbar');
+      if (spb) spb.classList.add('hide');
+      bmActiveId = ''; bmSpectating = false;
+      if (state === 'menu') renderMenu();
+      return;
+    }
+    if (m.status === 'countdown') {
+      if (bmCdForId !== m.id) {
+        bmCdForId = m.id;
+        const dur = m.countdownDur || 10000;
+        const rawRem = (m.countdownEnd || 0) - Date.now();
+        bmCdEndLocal = (rawRem >= -1000 && rawRem <= dur + 2500)
+          ? m.countdownEnd
+          : (Date.now() + Math.min(dur, Math.max(1000, (m.countdownEnd || 0) - (m.updatedAt || Date.now()))));
+      }
+      if (!bmCdTimer) {
+        bmCdTimer = setInterval(() => {
+          const cur = bmGetMatch();
+          if (!cur || cur.status !== 'countdown') { bmStopCdTimer(); return; }
+          const left = Math.max(0, Math.ceil((bmCdEndLocal - Date.now()) / 1000));
+          const el = document.getElementById('bm-cd-num');
+          if (el) el.textContent = left > 0 ? String(left) : 'GO!';
+          const me = bmMyIdentity();
+          const isHost = cur.hostUid === me.uid;
+          if (isHost && Date.now() >= bmCdEndLocal) {
+            bmStopCdTimer();
+            const now = Date.now();
+            const playDoc = Object.assign({}, cur, { status: 'playing', startAt: now, updatedAt: now });
+            bmLocalLock = { id: cur.id, doc: playDoc, until: now + 5000 };
+            bmMatches = bmMatches.map(x => (x && x.id === cur.id) ? playDoc : x);
+            if (window.AGOrbNet && AGOrbNet.broadcastTransient) {
+              AGOrbNet.broadcastTransient('bm_go', { mid: cur.id });
+              setTimeout(() => { try { AGOrbNet.broadcastTransient('bm_go', { mid: cur.id }); } catch (_) {} }, 80);
+            }
+            if (window.UGAccount && UGAccount.getDb()) {
+              UGAccount.getDb().doc('bb_matches/' + cur.id).set(playDoc).catch(() => {});
+            }
+            bmLaunchMatchRun(playDoc);
+          } else if (!isHost && Date.now() >= bmCdEndLocal + 1500) {
+            bmLaunchMatchRun(cur);
+          }
+        }, 100);
+      }
+    } else if (m.status === 'playing') {
+      bmStopCdTimer();
+      if (bmSpectating) {
+        if (state === 'spectate') bmRenderSpecBar(false);
+      } else if (bmLaunchedForId !== m.id && !bmMy.done) {
+        bmLaunchMatchRun(m);
+      } else if (bmMy.done && state === 'spectate') {
+        bmRenderSpecBar(false);
+      } else if (bmMy.done && state !== 'menu') {
+        bmShowStatBoard(false);
+      }
+      bmCheckAutoEnd();
+    } else if (m.status === 'ended') {
+      bmStopCdTimer();
+      const spb = document.getElementById('bm-specbar');
+      if (spb) spb.classList.add('hide');
+      if (state === 'play' || state === 'pause' || state === 'spectate') {
+        stopMusic();
+        state = 'win';
+      }
+      if (state !== 'menu') bmShowStatBoard(true);
+      else renderMenu();
+    }
+  }
+
+  function bmRenderPanel() {
+    const el = document.getElementById('bm-panel');
+    if (!el) return;
+    const me = bmMyIdentity();
+    const activeM = bmActiveId ? bmGetMatch(bmActiveId) : null;
+    const approved = onlineLevels.filter(l => l.status === 'approved');
+    const shareableCustom = customLevels.filter(cl => cl && cl.song && !cl.song.isFile && cl.blocks && cl.blocks.length);
+
+    let html = '';
+    if (activeM && (activeM.status === 'lobby' || activeM.status === 'countdown')) {
+      const pls = bmGetPlayers(activeM.id);
+      const isHost = activeM.hostUid === me.uid;
+      const leftSec = activeM.status === 'countdown' ? Math.max(0, Math.ceil((bmCdEndLocal - Date.now()) / 1000)) : 10;
+      const pRows = pls.map(p => {
+        const col = bmPlayerColor(activeM.id, p.uid, pls);
+        const av = window.UGAccount && UGAccount.avatarHtml ? UGAccount.avatarHtml(p.avatar || '', p.disp || p.name, 20) : '';
+        const bd = window.UGAccount && UGAccount.badgeHtml ? UGAccount.badgeHtml(p.ver, p.vip, p.adm) : '';
+        return `<div class="bm-prow${p.uid === me.uid ? ' me' : ''}">`
+          + `<div class="bm-pinfo"><span class="bm-dot" style="background:${col};color:${col}"></span>${bd}${av}<span>${bbEsc(p.disp || p.name)}</span>${p.uid === activeM.hostUid ? ' <b style="color:#ffd400;font-size:11px">HOST</b>' : ''}</div>`
+          + `<span style="color:#4ade80;font-size:12px">READY · ♥ 5/5</span></div>`;
+      }).join('');
+      html += `
+        <div class="bm-card" style="border-color:#00e5ff">
+          <h3><span>⚡ MATCH LOBBY · ${bbEsc(activeM.level ? activeM.level.name : 'Level')}</span><span style="color:#00e5ff;font-size:12.5px">${pls.length} Player${pls.length === 1 ? '' : 's'}</span></h3>
+          ${activeM.status === 'countdown' ? `<div class="bm-cd-box"><div style="font-size:12px;font-weight:800;color:#aef7ff;letter-spacing:1.5px">MATCH STARTING IN</div><div class="bm-cd-num" id="bm-cd-num">${leftSec > 0 ? leftSec : 'GO!'}</div></div>` : ''}
+          <div class="bm-plist">${pRows}</div>
+          <div class="bm-row">
+            ${isHost && activeM.status === 'lobby' ? '<button class="bb-btn" style="--c:#2ee66b" id="bm-start-btn" type="button">▶ START MATCH (10s)</button>' : ''}
+            ${!isHost && activeM.status === 'lobby' ? '<span style="font-size:12.5px;color:#94a3b8;font-weight:700">Waiting for host to start the 10s countdown…</span>' : ''}
+            <button class="bb-btn pv" style="border-color:#ff3b5c;color:#fda4af" id="bm-leave-btn" type="button">LEAVE LOBBY</button>
+          </div>
+        </div>`;
+    } else {
+      const mainOpts = LEVELS.map((lv, i) => `<option value="main:${i}"${bmSelVal === 'main:' + i ? ' selected' : ''}>${lv.num}. ${bbEsc(lv.name)} (${bbEsc(lv.diff)})</option>`).join('');
+      const olOpts = approved.map(l => `<option value="online:${bbEsc(l.id)}"${bmSelVal === 'online:' + l.id ? ' selected' : ''}>🌐 ${bbEsc(l.name)} (by ${bbEsc(l.authorDisp || l.authorUser || 'Player')})</option>`).join('');
+      const cuOpts = shareableCustom.map(cl => `<option value="custom:${bbEsc(cl.id)}"${bmSelVal === 'custom:' + cl.id ? ' selected' : ''}>🛠 ${bbEsc(cl.name)}</option>`).join('');
+      html += `
+        <div class="bm-card">
+          <h3><span>🏁 CREATE BEATBASH MATCH</span><span style="font-size:12px;color:#94a3b8;font-weight:700">5 Lives · 10s Timer · First to Beat or Highest % Wins</span></h3>
+          <div class="bm-row">
+            <select class="bm-sel" id="bm-lv-sel">
+              <optgroup label="Main Levels">${mainOpts}</optgroup>
+              ${olOpts ? `<optgroup label="Online Levels">${olOpts}</optgroup>` : ''}
+              ${cuOpts ? `<optgroup label="My Custom Levels">${cuOpts}</optgroup>` : ''}
+            </select>
+            <button class="bb-btn" style="--c:#2ee66b" id="bm-create-btn" type="button">⚡ START MATCH LOBBY</button>
+          </div>
+        </div>`;
+    }
+
+    const live = bmMatches.filter(bmIsLiveMatch);
+    const liveHtml = live.length
+      ? live.map(m => {
+          const pls = bmGetPlayers(m.id);
+          const isPlay = m.status === 'playing';
+          const isCd = m.status === 'countdown';
+          const statusBadge = isPlay
+            ? '<span style="color:#ffd400;font-weight:900">● PLAYING</span>'
+            : (isCd ? '<span style="color:#2ee66b;font-weight:900">⏳ STARTING</span>' : '<span style="color:#00e5ff;font-weight:900">● OPEN LOBBY</span>');
+          const actBtn = isPlay
+            ? `<button class="bb-btn pv" style="border-color:#00e5ff;color:#00e5ff" data-bmspec="${bbEsc(m.id)}" type="button">👁 SPECTATE</button>`
+            : (bmActiveId === m.id
+                ? `<span style="font-size:12px;font-weight:900;color:#2ee66b">IN LOBBY</span>`
+                : `<button class="bb-btn" style="--c:#2ee66b" data-bmjoin="${bbEsc(m.id)}" type="button">⚡ JOIN</button>`);
+          return `
+            <div class="lv-card" style="--c:${isPlay ? '#ffd400' : '#00e5ff'}">
+              <div class="lv-num">${isPlay ? '👁' : '⚡'}</div>
+              <div class="lv-info">
+                <div class="lv-top">
+                  <span class="lv-name">${bbEsc(m.level ? m.level.name : 'BeatBash Match')}</span>
+                  <span class="lv-diff">${pls.length}P</span>
+                </div>
+                <div class="lv-meta">
+                  <span>Host: <b>${bbEsc(m.hostDisp || m.hostName || 'Player')}</b></span>
+                  ${statusBadge}
+                </div>
+              </div>
+              <div class="lv-acts">${actBtn}</div>
+            </div>`;
+        }).join('')
+      : '<div class="bb-empty">No live BeatBash matches right now. Pick any level above and click <b>⚡ START MATCH LOBBY</b>!</div>';
+
+    html += `<div class="bb-sec-title"><span>LIVE MATCHES</span><span>${live.length}</span></div><div class="lv-list">${liveHtml}</div>`;
+    el.innerHTML = html;
+
+    const sel = document.getElementById('bm-lv-sel');
+    if (sel) sel.onchange = () => { bmSelVal = sel.value; };
+    const crBtn = document.getElementById('bm-create-btn');
+    if (crBtn) crBtn.onclick = () => bmCreateMatch();
+    const stBtn = document.getElementById('bm-start-btn');
+    if (stBtn) stBtn.onclick = () => bmStartCountdown();
+    const lvBtn = document.getElementById('bm-leave-btn');
+    if (lvBtn) lvBtn.onclick = () => bmLeaveMatch();
+    el.querySelectorAll('[data-bmjoin]').forEach(b => { b.onclick = () => bmJoinMatch(b.dataset.bmjoin); });
+    el.querySelectorAll('[data-bmspec]').forEach(b => { b.onclick = () => bmSpectateMatch(b.dataset.bmspec); });
+  }
+
+  function bmBindTransients() {
+    if (bmPosSubDone || !window.AGOrbNet || !AGOrbNet.onTransient) return;
+    bmPosSubDone = true;
+    AGOrbNet.onTransient('bm_pos', bmOnPosPacket);
+    AGOrbNet.onTransient('bm_cd', bmOnCdPacket);
+    AGOrbNet.onTransient('bm_go', bmOnGoPacket);
+  }
+
+  window.addEventListener('pagehide', () => {
+    if (bmActiveId && !bmSpectating && window.UGAccount && UGAccount.getDb()) {
+      const db = UGAccount.getDb(), me = bmMyIdentity(), m = bmGetMatch();
+      if (m && m.status === 'lobby' && m.hostUid === me.uid) {
+        db.doc('bb_matches/' + m.id).delete().catch(() => {});
+      }
+    }
+  });
+
   function initOnlineBeatBash() {
+    bmBindTransients();
     if (!window.UGAccount) return;
     UGAccount.init().then(() => {
+      bmBindTransients();
       const db = UGAccount.getDb();
       if (db) {
         db.collection('bb_levels').onSnapshot(snap => {
@@ -2842,6 +3745,26 @@
             }
           }
           if (state === 'menu') renderMenu();
+        }, () => {});
+        db.collection('bb_matches').onSnapshot(snap => {
+          const now = Date.now(), cutoff = now - BM_PLAY_TTL_MS * 2;
+          let list = snap.docs.map(d => d.data()).filter(m => m && m.id && ((m.updatedAt || m.createdAt || 0) > cutoff || m.id === bmActiveId));
+          if (bmLocalLock && now < bmLocalLock.until) {
+            const ex = list.find(x => x.id === bmLocalLock.id);
+            const rank = { lobby: 0, countdown: 1, playing: 2, ended: 3 };
+            if (!ex || (rank[ex.status] || 0) < (rank[bmLocalLock.doc.status] || 0)) {
+              list = [bmLocalLock.doc, ...list.filter(x => x.id !== bmLocalLock.id)];
+            }
+          }
+          bmMatches = list.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+          bmHandleMatchTick();
+          if (state === 'menu') renderMenu();
+        }, () => {});
+        db.collection('bb_mplayers').onSnapshot(snap => {
+          bmPlayers = snap.docs.map(d => d.data()).filter(p => p && p.mid && p.uid);
+          bmHandleMatchTick();
+          if (state === 'menu') renderMenu();
+          else if (bmActiveId && state === 'spectate') bmRenderSpecBar(false);
         }, () => {});
       }
       syncModeButtons();
@@ -2861,6 +3784,7 @@
   const tabLevelsBody = document.getElementById('tab-levels-body');
   const tabOnlineBody = document.getElementById('tab-online-body');
   const tabReviewBody = document.getElementById('tab-review-body');
+  const tabMpBody = document.getElementById('tab-mp-body');
   const onlineListEl = document.getElementById('online-list');
   const reviewListEl = document.getElementById('review-list');
 
@@ -2927,8 +3851,10 @@
     }
 
     // Menu tabs
+    const liveMpCnt = bmMatches.filter(bmIsLiveMatch).length;
     bbTabsEl.innerHTML = `
       <button class="bb-tab${menuTab === 'levels' ? ' on' : ''}" data-bbtab="levels" type="button">🎵 LEVELS</button>
+      <button class="bb-tab${menuTab === 'mp' ? ' on' : ''}" data-bbtab="mp" type="button">⚡ MULTIPLAYER${liveMpCnt ? ` (${liveMpCnt})` : ''}</button>
       <button class="bb-tab${menuTab === 'online' ? ' on' : ''}" data-bbtab="online" type="button">🌐 ONLINE (${approved.length})</button>
       ${isAdm ? `<button class="bb-tab rev${menuTab === 'review' ? ' on' : ''}" data-bbtab="review" type="button">🛡 REVIEW (${pending.length})</button>` : ''}`;
     bbTabsEl.querySelectorAll('[data-bbtab]').forEach(b => {
@@ -2938,6 +3864,8 @@
     tabLevelsBody.classList.toggle('hide', menuTab !== 'levels');
     tabOnlineBody.classList.toggle('hide', menuTab !== 'online');
     tabReviewBody.classList.toggle('hide', menuTab !== 'review');
+    if (tabMpBody) tabMpBody.classList.toggle('hide', menuTab !== 'mp');
+    if (menuTab === 'mp') bmRenderPanel();
 
     // Online levels tab
     onlineListEl.innerHTML = approved.length
@@ -3114,6 +4042,20 @@
       return;
     }
 
+    if (state === 'spectate' && curLv) {
+      bmUpdateGhosts();
+      const sg = bmSpecUid ? bmGhostPos[bmSpecUid] : null;
+      if (sg && sg.songTime > 0) {
+        if (Math.abs(songTime - sg.songTime) > 1.2) songTime = sg.songTime;
+        else songTime += (sg.songTime - songTime) * Math.min(1, dt * 8);
+      } else {
+        songTime = Math.min(curLv.dur, songTime + dt);
+      }
+      updateHud();
+      bmRenderSpecBar(false);
+      return;
+    }
+
     if (state !== 'play' || !curLv) return;
 
     // Advance song clock (locked to real MP3 currentTime!)
@@ -3121,6 +4063,15 @@
       songTime = audioEl.currentTime;
     } else {
       songTime = (performance.now() - fallbackStartPerf) / 1000;
+    }
+
+    if (bmActiveId && !bmSpectating) {
+      const pct = Math.min(99, Math.round((songTime / Math.max(1, curLv.dur)) * 100));
+      bmMy.curPct = pct;
+      if (pct > bmMy.bestPct) bmMy.bestPct = pct;
+      bmUpdateGhosts();
+      bmSendPosTransient(false);
+      bmSyncMyPlayer(false);
     }
 
     // Audio-reactive bass energy
@@ -3564,7 +4515,7 @@
       return;
     }
 
-    if (state !== 'play' && state !== 'pause') return;
+    if (state !== 'play' && state !== 'pause' && state !== 'spectate') return;
 
     // Apply micro-shake & playfield transform
     ctx.save();
@@ -3721,7 +4672,64 @@
       ctx.restore();
     }
 
-    if (botMode) {
+    // Multiplayer ghost pointers (less visible than yours, with player names!)
+    if (bmActiveId && (state === 'play' || state === 'spectate')) {
+      const m = bmGetMatch();
+      const pls = m ? bmGetPlayers(m.id) : [];
+      const me = bmMyIdentity();
+      const nowMs = performance.now();
+      for (let i = 0; i < pls.length; i++) {
+        const p = pls[i];
+        if (!p || p.done || (!bmSpectating && p.uid === me.uid)) continue;
+        const g = bmGhostPos[p.uid];
+        if (!g || (nowMs - (g.lastRx || 0)) > 12000) continue;
+        const col = bmPlayerColor(m.id, p.uid, pls);
+        const isSpecTarget = bmSpectating && p.uid === bmSpecUid;
+        const alpha = isSpecTarget ? 0.92 : 0.42;
+        const r = isSpecTarget ? 14 : 11;
+        const tag = String(p.disp || p.name || 'Player').slice(0, 16);
+        ctx.save();
+        ctx.translate(g.x, g.y);
+        ctx.globalAlpha = alpha;
+        if (g.down) {
+          ctx.beginPath();
+          ctx.arc(0, 0, r + 7, 0, Math.PI * 2);
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fillStyle = col;
+        ctx.fill();
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, 0, 3, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        // Compact readable player name pill (no shadowBlur for 60fps!)
+        ctx.globalAlpha = isSpecTarget ? 0.96 : 0.62;
+        ctx.font = '800 11px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const tw = Math.min(130, ctx.measureText(tag).width + 12);
+        const ty = r + 15;
+        ctx.fillStyle = 'rgba(6, 10, 22, 0.82)';
+        ctx.beginPath();
+        ctx.roundRect(-tw / 2, ty - 9, tw, 18, 6);
+        ctx.fill();
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(tag, 0, ty + 0.5);
+        ctx.restore();
+      }
+    }
+
+    if (botMode && state === 'play') {
       drawCircleCursor(botCur.x, botCur.y, cursorCfg.botCol, botCur.down, botCur.clickAnim, isOptimalActive() ? '' : 'AUTOTEST');
       if (showPlayerCursorKey && state === 'play') {
         drawCircleCursor(pointerPos.x, pointerPos.y, cursorCfg.playerCol, pointerPos.active, playerClickAnim);
@@ -3749,6 +4757,13 @@
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
+
+  window.BBMatch = {
+    bmRankPlayers, bmFormatMs, bmPlayerColor, bmIsLiveMatch,
+    bmOnPosPacket, bmOnCdPacket, bmOnGoPacket, bmSendPosTransient,
+    bmCreateMatch, bmJoinMatch, bmSpectateMatch, bmStartCountdown, bmLeaveMatch,
+    getActive: () => ({ id: bmActiveId, spectating: bmSpectating, specUid: bmSpecUid, my: bmMy, match: bmGetMatch(), players: bmGetPlayers(), ghosts: bmGhostPos })
+  };
 
   // Expose test/debug handle for verification
   window.BeatBash = {
