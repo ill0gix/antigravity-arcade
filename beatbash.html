@@ -554,6 +554,129 @@
     background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14);
   }
   .bm-sp-chip.on { color: #fff; background: rgba(0, 229, 255, 0.22); border-color: #00e5ff; box-shadow: 0 0 12px rgba(0,229,255,0.35); }
+  /* ---- Geometry Dash Style Admin Level Ratings (Featured / Epic / Legendary / Mythic) ---- */
+  .lv-card.gd-rated {
+    position: relative; overflow: visible !important; isolation: isolate;
+    margin: 8px 2px;
+  }
+  .lv-card.gd-rated > *:not(.gd-fx) { position: relative; z-index: 2; }
+  .gd-fx {
+    position: absolute; inset: -6px; border-radius: 20px; pointer-events: none; z-index: 0;
+  }
+  .gd-fx::before, .gd-fx::after {
+    content: ''; position: absolute; inset: 0; border-radius: 20px; pointer-events: none;
+  }
+  .gd-pt {
+    position: absolute; bottom: -2px; width: 7px; height: 7px; border-radius: 50%;
+    pointer-events: none; opacity: 0; animation: gdParticleRise var(--d, 1.8s) ease-out infinite;
+    animation-delay: var(--dl, 0s);
+  }
+  @keyframes gdParticleRise {
+    0%   { transform: translate(0, 0) scale(1.1); opacity: 0; }
+    15%  { opacity: 0.95; }
+    80%  { opacity: 0.65; }
+    100% { transform: translate(var(--dx, 0px), -54px) scale(0.25); opacity: 0; }
+  }
+  @keyframes gdFlameFlicker {
+    0%, 100% { transform: scale(1, 1); opacity: 0.88; filter: blur(8px); }
+    25%      { transform: scale(1.015, 1.06); opacity: 1; filter: blur(10px); }
+    50%      { transform: scale(0.995, 1.03); opacity: 0.82; filter: blur(7px); }
+    75%      { transform: scale(1.02, 1.08); opacity: 0.96; filter: blur(11px); }
+  }
+  @keyframes gdYellowPulse {
+    0%, 100% { box-shadow: 0 0 18px rgba(255,212,0,0.62), 0 0 38px rgba(255,180,0,0.32), inset 0 0 18px rgba(255,212,0,0.2); }
+    50%      { box-shadow: 0 0 28px rgba(255,224,40,0.88), 0 0 54px rgba(255,190,0,0.48), inset 0 0 24px rgba(255,212,0,0.32); }
+  }
+  @keyframes gdMythicSweep {
+    0%   { background-position: 0% 50%; }
+    50%  { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+  @keyframes gdMythicGlow {
+    0%, 100% {
+      box-shadow: 0 0 24px rgba(56,232,255,0.88), 0 0 48px rgba(56,232,255,0.45), inset 0 0 22px rgba(56,232,255,0.26);
+      border-color: #38e8ff;
+    }
+    50% {
+      box-shadow: 0 0 28px rgba(57,255,20,0.9), 0 0 56px rgba(57,255,20,0.48), inset 0 0 26px rgba(57,255,20,0.28);
+      border-color: #39ff14;
+    }
+  }
+  /* FEATURED: Yellow Glow */
+  .lv-card.gd-featured {
+    border: 2px solid #ffd400 !important;
+    background: linear-gradient(135deg, rgba(48,38,8,0.92), rgba(18,16,28,0.94)) !important;
+    animation: gdYellowPulse 2.4s ease-in-out infinite;
+  }
+  /* EPIC: Animated Purple Fire + Particles */
+  .lv-card.gd-epic {
+    border: 2px solid #c084fc !important;
+    background: linear-gradient(135deg, rgba(44,12,68,0.94), rgba(16,12,34,0.95)) !important;
+    box-shadow: 0 0 22px rgba(168,85,247,0.72), inset 0 0 20px rgba(192,38,211,0.25);
+  }
+  .lv-card.gd-epic .gd-fx::before {
+    background: linear-gradient(0deg, rgba(168,85,247,0.85), rgba(217,70,239,0.55), rgba(147,51,234,0.35));
+    animation: gdFlameFlicker 1.15s ease-in-out infinite;
+  }
+  .lv-card.gd-epic .gd-pt { background: #e879f9; box-shadow: 0 0 10px #c026d3, 0 0 16px #a855f7; }
+  /* LEGENDARY: Animated Light Blue Fire + Particles */
+  .lv-card.gd-legendary {
+    border: 2px solid #38e8ff !important;
+    background: linear-gradient(135deg, rgba(8,40,66,0.94), rgba(10,16,36,0.95)) !important;
+    box-shadow: 0 0 24px rgba(56,232,255,0.78), inset 0 0 22px rgba(56,232,255,0.28);
+  }
+  .lv-card.gd-legendary .gd-fx::before {
+    background: linear-gradient(0deg, rgba(0,229,255,0.9), rgba(56,189,248,0.6), rgba(125,211,252,0.4));
+    animation: gdFlameFlicker 1.05s ease-in-out infinite;
+  }
+  .lv-card.gd-legendary .gd-pt { background: #7dd3fc; box-shadow: 0 0 10px #38e8ff, 0 0 18px #00d4ff; }
+  /* MYTHIC: Ultimate Pulsing Light Blue <-> Neon Green Moving Fire + Particles */
+  .lv-card.gd-mythic {
+    border: 2.5px solid #38e8ff !important;
+    background: linear-gradient(135deg, rgba(6,36,42,0.95), rgba(8,24,20,0.96)) !important;
+    animation: gdMythicGlow 3.6s ease-in-out infinite;
+  }
+  .lv-card.gd-mythic .gd-fx::before {
+    background: linear-gradient(115deg, #38e8ff, #00ffc8, #39ff14, #00e5ff, #39ff14);
+    background-size: 300% 300%;
+    animation: gdMythicSweep 4.5s linear infinite, gdFlameFlicker 1.2s ease-in-out infinite;
+  }
+  .lv-card.gd-mythic .gd-fx::after {
+    inset: -2px;
+    border: 2px solid transparent;
+    background: linear-gradient(90deg, #38e8ff, #39ff14, #00e5ff, #39ff14) border-box;
+    background-size: 260% 260%;
+    -webkit-mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude;
+    animation: gdMythicSweep 3.8s linear infinite;
+  }
+  .lv-card.gd-mythic .gd-pt { background: #39ff14; box-shadow: 0 0 10px #39ff14, 0 0 18px #38e8ff; }
+  .lv-card.gd-mythic .gd-pt:nth-child(odd) { background: #38e8ff; box-shadow: 0 0 10px #38e8ff, 0 0 18px #39ff14; }
+  /* Big rating title word on rated levels */
+  .gd-word {
+    display: inline-block; font-size: 15px; font-weight: 900; letter-spacing: 1.8px;
+    text-transform: uppercase; padding: 2px 9px; border-radius: 8px; line-height: 1.15;
+  }
+  .gd-word.featured {
+    color: #ffe44d; background: rgba(255,212,0,0.16); border: 1px solid rgba(255,212,0,0.65);
+    text-shadow: 0 0 12px rgba(255,212,0,0.9);
+  }
+  .gd-word.epic {
+    color: #f0abfc; background: rgba(168,85,247,0.22); border: 1px solid rgba(217,70,239,0.75);
+    text-shadow: 0 0 14px rgba(192,38,211,0.95);
+  }
+  .gd-word.legendary {
+    color: #7dd3fc; background: rgba(0,229,255,0.18); border: 1px solid rgba(56,232,255,0.8);
+    text-shadow: 0 0 14px rgba(56,232,255,0.95);
+  }
+  .gd-word.mythic {
+    background: linear-gradient(90deg, #38e8ff, #39ff14, #38e8ff);
+    background-size: 220% 220%;
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    border: 1px solid rgba(57,255,20,0.75);
+    filter: drop-shadow(0 0 10px rgba(57,255,20,0.8)) drop-shadow(0 0 14px rgba(56,232,255,0.75));
+    animation: gdMythicSweep 3.2s linear infinite;
+  }
   @media (max-width: 680px) {
     .hud-row { padding: 44px 10px 0 10px; }
     .hud-right { margin-right: 0; }
@@ -732,9 +855,9 @@
 </div>
 
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261225e"></script>
-<script src="./ug-account.js?v=20261225e"></script>
-<script src="./beatbash-songs.js?v=20261225e"></script>
+<script src="./orb-wars-net.js?v=20261225f"></script>
+<script src="./ug-account.js?v=20261225f"></script>
+<script src="./beatbash-songs.js?v=20261225f"></script>
 <script>
 (() => {
   'use strict';
@@ -840,7 +963,7 @@
       diff: 'SPECIAL',
       stars: 4,
       col: '#b84dff',
-      src: './audio/beatbash/lv6_verity.mp3?v=20261225e',
+      src: './audio/beatbash/lv6_verity.mp3?v=20261225f',
       bpm: 126.0,
       offset: 0.37,
       dur: 120.87,
@@ -2980,6 +3103,128 @@
     renderMenu();
   }
 
+  function gdParticlesHtml(tier) {
+    if (!tier || tier === 'featured') return '<div class="gd-fx"></div>';
+    const n = tier === 'mythic' ? 12 : (tier === 'legendary' ? 10 : 8);
+    let pts = '';
+    for (let i = 0; i < n; i++) {
+      const left = (4 + (i * (92 / Math.max(1, n - 1)))).toFixed(1);
+      const dur = (1.25 + (i % 4) * 0.32).toFixed(2);
+      const del = ((i * 0.23) % 1.6).toFixed(2);
+      const dx = ((i % 2 === 0 ? 1 : -1) * (4 + (i % 3) * 5));
+      pts += `<span class="gd-pt" style="left:${left}%;--d:${dur}s;--dl:${del}s;--dx:${dx}px"></span>`;
+    }
+    return `<div class="gd-fx">${pts}</div>`;
+  }
+
+  function gdWordHtml(tier) {
+    if (!tier) return '';
+    const labels = { featured: 'FEATURED', epic: 'EPIC', legendary: 'LEGENDARY', mythic: 'MYTHIC' };
+    if (!labels[tier]) return '';
+    return `<span class="gd-word ${tier}">${labels[tier]}</span>`;
+  }
+
+  async function adminSetRating(id, rating) {
+    const stA = window.UGAccount ? UGAccount.getState() : { admin: false };
+    const db = window.UGAccount && UGAccount.getDb();
+    if (!stA.admin || !db) return;
+    const doc = onlineLevels.find(x => x && x.id === id);
+    if (!doc) return;
+    const next = Object.assign({}, doc, { rating: rating || '', ratedBy: rating ? (stA.user || '') : '', t: Date.now() });
+    await db.doc('bb_levels/' + id).set(next).catch(() => {});
+    const idx = onlineLevels.findIndex(x => x && x.id === id);
+    if (idx >= 0) onlineLevels[idx] = next;
+    renderMenu();
+  }
+
+  async function adminAddPlaysToLevel(id, rawAmt) {
+    const stA = window.UGAccount ? UGAccount.getState() : { admin: false };
+    const db = window.UGAccount && UGAccount.getDb();
+    if (!stA.admin || !db) return false;
+    const amt = Math.round(+rawAmt || 0);
+    if (!amt || amt <= 0) return false;
+    const doc = onlineLevels.find(x => x && x.id === id);
+    if (!doc) return false;
+    const nextPlays = Math.max(0, (+doc.plays || 0) + amt);
+    const nextAdded = Math.max(0, (+doc.addedPlays || 0) + amt);
+    const next = Object.assign({}, doc, { plays: nextPlays, addedPlays: nextAdded, t: Date.now() });
+    await db.doc('bb_levels/' + id).set(next).catch(() => {});
+    const idx = onlineLevels.findIndex(x => x && x.id === id);
+    if (idx >= 0) onlineLevels[idx] = next;
+    if (UGAccount.checkLevelPlayMilestones) UGAccount.checkLevelPlayMilestones('bb', next, nextPlays);
+    renderMenu();
+    return true;
+  }
+
+  function adminOpenRateModal(id) {
+    const stA = window.UGAccount ? UGAccount.getState() : { admin: false };
+    if (!stA.admin) return;
+    const doc = onlineLevels.find(x => x && x.id === id);
+    if (!doc) return;
+    const cur = doc.rating || '';
+    modalCard.innerHTML = `
+      <h2 style="color:#ffd400">★ RATE LEVEL</h2>
+      <p style="margin-bottom:10px"><b>${bbEsc(doc.name)}</b> · Current: <b>${cur ? cur.toUpperCase() : 'UNRATED'}</b></p>
+      <div class="modal-btns" style="flex-direction:column;gap:8px;align-items:stretch">
+        <button class="bb-btn" style="--c:#ffd400" data-rt="featured" type="button">⭐ FEATURED (Yellow Glow)</button>
+        <button class="bb-btn" style="--c:#c084fc" data-rt="epic" type="button">🔥 EPIC (Purple Fire + Particles)</button>
+        <button class="bb-btn" style="--c:#38e8ff" data-rt="legendary" type="button">💠 LEGENDARY (Light Blue Fire + Particles)</button>
+        <button class="bb-btn" style="--c:#39ff14" data-rt="mythic" type="button">⚡ MYTHIC (Ultimate Blue↔Green Fire)</button>
+        <button class="bb-btn pv" style="border-color:#94a3b8;color:#cbd5e1" data-rt="" type="button">✕ REMOVE RATING</button>
+      </div>
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.12)">
+        <div style="font-size:12px;font-weight:800;color:#94a3b8;margin-bottom:6px">ADD PLAYS TO LEVEL (Total: ${(doc.plays || 0).toLocaleString()} · Added: ${(doc.addedPlays || 0).toLocaleString()})</div>
+        <div class="modal-btns" style="gap:8px">
+          <input id="m-add-plays-in" type="number" min="1" step="1" placeholder="Amount (e.g. 100)" style="width:150px;background:rgba(7,11,24,0.95);color:#fff;border:1px solid rgba(0,229,255,0.45);border-radius:10px;padding:8px 10px;font:700 13px system-ui,sans-serif">
+          <button class="bb-btn" style="--c:#2ee66b" id="m-add-plays-go" type="button">+ ADD PLAYS</button>
+        </div>
+      </div>
+      <div class="modal-btns" style="margin-top:14px">
+        <button class="bb-btn pv" style="border-color:#94a3b8;color:#cbd5e1" id="m-rt-close" type="button">CLOSE</button>
+      </div>`;
+    modalEl.classList.remove('hide');
+    modalCard.querySelectorAll('[data-rt]').forEach(btn => {
+      btn.onclick = async () => {
+        await adminSetRating(id, btn.dataset.rt);
+        modalEl.classList.add('hide');
+      };
+    });
+    document.getElementById('m-add-plays-go').onclick = async () => {
+      const val = document.getElementById('m-add-plays-in').value;
+      if (await adminAddPlaysToLevel(id, val)) adminOpenRateModal(id);
+    };
+    document.getElementById('m-rt-close').onclick = () => { modalEl.classList.add('hide'); };
+  }
+
+  function adminShowAddedPlays(id) {
+    const stA = window.UGAccount ? UGAccount.getState() : { admin: false };
+    if (!stA.admin) return;
+    const doc = onlineLevels.find(x => x && x.id === id);
+    if (!doc) return;
+    const total = +doc.plays || 0;
+    const added = +doc.addedPlays || 0;
+    const real = Math.max(0, total - added);
+    modalCard.innerHTML = `
+      <h2 style="color:#00e5ff">ADDED PLAYS (ADMIN)</h2>
+      <p><b>${bbEsc(doc.name)}</b></p>
+      <div class="stat-grid" style="margin:12px 0">
+        <div class="stat-box"><b style="color:#ffd400">${added.toLocaleString()}</b><span>ADDED PLAYS</span></div>
+        <div class="stat-box"><b style="color:#2ee66b">${real.toLocaleString()}</b><span>REAL PLAYS</span></div>
+        <div class="stat-box"><b style="color:#00e5ff">${total.toLocaleString()}</b><span>TOTAL PLAYS</span></div>
+      </div>
+      <div class="modal-btns" style="gap:8px;margin-bottom:12px">
+        <input id="m-ap-in" type="number" min="1" step="1" placeholder="Add plays..." style="width:140px;background:rgba(7,11,24,0.95);color:#fff;border:1px solid rgba(0,229,255,0.45);border-radius:10px;padding:8px 10px;font:700 13px system-ui,sans-serif">
+        <button class="bb-btn" style="--c:#2ee66b" id="m-ap-go" type="button">+ ADD</button>
+      </div>
+      <div class="modal-btns"><button class="bb-btn pv" style="border-color:#94a3b8;color:#cbd5e1" id="m-ap-close" type="button">CLOSE</button></div>`;
+    modalEl.classList.remove('hide');
+    document.getElementById('m-ap-go').onclick = async () => {
+      const val = document.getElementById('m-ap-in').value;
+      if (await adminAddPlaysToLevel(id, val)) adminShowAddedPlays(id);
+    };
+    document.getElementById('m-ap-close').onclick = () => { modalEl.classList.add('hide'); };
+  }
+
   async function adminDeleteOnlineById(id) {
     const stA = window.UGAccount ? UGAccount.getState() : { admin: false };
     const db = window.UGAccount && UGAccount.getDb();
@@ -3854,6 +4099,8 @@
     const sName = (l.song && l.song.name) || 'Song';
     const cnt = (l.blocks && l.blocks.length) || 0;
     const bps = fmtBps(cnt, getCustomDur(l));
+    const rating = (!isPending && l.rating && ['featured', 'epic', 'legendary', 'mythic'].includes(l.rating)) ? l.rating : '';
+    const rateCls = rating ? (' gd-rated gd-' + rating) : '';
     const av = window.UGAccount && UGAccount.avatarHtml
       ? UGAccount.avatarHtml(UGAccount.getAvatar ? UGAccount.getAvatar(l.authorUid, l.authorUser) : '', l.authorDisp || l.authorUser || 'Player', 18) + ' '
       : '';
@@ -3865,14 +4112,16 @@
         + `<button class="bb-btn" style="--c:#2ee66b" data-olacc="${bbEsc(l.id)}" type="button">✓ ACCEPT</button>`
         + `<button class="bb-btn pv" data-olrej="${bbEsc(l.id)}" type="button" style="border-color:rgba(255,59,92,0.55);color:#fda4af">✕</button>`
       : `<button class="bb-btn" style="--c:#2ee66b" data-olplay="${bbEsc(l.id)}" type="button">▶ PLAY</button>`
-        + (isAdm ? `<button class="bb-btn pv" data-oledit="${bbEsc(l.id)}" type="button" style="border-color:#4da3ff;color:#4da3ff">✎</button><button class="bb-btn pv" data-olrej="${bbEsc(l.id)}" type="button" style="border-color:rgba(255,59,92,0.55);color:#fda4af">✕</button>` : '');
+        + (isAdm ? `<button class="bb-btn pv" data-olrate="${bbEsc(l.id)}" type="button" style="border-color:#ffd400;color:#ffd400">★ RATE</button><button class="bb-btn pv" data-olap="${bbEsc(l.id)}" type="button" style="border-color:#38e8ff;color:#aef7ff">Added plays</button><button class="bb-btn pv" data-oledit="${bbEsc(l.id)}" type="button" style="border-color:#4da3ff;color:#4da3ff">✎</button><button class="bb-btn pv" data-olrej="${bbEsc(l.id)}" type="button" style="border-color:rgba(255,59,92,0.55);color:#fda4af">✕</button>` : '');
     return `
-      <div class="lv-card" style="--c:${isPending ? '#ff3b5c' : '#00e5ff'}">
-        <div class="lv-num">${isPending ? '🛡' : '🌐'}</div>
+      <div class="lv-card${rateCls}" style="--c:${isPending ? '#ff3b5c' : '#00e5ff'}">
+        ${rating ? gdParticlesHtml(rating) : ''}
+        <div class="lv-num">${isPending ? '🛡' : (rating === 'mythic' ? '⚡' : (rating === 'legendary' ? '💠' : (rating === 'epic' ? '🔥' : (rating === 'featured' ? '⭐' : '🌐'))))}</div>
         <div class="lv-info">
           <div class="lv-top">
             <span class="lv-name">${bbEsc(l.name)}</span>
-            <span class="lv-diff">${isPending ? 'PENDING' : ('▶ ' + (l.plays || 0))}</span>
+            ${gdWordHtml(rating)}
+            <span class="lv-diff">${isPending ? 'PENDING' : ('▶ ' + ((l.plays || 0).toLocaleString()))}</span>
           </div>
           <div class="lv-meta">
             <span>by ${bd}${av}${bbEsc(l.authorDisp || l.authorUser || 'Player')}${dot} <span style="opacity:.65">@${bbEsc(l.authorUser || '')}</span></span>
@@ -3927,6 +4176,8 @@
 
     [onlineListEl, reviewListEl].forEach(el => {
       el.querySelectorAll('[data-olplay]').forEach(btn => { btn.onclick = () => playOnlineById(btn.dataset.olplay); });
+      el.querySelectorAll('[data-olrate]').forEach(btn => { btn.onclick = () => adminOpenRateModal(btn.dataset.olrate); });
+      el.querySelectorAll('[data-olap]').forEach(btn => { btn.onclick = () => adminShowAddedPlays(btn.dataset.olap); });
       el.querySelectorAll('[data-oledit]').forEach(btn => { btn.onclick = () => adminEditOnlineById(btn.dataset.oledit); });
       el.querySelectorAll('[data-olacc]').forEach(btn => { btn.onclick = () => adminApproveOnlineById(btn.dataset.olacc); });
       el.querySelectorAll('[data-olrej]').forEach(btn => { btn.onclick = () => adminDeleteOnlineById(btn.dataset.olrej); });

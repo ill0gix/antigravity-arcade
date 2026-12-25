@@ -122,10 +122,38 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
 .sp-row.on{border-color:#00e5ff;background:rgba(0,229,255,.16);color:#fff}
 .sp-row .sp-l{display:flex;align-items:center;gap:.32em;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:1}
 .sp-row .sp-r{flex-shrink:0;font-weight:700;display:flex;gap:.4em}
+/* Geometry Dash Style Admin Level Ratings */
+.gr-ol-row.gd-rated{position:relative;overflow:visible!important;isolation:isolate;margin:.55em 0}
+.gr-ol-row.gd-rated>*:not(.gd-fx){position:relative;z-index:2}
+.gd-fx{position:absolute;inset:-6px;border-radius:14px;pointer-events:none;z-index:0}
+.gd-fx::before,.gd-fx::after{content:'';position:absolute;inset:0;border-radius:14px;pointer-events:none}
+.gd-pt{position:absolute;bottom:-2px;width:7px;height:7px;border-radius:50%;pointer-events:none;opacity:0;animation:gdPtRise var(--d,1.8s) ease-out infinite;animation-delay:var(--dl,0s)}
+@keyframes gdPtRise{0%{transform:translate(0,0) scale(1.1);opacity:0}15%{opacity:.95}80%{opacity:.65}100%{transform:translate(var(--dx,0px),-48px) scale(.25);opacity:0}}
+@keyframes gdFlicker{0%,100%{transform:scale(1,1);opacity:.88;filter:blur(7px)}25%{transform:scale(1.015,1.06);opacity:1;filter:blur(9px)}50%{transform:scale(.995,1.03);opacity:.82;filter:blur(6px)}75%{transform:scale(1.02,1.08);opacity:.96;filter:blur(10px)}}
+@keyframes gdYellowPulse{0%,100%{box-shadow:0 0 18px rgba(255,212,0,.62),0 0 36px rgba(255,180,0,.32),inset 0 0 16px rgba(255,212,0,.2)}50%{box-shadow:0 0 28px rgba(255,224,40,.88),0 0 52px rgba(255,190,0,.48),inset 0 0 22px rgba(255,212,0,.32)}}
+@keyframes gdMythicSweep{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+@keyframes gdMythicGlow{0%,100%{box-shadow:0 0 24px rgba(56,232,255,.88),0 0 46px rgba(56,232,255,.45),inset 0 0 20px rgba(56,232,255,.26);border-color:#38e8ff}50%{box-shadow:0 0 28px rgba(57,255,20,.9),0 0 54px rgba(57,255,20,.48),inset 0 0 24px rgba(57,255,20,.28);border-color:#39ff14}}
+.gr-ol-row.gd-featured{border:2px solid #ffd400!important;background:linear-gradient(135deg,rgba(48,38,8,.92),rgba(16,16,28,.94))!important;animation:gdYellowPulse 2.4s ease-in-out infinite}
+.gr-ol-row.gd-epic{border:2px solid #c084fc!important;background:linear-gradient(135deg,rgba(44,12,68,.94),rgba(16,12,34,.95))!important;box-shadow:0 0 22px rgba(168,85,247,.72),inset 0 0 18px rgba(192,38,211,.25)}
+.gr-ol-row.gd-epic .gd-fx::before{background:linear-gradient(0deg,rgba(168,85,247,.85),rgba(217,70,239,.55),rgba(147,51,234,.35));animation:gdFlicker 1.15s ease-in-out infinite}
+.gr-ol-row.gd-epic .gd-pt{background:#e879f9;box-shadow:0 0 10px #c026d3,0 0 16px #a855f7}
+.gr-ol-row.gd-legendary{border:2px solid #38e8ff!important;background:linear-gradient(135deg,rgba(8,40,66,.94),rgba(10,16,36,.95))!important;box-shadow:0 0 24px rgba(56,232,255,.78),inset 0 0 20px rgba(56,232,255,.28)}
+.gr-ol-row.gd-legendary .gd-fx::before{background:linear-gradient(0deg,rgba(0,229,255,.9),rgba(56,189,248,.6),rgba(125,211,252,.4));animation:gdFlicker 1.05s ease-in-out infinite}
+.gr-ol-row.gd-legendary .gd-pt{background:#7dd3fc;box-shadow:0 0 10px #38e8ff,0 0 18px #00d4ff}
+.gr-ol-row.gd-mythic{border:2.5px solid #38e8ff!important;background:linear-gradient(135deg,rgba(6,36,42,.95),rgba(8,24,20,.96))!important;animation:gdMythicGlow 3.6s ease-in-out infinite}
+.gr-ol-row.gd-mythic .gd-fx::before{background:linear-gradient(115deg,#38e8ff,#00ffc8,#39ff14,#00e5ff,#39ff14);background-size:300% 300%;animation:gdMythicSweep 4.5s linear infinite,gdFlicker 1.2s ease-in-out infinite}
+.gr-ol-row.gd-mythic .gd-fx::after{inset:-2px;border:2px solid transparent;background:linear-gradient(90deg,#38e8ff,#39ff14,#00e5ff,#39ff14) border-box;background-size:260% 260%;-webkit-mask:linear-gradient(#fff 0 0) padding-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:gdMythicSweep 3.8s linear infinite}
+.gr-ol-row.gd-mythic .gd-pt{background:#39ff14;box-shadow:0 0 10px #39ff14,0 0 18px #38e8ff}
+.gr-ol-row.gd-mythic .gd-pt:nth-child(odd){background:#38e8ff;box-shadow:0 0 10px #38e8ff,0 0 18px #39ff14}
+.gd-word{display:inline-block;font-size:.82em;font-weight:900;letter-spacing:1.6px;text-transform:uppercase;padding:2px 8px;border-radius:7px;line-height:1.15;margin-left:6px}
+.gd-word.featured{color:#ffe44d;background:rgba(255,212,0,.16);border:1px solid rgba(255,212,0,.65);text-shadow:0 0 12px rgba(255,212,0,.9)}
+.gd-word.epic{color:#f0abfc;background:rgba(168,85,247,.22);border:1px solid rgba(217,70,239,.75);text-shadow:0 0 14px rgba(192,38,211,.95)}
+.gd-word.legendary{color:#7dd3fc;background:rgba(0,229,255,.18);border:1px solid rgba(56,232,255,.8);text-shadow:0 0 14px rgba(56,232,255,.95)}
+.gd-word.mythic{background:linear-gradient(90deg,#38e8ff,#39ff14,#38e8ff);background-size:220% 220%;-webkit-background-clip:text;background-clip:text;color:transparent;border:1px solid rgba(57,255,20,.75);filter:drop-shadow(0 0 9px rgba(57,255,20,.8)) drop-shadow(0 0 13px rgba(56,232,255,.75));animation:gdMythicSweep 3.2s linear infinite}
 </style>
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261225e"></script>
-<script src="./ug-account.js?v=20261225e"></script>
+<script src="./orb-wars-net.js?v=20261225f"></script>
+<script src="./ug-account.js?v=20261225f"></script>
 </head><body>
 <div class="bg-stage" aria-hidden="true">
   <div class="bg-orb a"></div>
@@ -308,6 +336,10 @@ function edBtn(b){const a=b.dataset.a;
  else if(a=='admsave'){adminSaveOnlineLevel(false)}
  else if(a=='admapprove'){adminSaveOnlineLevel(true)}
  else if(a=='olplay'){playOnlineById(b.dataset.id)}
+ else if(a=='olrate'){adminOpenRateModal(b.dataset.id)}
+ else if(a=='olap'){adminShowAddedPlays(b.dataset.id)}
+ else if(a=='olrateset'){adminSetRating(b.dataset.id,b.dataset.rt||'')}
+ else if(a=='oladdplays'){const inp=document.getElementById('gr-ap-in');adminAddPlaysToLevel(b.dataset.id,inp?inp.value:0,b.dataset.mode||'rate')}
  else if(a=='oledit'){adminEditOnlineById(b.dataset.id)}
  else if(a=='olacc'){adminApproveOnlineById(b.dataset.id)}
  else if(a=='olrej'){if(b.dataset.s)adminDeleteOnlineById(b.dataset.id);else{b.dataset.s=1;b.textContent='SURE?';setTimeout(()=>{delete b.dataset.s;b.textContent='✕'},2500)}}
@@ -366,8 +398,8 @@ function tick(){const S=G.lv.s||DS,m=mAt(G.por,py),sd=60/(S.bpm*(1+(m-1)*.4))/4;
 function musicStop(){clearInterval(mT);mT=0;if(mS){try{mS.stop()}catch(e){}mS=null}if(mEl){try{mEl.pause();mEl.currentTime=0}catch(e){}}}
 function stopPreviewSong(){if(pvSong){pvSong=null;musicStop()}}
 function realSongUrl(id){
- if(id==='main_5')return './audio/beatbash/lv6_verity.mp3?v=20261225e';
- if(id==='main_8')return './audio/beatbash/gr_echoes.mp3?v=20261225e';
+ if(id==='main_5')return './audio/beatbash/lv6_verity.mp3?v=20261225f';
+ if(id==='main_8')return './audio/beatbash/gr_echoes.mp3?v=20261225f';
  return '';
 }
 function previewSong(s){
@@ -500,7 +532,7 @@ function botD5(s,mm){const P=G.plan,n=cl(Math.floor((py-.5)/P.dy),0,P.N-1),at=(m
 let vl=0,VB=null,vbRawP=null,vbDecP=null;
 async function idbK(k,v){try{const d=await idbo();if(d)d.transaction('f','readwrite').objectStore('f').put(v,k)}catch(e){}}
 async function idbGK(k){try{const d=await idbo();return await new Promise(r=>{const q=d.transaction('f').objectStore('f').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r()})}catch(e){}}
-vbRawP=fetch('./audio/beatbash/lv6_verity.mp3?v=20261225e',{cache:'no-store'}).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
+vbRawP=fetch('./audio/beatbash/lv6_verity.mp3?v=20261225f',{cache:'no-store'}).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
 function loadVerityBuf(){
  if(VB)return Promise.resolve(VB);
  if(vbDecP)return vbDecP;
@@ -679,7 +711,7 @@ function buildVerity(){
  {const r=beatR(250);blk(r,0,2);blk(r,7,9);blk(r+2,0,3);spk(r+2,3);blk(r+2,6,9);spk(r+2,6);dec('ring',r+2,5,4.4,'#00e5ff');dec('chev',r+3,5,1.6,'#ff2bd6')}
 
  const ph=[{row:0,label:'VERITY',m:1.25,t:0}];
- return{rows,mv,deco,special:'verity',v:V,ph,por,ye,T:120.8,txt:[],lv:LV[5],buf:VB,songSrc:'./audio/beatbash/lv6_verity.mp3?v=20261225e'};
+ return{rows,mv,deco,special:'verity',v:V,ph,por,ye,T:120.8,txt:[],lv:LV[5],buf:VB,songSrc:'./audio/beatbash/lv6_verity.mp3?v=20261225f'};
 }
 function buildFinalChallenge(){const V=4.2,rows=[],mv=[],por=[{y:0,m:5}],ph=[],txt=[];let T=0,pm=5;const add=n=>{for(let i=0;i<n;i++)rows.push(E())};add(16);
  const SC=[
@@ -845,7 +877,7 @@ function buildKinetic(){const V=4.2,rows=[],mv=[],por=[{y:0,m:1.25}],ph=[],txt=[
  }
  const ye=rows.length;add(18);return{rows,mv,v:V,ph,por,ye,T,txt,lv:LV[7]}}
 let EB=null,ebRawP=null,ebDecP=null;
-ebRawP=fetch('./audio/beatbash/gr_echoes.mp3?v=20261225e',{cache:'no-store'}).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
+ebRawP=fetch('./audio/beatbash/gr_echoes.mp3?v=20261225f',{cache:'no-store'}).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
 function loadEchoesBuf(){
  if(EB)return Promise.resolve(EB);
  if(ebDecP)return ebDecP;
@@ -1003,7 +1035,7 @@ function buildEchoes(){
  {const r=rowAt(142.2);blk(r,0,2);blk(r,7,9)}
 
  const ph=[{row:0,label:'ECHOES',m:1,t:0}];
- return{rows,mv,noParts:true,v:V,ph,por,ye,T:144.3,txt:[],lv:LV[8],buf:EB,songSrc:'./audio/beatbash/gr_echoes.mp3?v=20261225e'};
+ return{rows,mv,noParts:true,v:V,ph,por,ye,T:144.3,txt:[],lv:LV[8],buf:EB,songSrc:'./audio/beatbash/gr_echoes.mp3?v=20261225f'};
 }
 let menuTab='levels',onlineLevels=[],curOnlineDoc=null,adminEditDoc=null,grNetReady=false;
 const grEsc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1798,6 +1830,76 @@ async function adminApproveOnlineById(id){
  await db.doc('gr_levels/'+id).set({...doc,status:'approved',reviewedBy:stA.user,t:Date.now()}).catch(()=>{});
  renderMenu();
 }
+function grGdParticlesHtml(tier){
+ if(!tier||tier==='featured')return '<div class="gd-fx"></div>';
+ const n=tier==='mythic'?12:(tier==='legendary'?10:8);
+ let pts='';
+ for(let i=0;i<n;i++){
+  const left=(4+(i*(92/Math.max(1,n-1)))).toFixed(1);
+  const dur=(1.25+(i%4)*0.32).toFixed(2);
+  const del=((i*0.23)%1.6).toFixed(2);
+  const dx=((i%2===0?1:-1)*(4+(i%3)*5));
+  pts+=`<span class="gd-pt" style="left:${left}%;--d:${dur}s;--dl:${del}s;--dx:${dx}px"></span>`;
+ }
+ return `<div class="gd-fx">${pts}</div>`;
+}
+function grGdWordHtml(tier){
+ const labels={featured:'FEATURED',epic:'EPIC',legendary:'LEGENDARY',mythic:'MYTHIC'};
+ return (tier&&labels[tier])?`<span class="gd-word ${tier}">${labels[tier]}</span>`:'';
+}
+async function adminSetRating(id,rating){
+ const stA=window.UGAccount?UGAccount.getState():{admin:false},db=window.UGAccount&&UGAccount.getDb();
+ if(!stA.admin||!db)return;
+ const doc=onlineLevels.find(x=>x&&x.id===id);if(!doc)return;
+ const next={...doc,rating:rating||'',ratedBy:rating?(stA.user||''):'',t:Date.now()};
+ await db.doc('gr_levels/'+id).set(next).catch(()=>{});
+ const idx=onlineLevels.findIndex(x=>x&&x.id===id);if(idx>=0)onlineLevels[idx]=next;
+ over.classList.add('hide');renderMenu(true);
+}
+async function adminAddPlaysToLevel(id,rawAmt,mode){
+ const stA=window.UGAccount?UGAccount.getState():{admin:false},db=window.UGAccount&&UGAccount.getDb();
+ if(!stA.admin||!db)return;
+ const amt=Math.round(+rawAmt||0);if(!amt||amt<=0)return;
+ const doc=onlineLevels.find(x=>x&&x.id===id);if(!doc)return;
+ const nextPlays=Math.max(0,(+doc.plays||0)+amt);
+ const nextAdded=Math.max(0,(+doc.addedPlays||0)+amt);
+ const next={...doc,plays:nextPlays,addedPlays:nextAdded,t:Date.now()};
+ await db.doc('gr_levels/'+id).set(next).catch(()=>{});
+ const idx=onlineLevels.findIndex(x=>x&&x.id===id);if(idx>=0)onlineLevels[idx]=next;
+ if(UGAccount.checkLevelPlayMilestones)UGAccount.checkLevelPlayMilestones('gr',next,nextPlays);
+ renderMenu(true);
+ if(mode==='ap')adminShowAddedPlays(id);else adminOpenRateModal(id);
+}
+function adminOpenRateModal(id){
+ const stA=window.UGAccount?UGAccount.getState():{admin:false};if(!stA.admin)return;
+ const doc=onlineLevels.find(x=>x&&x.id===id);if(!doc)return;
+ const cur=doc.rating||'';
+ showOver(`<h2 style="color:#ffd400">★ RATE LEVEL</h2>`
+  +`<p><b>${grEsc(doc.name)}</b> · Current: <b>${cur?cur.toUpperCase():'UNRATED'}</b></p>`
+  +`<button data-a="olrateset" data-id="${grEsc(id)}" data-rt="featured" style="--c:#ffd400">⭐ FEATURED (Yellow Glow)</button>`
+  +`<button data-a="olrateset" data-id="${grEsc(id)}" data-rt="epic" style="--c:#c084fc">🔥 EPIC (Purple Fire + Particles)</button>`
+  +`<button data-a="olrateset" data-id="${grEsc(id)}" data-rt="legendary" style="--c:#38e8ff">💠 LEGENDARY (Light Blue Fire + Particles)</button>`
+  +`<button data-a="olrateset" data-id="${grEsc(id)}" data-rt="mythic" style="--c:#39ff14">⚡ MYTHIC (Ultimate Blue↔Green Fire)</button>`
+  +`<button data-a="olrateset" data-id="${grEsc(id)}" data-rt="" style="--c:#94a3b8">✕ REMOVE RATING</button>`
+  +`<p style="margin-top:.6em;font-size:.8em;color:#94a3b8">Add Plays (Total: ${(doc.plays||0).toLocaleString()} · Added: ${(doc.addedPlays||0).toLocaleString()})</p>`
+  +`<div style="display:flex;gap:.4em;justify-content:center;align-items:center;width:82%">`
+  +`<input id="gr-ap-in" type="number" min="1" step="1" placeholder="Plays to add..." style="flex:1;padding:.45em .6em;border-radius:8px;border:1px solid #00e5ff;background:#0a1024;color:#fff;font-weight:700">`
+  +`<button data-a="oladdplays" data-id="${grEsc(id)}" data-mode="rate" style="--c:#2ee66b;width:auto;padding:.45em .8em">+ ADD</button></div>`
+  +`<button data-a="close" style="--c:#94a3b8">CLOSE</button>`);
+}
+function adminShowAddedPlays(id){
+ const stA=window.UGAccount?UGAccount.getState():{admin:false};if(!stA.admin)return;
+ const doc=onlineLevels.find(x=>x&&x.id===id);if(!doc)return;
+ const total=+doc.plays||0,added=+doc.addedPlays||0,real=Math.max(0,total-added);
+ showOver(`<h2 style="color:#00e5ff">ADDED PLAYS (ADMIN)</h2>`
+  +`<p><b>${grEsc(doc.name)}</b></p>`
+  +`<p style="color:#ffd400;font-weight:900">Added Plays: ${added.toLocaleString()}</p>`
+  +`<p style="font-size:.85em;color:#94a3b8">Real Plays: <b style="color:#2ee66b">${real.toLocaleString()}</b> · Total Plays: <b style="color:#00e5ff">${total.toLocaleString()}</b></p>`
+  +`<div style="display:flex;gap:.4em;justify-content:center;align-items:center;width:82%">`
+  +`<input id="gr-ap-in" type="number" min="1" step="1" placeholder="Add plays..." style="flex:1;padding:.45em .6em;border-radius:8px;border:1px solid #00e5ff;background:#0a1024;color:#fff;font-weight:700">`
+  +`<button data-a="oladdplays" data-id="${grEsc(id)}" data-mode="ap" style="--c:#2ee66b;width:auto;padding:.45em .8em">+ ADD</button></div>`
+  +`<button data-a="close" style="--c:#94a3b8">CLOSE</button>`);
+}
 async function adminDeleteOnlineById(id){
  const stA=window.UGAccount?UGAccount.getState():{admin:false},db=window.UGAccount&&UGAccount.getDb();
  if(!stA.admin||!db)return;
@@ -1907,13 +2009,18 @@ function renderMenu(force){
   }
  }else if(menuTab==='online'){
   bodyHtml=approved.length
-   ? approved.map(l=>`<div class="gr-ol-row">
-      <div class="gr-ol-top"><span>${grEsc(l.name)}</span><span style="font-size:.75em;color:#00e5ff">▶ ${l.plays||0}</span></div>
+   ? approved.map(l=>{
+      const rt=(l.rating&&['featured','epic','legendary','mythic'].includes(l.rating))?l.rating:'';
+      const rCls=rt?(' gd-rated gd-'+rt):'';
+      return `<div class="gr-ol-row${rCls}">
+      ${rt?grGdParticlesHtml(rt):''}
+      <div class="gr-ol-top"><span>${grEsc(l.name)}${grGdWordHtml(rt)}</span><span style="font-size:.75em;color:#00e5ff">▶ ${(l.plays||0).toLocaleString()}</span></div>
       <div class="gr-ol-meta">by ${window.UGAccount?UGAccount.badgeHtml(l.authorVer,l.authorVip,l.authorAdm):''}${grAv(l)}${grEsc(l.authorDisp||l.authorUser||'Player')}${window.UGAccount?UGAccount.onlineDotHtml(UGAccount.isOnline(l.authorUid,l.authorUser)):''} <span style="opacity:.65">@${grEsc(l.authorUser||'')}</span></div>
       <div class="gr-ol-acts">
        <button data-a="olplay" data-id="${grEsc(l.id)}" style="--c:#2ee66b">▶ PLAY</button>
-       ${isAdm?`<button data-a="oledit" data-id="${grEsc(l.id)}" style="--c:#4da3ff">✎ EDIT</button><button data-a="olrej" data-id="${grEsc(l.id)}" style="--c:#ff4455">✕</button>`:''}
-      </div></div>`).join('')
+       ${isAdm?`<button data-a="olrate" data-id="${grEsc(l.id)}" style="--c:#ffd400">★ RATE</button><button data-a="olap" data-id="${grEsc(l.id)}" style="--c:#38e8ff">Added plays</button><button data-a="oledit" data-id="${grEsc(l.id)}" style="--c:#4da3ff">✎</button><button data-a="olrej" data-id="${grEsc(l.id)}" style="--c:#ff4455">✕</button>`:''}
+      </div></div>`;
+     }).join('')
    : '<p style="margin:1.2em 0;opacity:.75">No approved online levels yet! Build a level and click <b>↑ UPLOAD</b> in the editor to submit one for Admin review.</p>';
  }else if(menuTab==='review'){
   bodyHtml=pending.length
