@@ -732,9 +732,9 @@
 </div>
 
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261225b"></script>
-<script src="./ug-account.js?v=20261225b"></script>
-<script src="./beatbash-songs.js?v=20261225b"></script>
+<script src="./orb-wars-net.js?v=20261225c"></script>
+<script src="./ug-account.js?v=20261225c"></script>
+<script src="./beatbash-songs.js?v=20261225c"></script>
 <script>
 (() => {
   'use strict';
@@ -840,7 +840,7 @@
       diff: 'SPECIAL',
       stars: 4,
       col: '#b84dff',
-      src: './audio/beatbash/lv6_verity.mp3?v=20261225b',
+      src: './audio/beatbash/lv6_verity.mp3?v=20261225c',
       bpm: 126.0,
       offset: 0.37,
       dur: 120.87,
@@ -2673,7 +2673,28 @@
   document.getElementById('ed-tool-slider').onclick = () => edSetTool('slider');
   document.getElementById('ed-tool-erase').onclick = () => edSetTool('erase');
   document.getElementById('ed-undo').onclick = () => { if (edBlocks.length) { edBlocks.pop(); edRenderTicks(); } };
-  document.getElementById('ed-clear').onclick = () => { edBlocks = []; edRenderTicks(); };
+  function confirmDeleteModal(title, bodyHtml, onConfirm, yesLabel) {
+    modalCard.innerHTML = `
+      <h2 style="color:#ff3b5c">${title}</h2>
+      <p style="margin-top:8px;color:#e2e8f0">${bodyHtml}</p>
+      <div class="modal-btns" style="margin-top:16px">
+        <button class="bb-btn" style="--c:#ff3b5c" id="m-del-yes" type="button">${yesLabel || '🗑 YES, DELETE'}</button>
+        <button class="bb-btn" style="--c:#94a3b8" id="m-del-no" type="button">CANCEL</button>
+      </div>`;
+    modalEl.classList.remove('hide');
+    document.getElementById('m-del-no').onclick = () => { modalEl.classList.add('hide'); };
+    document.getElementById('m-del-yes').onclick = () => {
+      modalEl.classList.add('hide');
+      if (onConfirm) onConfirm();
+    };
+  }
+  document.getElementById('ed-clear').onclick = () => {
+    if (!edBlocks.length) return;
+    confirmDeleteModal('CLEAR ALL BLOCKS?', `Are you sure you want to clear all <b>${edBlocks.length}</b> blocks from this level?`, () => {
+      edBlocks = [];
+      edRenderTicks();
+    }, '🗑 YES, CLEAR');
+  };
   document.getElementById('ed-save').onclick = () => saveCurrentCustomLevel(true);
   document.getElementById('ed-upload').onclick = () => uploadCurrentBeatBashLevel(false);
   document.getElementById('ed-adm-save').onclick = () => adminSaveOnlineLevel(false);
@@ -2963,8 +2984,12 @@
     const stA = window.UGAccount ? UGAccount.getState() : { admin: false };
     const db = window.UGAccount && UGAccount.getDb();
     if (!stA.admin || !db) return;
-    await db.doc('bb_levels/' + id).delete().catch(() => {});
-    renderMenu();
+    const doc = onlineLevels.find(x => x.id === id);
+    const label = doc ? doc.name : 'this online level';
+    confirmDeleteModal('DELETE ONLINE LEVEL?', `Are you sure you want to permanently delete "<b>${bbEsc(label)}</b>"?`, async () => {
+      await db.doc('bb_levels/' + id).delete().catch(() => {});
+      renderMenu();
+    });
   }
 
   // =========================================================================
@@ -3980,15 +4005,20 @@
       });
       customListEl.querySelectorAll('[data-cdel]').forEach(btn => {
         btn.onclick = () => {
-          const idx = customLevels.findIndex(x => x.id === btn.dataset.cdel);
-          if (idx >= 0) {
-            const rem = customLevels.splice(idx, 1)[0];
-            if (rem.song && rem.song.kind === 'file' && window.BeatBashSongs) {
-              BeatBashSongs.deleteUserAudio(rem.song.id);
+          const targetId = btn.dataset.cdel;
+          const cl = customLevels.find(x => x.id === targetId);
+          if (!cl) return;
+          confirmDeleteModal('DELETE LEVEL?', `Are you sure you want to permanently delete "<b>${bbEsc(cl.name || 'this level')}</b>"?`, () => {
+            const idx = customLevels.findIndex(x => x.id === targetId);
+            if (idx >= 0) {
+              const rem = customLevels.splice(idx, 1)[0];
+              if (rem.song && rem.song.kind === 'file' && window.BeatBashSongs) {
+                BeatBashSongs.deleteUserAudio(rem.song.id);
+              }
+              saveCustomLevels();
+              renderMenu();
             }
-            saveCustomLevels();
-            renderMenu();
-          }
+          });
         };
       });
     } else {
