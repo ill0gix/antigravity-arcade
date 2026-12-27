@@ -2476,17 +2476,22 @@
     return { ok: true, game: next };
   }
 
-  async function adminAddUserGameVotes(gid, addLikes, addDislikes) {
+  async function adminAddUserGameVotes(gid, deltaLikes, deltaDislikes) {
     await init();
     if (!state.user || !isAdminAccount(state) || !db) return { err: 'Admin only.' };
     const existing = getUserGameById(gid);
     if (!existing) return { err: 'Game not found.' };
-    const dl = Math.max(0, Math.round(+addLikes || 0));
-    const dd = Math.max(0, Math.round(+addDislikes || 0));
-    if (!dl && !dd) return { err: 'Enter a positive number of likes or dislikes to add.' };
+    const dl = Math.round(+deltaLikes || 0);
+    const dd = Math.round(+deltaDislikes || 0);
+    if (!dl && !dd) return { err: 'Enter a number of likes or dislikes to add or remove.' };
+    const curL = Math.max(0, Math.round(+existing.addedLikes || 0));
+    const curD = Math.max(0, Math.round(+existing.addedDislikes || 0));
+    // Clamp at 0 so admins can only remove from Added Votes and never remove real player votes
+    const nextL = Math.max(0, curL + dl);
+    const nextD = Math.max(0, curD + dd);
     const next = Object.assign({}, existing, {
-      addedLikes: Math.max(0, (+existing.addedLikes || 0) + dl),
-      addedDislikes: Math.max(0, (+existing.addedDislikes || 0) + dd),
+      addedLikes: nextL,
+      addedDislikes: nextD,
       t: Date.now()
     });
     userGameDocs = userGameDocs.map(x => x.id === gid ? next : x);
