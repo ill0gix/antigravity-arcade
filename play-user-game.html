@@ -7,20 +7,24 @@
 <style>
   *, *::before, *::after { box-sizing: border-box; }
   html, body {
-    margin: 0; padding: 0; height: 100%; overflow: hidden;
+    margin: 0; padding: 0; position: fixed; inset: 0; width: 100%; height: 100%; overflow: hidden;
     background: #050814; color: #e2e8f0;
     font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    display: flex; flex-direction: column;
   }
   .bar {
-    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
-    padding: 8px 14px; background: rgba(10, 15, 32, 0.96);
-    border-bottom: 1px solid rgba(0, 229, 255, 0.34); z-index: 10; flex-shrink: 0;
+    position: fixed; top: 0; left: 0; right: 0; height: 48px; min-height: 48px; max-height: 48px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; white-space: nowrap;
+    padding: 0 124px 0 12px; background: rgba(10, 15, 32, 0.96);
+    border-bottom: 1px solid rgba(0, 229, 255, 0.34); z-index: 10;
+    scrollbar-width: none;
   }
-  .bar-l, .bar-r { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .bar::-webkit-scrollbar { display: none; }
+  body.bar-hidden .bar { display: none; }
+  .bar-l, .bar-r { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; flex-shrink: 0; }
   .btn {
     cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 5px;
-    padding: 6px 11px; border-radius: 9px; font: 800 12px system-ui, sans-serif;
+    padding: 5px 10px; border-radius: 9px; font: 800 12px system-ui, sans-serif; white-space: nowrap; flex-shrink: 0;
     color: #fff; background: rgba(255,255,255,0.07); border: 1px solid rgba(0,229,255,0.36);
   }
   .btn:hover { background: rgba(0,229,255,0.18); }
@@ -28,29 +32,35 @@
   .btn.on-dis { background: rgba(255,59,92,0.22); border-color: #ff3b5c; color: #fda4af; }
   .btn.fol { background: linear-gradient(90deg, rgba(0,229,255,0.25), rgba(168,85,247,0.25)); border-color: #00e5ff; }
   .btn.fol.on { background: rgba(46,230,107,0.2); border-color: #2ee66b; color: #86efac; }
-  .gtitle { font-size: 16px; font-weight: 900; color: #fff; }
+  .gtitle { font-size: 15px; font-weight: 900; color: #fff; }
   .creator { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; color: #cbd5e1; }
   .creator .ug-av { width: 20px !important; height: 20px !important; }
   .creator svg { width: 14px !important; height: 14px !important; }
   .pct-pill {
     font-size: 12px; font-weight: 900; padding: 4px 9px; border-radius: 999px;
-    background: rgba(255,255,255,0.08); color: #4ade80;
+    background: rgba(255,255,255,0.08); color: #4ade80; flex-shrink: 0;
   }
-  .stage { flex: 1; position: relative; background: #000; }
-  #game-frame { width: 100%; height: 100%; border: 0; display: block; background: #000; }
+  .stage { position: fixed; top: 48px; left: 0; right: 0; bottom: 0; background: #000; overflow: hidden; }
+  body.bar-hidden .stage { top: 0; }
+  #game-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: #000; }
+  #show-bar-btn {
+    position: fixed; top: 8px; left: 8px; z-index: 20; display: none;
+    background: rgba(8, 12, 26, 0.78); backdrop-filter: blur(6px);
+  }
+  body.bar-hidden #show-bar-btn { display: inline-flex; }
   .empty {
     position: absolute; inset: 0; display: grid; place-items: center; text-align: center;
     padding: 24px; color: #94a3b8;
   }
 </style>
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261227c"></script>
-<script src="./ug-account.js?v=20261227c"></script>
+<script src="./orb-wars-net.js?v=20261227d"></script>
+<script src="./ug-account.js?v=20261227d"></script>
 </head>
 <body>
 <header class="bar">
   <div class="bar-l">
-    <a class="btn" href="./index.html?v=20261227c">&larr; UltimateGames</a>
+    <a class="btn" href="./index.html?v=20261227d">&larr; UltimateGames</a>
     <span class="gtitle" id="g-title">Loading User Game...</span>
     <span class="creator" id="g-creator"></span>
     <button class="btn fol" id="btn-follow" type="button" style="display:none">+ Follow</button>
@@ -61,16 +71,18 @@
     <button class="btn" id="btn-dis" type="button">👎 <span id="dis-n">0</span></button>
     <span class="pct-pill" id="pct-pill">No votes</span>
     <a class="btn" id="btn-edit" href="#" style="display:none">✎ Edit</a>
+    <button class="btn" id="btn-hide-bar" type="button" title="Hide top bar for full screen height">▲ Hide</button>
     <button class="btn" id="btn-fs" type="button">⛶ Fullscreen</button>
   </div>
 </header>
+<button class="btn" id="show-bar-btn" type="button">▼ Bar</button>
 <div class="stage" id="stage">
   <iframe id="game-frame" sandbox="allow-scripts allow-pointer-lock allow-modals allow-forms"></iframe>
   <div class="empty" id="empty-box" style="display:none">
     <div>
       <h2 style="color:#fff;margin:0 0 8px">Game Not Found</h2>
       <p>This user-made game may still be syncing or was deleted.</p>
-      <a class="btn" href="./index.html?v=20261227c">&larr; Back to UltimateGames</a>
+      <a class="btn" href="./index.html?v=20261227d">&larr; Back to UltimateGames</a>
     </div>
   </div>
 </div>
@@ -82,16 +94,19 @@
   const esc = s => (window.UGAccount && UGAccount.esc) ? UGAccount.esc(s) : String(s || '');
   const frame = document.getElementById('game-frame');
   const emptyBox = document.getElementById('empty-box');
-  let loadedHtmlHash = '';
+  let loadedHtml = null;
   let playCounted = false;
   let curGame = null;
+
+  document.getElementById('btn-hide-bar').onclick = () => document.body.classList.add('bar-hidden');
+  document.getElementById('show-bar-btn').onclick = () => document.body.classList.remove('bar-hidden');
 
   function renderMeta() {
     if (!window.UGAccount) return;
     const g = UGAccount.getUserGameById(gid);
     curGame = g;
     if (!g) {
-      if (loadedHtmlHash) return;
+      if (loadedHtml !== null) return;
       document.getElementById('g-title').textContent = 'Searching for game...';
       return;
     }
@@ -119,7 +134,7 @@
     const editBtn = document.getElementById('btn-edit');
     if (st.signedIn && (isSelf || st.admin)) {
       editBtn.style.display = 'inline-flex';
-      editBtn.href = './studio.html?edit=' + encodeURIComponent(g.id) + '&v=20261227c';
+      editBtn.href = './studio.html?edit=' + encodeURIComponent(g.id) + '&v=20261227d';
     } else {
       editBtn.style.display = 'none';
     }
@@ -141,10 +156,10 @@
       pctEl.style.color = '#94a3b8';
     }
 
-    const sig = g.id + ':' + (g.updatedAt || g.t || 0) + ':' + (g.html || '').length;
-    if (sig !== loadedHtmlHash) {
-      loadedHtmlHash = sig;
-      frame.srcdoc = g.html || '<!DOCTYPE html><body>Empty game</body>';
+    const nextHtml = g.html || '<!DOCTYPE html><body>Empty game</body>';
+    if (loadedHtml !== nextHtml) {
+      loadedHtml = nextHtml;
+      frame.srcdoc = nextHtml;
     }
     if (!playCounted) {
       playCounted = true;

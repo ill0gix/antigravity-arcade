@@ -1023,8 +1023,8 @@
   }
 </style>
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261227c"></script>
-<script src="./ug-account.js?v=20261227c"></script>
+<script src="./orb-wars-net.js?v=20261227d"></script>
+<script src="./ug-account.js?v=20261227d"></script>
 </head>
 <body>
 <div class="bg-stage" aria-hidden="true">
@@ -1069,7 +1069,7 @@
       <div class="header-actions">
         <span class="pill-stat" id="count-pill">8 Playable Games</span>
         <span class="rgb-btn-shell" id="ug-admin-shell" style="display:none">
-          <a class="icon-btn" id="ug-admin-btn" href="./admin.html?v=20261227c" style="text-decoration:none;color:#fca5a5;border-color:rgba(248,113,113,.55)">Admin</a>
+          <a class="icon-btn" id="ug-admin-btn" href="./admin.html?v=20261227d" style="text-decoration:none;color:#fca5a5;border-color:rgba(248,113,113,.55)">Admin</a>
         </span>
         <span class="rgb-btn-shell">
           <button class="ug-acc-btn" id="ug-acc-btn" type="button">Account / Sign In</button>
@@ -1156,8 +1156,8 @@
       <div class="ug-divider">
         <span class="ug-div-line" aria-hidden="true"></span>
         <span class="ug-div-title">✨ User Made Games</span>
-        <a class="ug-div-btn" href="./studio.html?new=1&v=20261227c">+ Create Game</a>
-        <a class="ug-div-btn sec" href="./studio.html?v=20261227c">🛠 My Studio</a>
+        <a class="ug-div-btn" href="./studio.html?new=1&v=20261227d">+ Create Game</a>
+        <a class="ug-div-btn sec" href="./studio.html?v=20261227d">🛠 My Studio</a>
         <span class="ug-div-line" aria-hidden="true"></span>
       </div>
       <div class="grid" id="user-games-grid"></div>
@@ -1523,7 +1523,7 @@ function renderGameGraph() {
   }
   const gTitle = officialG ? officialG.title : ugObj.name;
   const gGenre = officialG ? officialG.genre : ('User Game · by @' + (ugObj.authorUser || 'creator'));
-  const gUrl = officialG ? ('./' + officialG.file + '?v=20261227c') : ('./play-user-game.html?id=' + encodeURIComponent(ugObj.id) + '&v=20261227c');
+  const gUrl = officialG ? ('./' + officialG.file + '?v=20261227d') : ('./play-user-game.html?id=' + encodeURIComponent(ugObj.id) + '&v=20261227d');
   const gCover = officialG
     ? officialG.cover
     : (ugObj.icon && ugObj.icon.startsWith('data:image/')
@@ -1855,7 +1855,7 @@ function openCreatorProfileModal(authorUid, authorUser, fallbackDisp, fallbackAv
           const ico = g.icon && g.icon.startsWith('data:image/') ? `<img src="${g.icon}" alt="" style="width:44px;height:32px;object-fit:cover;border-radius:6px">` : `<span style="font-size:22px">${ugEsc(g.icon || '🎮')}</span>`;
           return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1)">
             <div style="display:flex;align-items:center;gap:8px;min-width:0">${ico}<div style="min-width:0"><div style="font-weight:900;font-size:13.5px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${ugEsc(g.name)} ${hubGdWordHtml(g.rating)}</div><div style="font-size:11.5px;color:#94a3b8">▶ ${(ps.total || 0).toLocaleString()} plays${vs.pct != null ? (' · 👍 ' + vs.pct + '%') : ''}</div></div></div>
-            <a class="ug-am-btn" style="padding:5px 10px;font-size:12px" href="./play-user-game.html?id=${encodeURIComponent(g.id)}&v=20261227c">▶ Play</a>
+            <a class="ug-am-btn" style="padding:5px 10px;font-size:12px" href="./play-user-game.html?id=${encodeURIComponent(g.id)}&v=20261227d">▶ Play</a>
           </div>`;
         }).join('')
       : '<div style="font-size:12.5px;color:#94a3b8;text-align:center;padding:8px">No user-made games yet.</div>';
@@ -1968,7 +1968,7 @@ function renderTrending() {
     .map(g => {
       const ps = getGamePlays(g.id);
       const live = (window.UGAccount && UGAccount.getLiveGamePlayers) ? UGAccount.getLiveGamePlayers(g.id) : (ps.live || 0);
-      return { id: g.id, title: g.title, genre: g.genre, cover: g.cover, url: './' + g.file + '?v=20261227c', winCount: ps[trendWin] || 0, total: ps.total || 0, live, isUser: false, rating: '' };
+      return { id: g.id, title: g.title, genre: g.genre, cover: g.cover, url: './' + g.file + '?v=20261227d', winCount: ps[trendWin] || 0, total: ps.total || 0, live, isUser: false, rating: '' };
     });
   const userGames = (window.UGAccount && UGAccount.getUserGames) ? UGAccount.getUserGames() : [];
   const userItems = userGames
@@ -1979,7 +1979,7 @@ function renderTrending() {
       const cover = g.icon && g.icon.startsWith('data:image/')
         ? `<img class="ug-cover-img" src="${g.icon}" alt="">`
         : `<div class="ug-cover-emoji" style="font-size:28px">${ugEsc(g.icon || '🎮')}</div>`;
-      return { id: pid, title: g.name, genre: g.genre || 'User Game', cover, url: './play-user-game.html?id=' + encodeURIComponent(g.id) + '&v=20261227c', winCount: ps[trendWin] || 0, total: ps.total || 0, live: 0, isUser: true, authorUser: g.authorUser, rating: g.rating || '' };
+      return { id: pid, title: g.name, genre: g.genre || 'User Game', cover, url: './play-user-game.html?id=' + encodeURIComponent(g.id) + '&v=20261227d', winCount: ps[trendWin] || 0, total: ps.total || 0, live: 0, isUser: true, authorUser: g.authorUser, rating: g.rating || '' };
     });
 
   const ranked = officialItems.concat(userItems)
@@ -2044,7 +2044,7 @@ function renderUserGamesGrid() {
   }
   userGamesGrid.innerHTML = '';
   list.forEach((g, idx) => {
-    const playUrl = './play-user-game.html?id=' + encodeURIComponent(g.id) + '&v=20261227c';
+    const playUrl = './play-user-game.html?id=' + encodeURIComponent(g.id) + '&v=20261227d';
     const ps = getGamePlays('ug_' + g.id);
     const vs = UGAccount.getUserGameVoteStats ? UGAccount.getUserGameVoteStats(g.id) : { likes: 0, dislikes: 0, pct: null, myVote: 0 };
     const rating = (g.rating && ['featured', 'epic', 'legendary', 'mythic'].includes(g.rating)) ? g.rating : '';
@@ -2064,10 +2064,10 @@ function renderUserGamesGrid() {
           <button class="ug-abtn" data-ugrate="${ugEsc(g.id)}" style="border-color:#ffd400;color:#ffe44d" type="button">★ Rate</button>
           <button class="ug-abtn" data-ugaddv="${ugEsc(g.id)}" style="border-color:#2ee66b;color:#86efac" type="button">+ Votes</button>
           <button class="ug-abtn" data-ugseev="${ugEsc(g.id)}" style="border-color:#38e8ff;color:#aef7ff" type="button">See added votes</button>
-          <a class="ug-abtn" href="./studio.html?edit=${encodeURIComponent(g.id)}&v=20261227c" style="border-color:#60a5fa;color:#93c5fd;text-decoration:none">✎ Edit</a>
+          <a class="ug-abtn" href="./studio.html?edit=${encodeURIComponent(g.id)}&v=20261227d" style="border-color:#60a5fa;color:#93c5fd;text-decoration:none">✎ Edit</a>
           <button class="ug-abtn" data-ugdel="${ugEsc(g.id)}" style="border-color:#ff3b5c;color:#fda4af" type="button">✕ Delete</button>
         </div>`
-      : (isOwner ? `<div class="ug-adm-row"><a class="ug-abtn" href="./studio.html?edit=${encodeURIComponent(g.id)}&v=20261227c" style="border-color:#60a5fa;color:#93c5fd;text-decoration:none">✎ Edit in Studio</a><button class="ug-abtn" data-ugdel="${ugEsc(g.id)}" style="border-color:#ff3b5c;color:#fda4af" type="button">✕ Delete</button></div>` : '');
+      : (isOwner ? `<div class="ug-adm-row"><a class="ug-abtn" href="./studio.html?edit=${encodeURIComponent(g.id)}&v=20261227d" style="border-color:#60a5fa;color:#93c5fd;text-decoration:none">✎ Edit in Studio</a><button class="ug-abtn" data-ugdel="${ugEsc(g.id)}" style="border-color:#ff3b5c;color:#fda4af" type="button">✕ Delete</button></div>` : '');
 
     const card = document.createElement('article');
     card.className = 'card' + (rating ? (' gd-rated gd-' + rating) : '');
@@ -2146,7 +2146,7 @@ function render() {
   countPill.textContent = gameCount ? `${gameCount} Official + ${ugCnt} User Games` : 'Chat App';
   grid.innerHTML = '';
   list.forEach((g, idx) => {
-    const soloUrl = './' + g.file + '?v=20261227c';
+    const soloUrl = './' + g.file + '?v=20261227d';
     const ps = getGamePlays(g.id);
     const card = document.createElement('article');
     card.className = 'card';
@@ -2519,9 +2519,9 @@ render();
         </div>
         ${(() => {
           const myGames = UGAccount.getUserGamesByAuthor ? UGAccount.getUserGamesByAuthor(st.uid, st.user) : [];
-          if (!myGames.length) return `<div style="margin-top:10px;text-align:center"><a href="./studio.html?new=1&v=20261227c" style="color:#39ff14;font-weight:800;font-size:13px;text-decoration:none">✨ Create your first game in UltimateGames Studio &rarr;</a></div>`;
+          if (!myGames.length) return `<div style="margin-top:10px;text-align:center"><a href="./studio.html?new=1&v=20261227d" style="color:#39ff14;font-weight:800;font-size:13px;text-decoration:none">✨ Create your first game in UltimateGames Studio &rarr;</a></div>`;
           return `<div style="margin-top:12px"><div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#7dd3fc;margin-bottom:6px">Your Games (${myGames.length})</div>`
-            + myGames.map(g => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 9px;margin-bottom:5px;border-radius:9px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09)"><span style="font-weight:800;font-size:13px">${esc(g.name)}</span><span style="display:flex;gap:6px"><a href="./play-user-game.html?id=${encodeURIComponent(g.id)}&v=20261227c" style="color:#39ff14;font-weight:800;font-size:12px;text-decoration:none">▶ Play</a><a href="./studio.html?edit=${encodeURIComponent(g.id)}&v=20261227c" style="color:#00e5ff;font-weight:800;font-size:12px;text-decoration:none">✎ Edit</a></span></div>`).join('')
+            + myGames.map(g => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 9px;margin-bottom:5px;border-radius:9px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09)"><span style="font-weight:800;font-size:13px">${esc(g.name)}</span><span style="display:flex;gap:6px"><a href="./play-user-game.html?id=${encodeURIComponent(g.id)}&v=20261227d" style="color:#39ff14;font-weight:800;font-size:12px;text-decoration:none">▶ Play</a><a href="./studio.html?edit=${encodeURIComponent(g.id)}&v=20261227d" style="color:#00e5ff;font-weight:800;font-size:12px;text-decoration:none">✎ Edit</a></span></div>`).join('')
             + `</div>`;
         })()}
         <button class="ug-btn sec" id="ug-pub-back" type="button" style="margin-top:12px">← Back to Edit Profile</button>
