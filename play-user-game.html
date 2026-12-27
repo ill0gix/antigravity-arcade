@@ -44,13 +44,13 @@
   }
 </style>
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261227b"></script>
-<script src="./ug-account.js?v=20261227b"></script>
+<script src="./orb-wars-net.js?v=20261227c"></script>
+<script src="./ug-account.js?v=20261227c"></script>
 </head>
 <body>
 <header class="bar">
   <div class="bar-l">
-    <a class="btn" href="./index.html?v=20261227b">&larr; UltimateGames</a>
+    <a class="btn" href="./index.html?v=20261227c">&larr; UltimateGames</a>
     <span class="gtitle" id="g-title">Loading User Game...</span>
     <span class="creator" id="g-creator"></span>
     <button class="btn fol" id="btn-follow" type="button" style="display:none">+ Follow</button>
@@ -70,7 +70,7 @@
     <div>
       <h2 style="color:#fff;margin:0 0 8px">Game Not Found</h2>
       <p>This user-made game may still be syncing or was deleted.</p>
-      <a class="btn" href="./index.html?v=20261227b">&larr; Back to UltimateGames</a>
+      <a class="btn" href="./index.html?v=20261227c">&larr; Back to UltimateGames</a>
     </div>
   </div>
 </div>
@@ -119,7 +119,7 @@
     const editBtn = document.getElementById('btn-edit');
     if (st.signedIn && (isSelf || st.admin)) {
       editBtn.style.display = 'inline-flex';
-      editBtn.href = './studio.html?edit=' + encodeURIComponent(g.id) + '&v=20261227b';
+      editBtn.href = './studio.html?edit=' + encodeURIComponent(g.id) + '&v=20261227c';
     } else {
       editBtn.style.display = 'none';
     }

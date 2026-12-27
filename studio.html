@@ -128,21 +128,21 @@
   .modal-card h3 { margin: 0 0 8px; font-size: 19px; color: #ff3b5c; }
 </style>
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261227b"></script>
-<script src="./ug-account.js?v=20261227b"></script>
+<script src="./orb-wars-net.js?v=20261227c"></script>
+<script src="./ug-account.js?v=20261227c"></script>
 </head>
 <body>
 <div class="wrap">
   <header class="topbar">
     <div class="top-left">
-      <a class="back-btn" href="./index.html?v=20261227b">&larr; UltimateGames</a>
+      <a class="back-btn" href="./index.html?v=20261227c">&larr; UltimateGames</a>
       <h1 class="title">🛠 UltimateGames Studio</h1>
     </div>
     <div id="acc-pill" class="acc-pill">Loading account...</div>
   </header>
 
   <div id="signin-warn" class="panel" style="display:none;margin-bottom:14px;border-color:#ffd400">
-    <b style="color:#ffd400">Sign in required:</b> <a href="./index.html?v=20261227b" style="color:#00e5ff">Sign in on UltimateGames</a> to create, publish, and manage your games in the Studio!
+    <b style="color:#ffd400">Sign in required:</b> <a href="./index.html?v=20261227c" style="color:#00e5ff">Sign in on UltimateGames</a> to create, publish, and manage your games in the Studio!
   </div>
 
   <div class="layout">
@@ -199,12 +199,9 @@
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
           <button class="btn dim" id="btn-import-html" type="button">📂 Import .html File</button>
           <input type="file" id="html-file" accept=".html,.htm,text/html" style="display:none">
-          <button class="btn dim" data-tpl="canvas" type="button">✨ Canvas Template</button>
-          <button class="btn dim" data-tpl="clicker" type="button">🖱 Clicker Template</button>
-          <button class="btn dim" data-tpl="dodger" type="button">🕹 Dodger Template</button>
         </div>
       </div>
-      <textarea class="ta code" id="g-html" spellcheck="false" placeholder="Paste your complete HTML file here, or click a template above and type your own game script!"></textarea>
+      <textarea class="ta code" id="g-html" spellcheck="false" placeholder="Paste your complete HTML file here, or type your own game script!"></textarea>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px">
         <span id="code-size" style="font-size:12px;color:#94a3b8;font-weight:700">0.0 KB / 450 KB</span>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -240,99 +237,6 @@
 (() => {
   const esc = s => (window.UGAccount && UGAccount.esc) ? UGAccount.esc(s) : String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const PRESETS = ['🎮','🚀','⚡','🔥','👾','⚔️','🏎️','🧩','👻','🌟'];
-  const TEMPLATES = {
-    canvas: `<!DOCTYPE html>
-<html>
-<head>
-<meta charset="UTF-8">
-<style>
-  html,body{margin:0;height:100%;background:#070b18;overflow:hidden;font-family:system-ui;color:#fff}
-  canvas{display:block;width:100vw;height:100vh}
-</style>
-</head>
-<body>
-<canvas id="c"></canvas>
-<script>
-const c=document.getElementById('c'),x=c.getContext('2d');
-let W,H,px=200,py=200,score=0,tx=320,ty=220;
-function rs(){W=c.width=innerWidth;H=c.height=innerHeight}
-addEventListener('resize',rs);rs();
-c.addEventListener('pointermove',e=>{px=e.clientX;py=e.clientY});
-function loop(){
-  x.fillStyle='rgba(7,11,24,0.22)';x.fillRect(0,0,W,H);
-  x.fillStyle='#39ff14';x.beginPath();x.arc(tx,ty,16,0,7);x.fill();
-  x.fillStyle='#00e5ff';x.beginPath();x.arc(px,py,14,0,7);x.fill();
-  if(Math.hypot(px-tx,py-ty)<30){score++;tx=40+Math.random()*(W-80);ty=40+Math.random()*(H-80)}
-  x.fillStyle='#fff';x.font='900 22px system-ui';x.fillText('SCORE: '+score,18,36);
-  requestAnimationFrame(loop);
-}
-loop();
-<\/script>
-</body>
-</html>`,
-    clicker: `<!DOCTYPE html>
-<html>
-<head>
-<meta charset="UTF-8">
-<style>
-  body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0a0f24;color:#fff;font-family:system-ui;text-align:center}
-  button{cursor:pointer;font-size:26px;font-weight:900;padding:24px 40px;border-radius:999px;border:0;background:linear-gradient(90deg,#00e5ff,#a855f7);color:#041018;box-shadow:0 0 28px rgba(0,229,255,.55)}
-  button:active{transform:scale(.94)}
-</style>
-</head>
-<body>
-  <div>
-    <h1 id="sc" style="font-size:48px;margin:0 0 18px">0</h1>
-    <button id="b">⚡ CLICK ME!</button>
-    <p id="ps" style="color:#94a3b8;margin-top:16px">Power: +1 per click</p>
-    <button id="up" style="font-size:14px;padding:10px 18px;margin-top:8px">Upgrade (+1) — Cost: 10</button>
-  </div>
-<script>
-let s=0,p=1,cost=10;
-const sc=document.getElementById('sc'),up=document.getElementById('up'),ps=document.getElementById('ps');
-function ui(){sc.textContent=s.toLocaleString();ps.textContent='Power: +'+p+' per click';up.textContent='Upgrade (+1) — Cost: '+cost}
-document.getElementById('b').onclick=()=>{s+=p;ui()};
-up.onclick=()=>{if(s>=cost){s-=cost;p++;cost=Math.round(cost*1.7);ui()}};
-ui();
-<\/script>
-</body>
-</html>`,
-    dodger: `<!DOCTYPE html>
-<html>
-<head>
-<meta charset="UTF-8">
-<style>
-  html,body{margin:0;height:100%;background:#060916;overflow:hidden;font-family:system-ui;color:#fff}
-  canvas{display:block;width:100vw;height:100vh}
-</style>
-</head>
-<body>
-<canvas id="c"></canvas>
-<script>
-const c=document.getElementById('c'),x=c.getContext('2d');
-let W,H,px=300,obs=[],t=0,dead=false;
-function rs(){W=c.width=innerWidth;H=c.height=innerHeight;px=W/2}
-addEventListener('resize',rs);rs();
-c.addEventListener('pointermove',e=>{px=e.clientX});
-c.addEventListener('pointerdown',e=>{px=e.clientX;if(dead){obs=[];t=0;dead=false}});
-function loop(){
-  x.fillStyle='#060916';x.fillRect(0,0,W,H);
-  if(!dead){
-    t++;
-    if(t%18===0)obs.push({x:Math.random()*W,y:-20,v:4+Math.min(7,t/300),r:14+Math.random()*12});
-    for(const o of obs){o.y+=o.v;if(Math.hypot(o.x-px,o.y-(H-60))<o.r+14)dead=true}
-    obs=obs.filter(o=>o.y<H+40);
-  }
-  x.fillStyle='#ff3b5c';for(const o of obs){x.beginPath();x.arc(o.x,o.y,o.r,0,7);x.fill()}
-  x.fillStyle='#00e5ff';x.beginPath();x.arc(px,H-60,15,0,7);x.fill();
-  x.fillStyle='#fff';x.font='900 22px system-ui';x.fillText(dead?'GAME OVER — TAP TO RETRY ('+Math.floor(t/10)+')':'SCORE: '+Math.floor(t/10),18,36);
-  requestAnimationFrame(loop);
-}
-loop();
-<\/script>
-</body>
-</html>`
-  };
 
   let editingId = '';
   let curIcon = '🎮';
@@ -413,7 +317,7 @@ loop();
       accPill.innerHTML = `${UGAccount.badgeHtml(st.verified, st.vip, st.admin)}${UGAccount.avatarHtml(st.avatar, st.disp || st.user, 22)}<span>${esc(st.disp || st.user)}</span>`;
     } else {
       signinWarn.style.display = 'block';
-      accPill.innerHTML = `<span>Guest</span> · <a href="./index.html?v=20261227b" style="color:#00e5ff">Sign In</a>`;
+      accPill.innerHTML = `<span>Guest</span> · <a href="./index.html?v=20261227c" style="color:#00e5ff">Sign In</a>`;
     }
     const mine = st.signedIn ? UGAccount.getUserGamesByAuthor(st.uid, st.user) : [];
     myCnt.textContent = String(mine.length);
@@ -441,7 +345,7 @@ loop();
             </div>
           </div>
           <div class="my-acts">
-            <a class="btn go" href="./play-user-game.html?id=${encodeURIComponent(g.id)}&v=20261227b">▶ Play</a>
+            <a class="btn go" href="./play-user-game.html?id=${encodeURIComponent(g.id)}&v=20261227c">▶ Play</a>
             <button class="btn" data-ed="${esc(g.id)}" type="button">✎ Edit</button>
             <button class="btn warn" data-del="${esc(g.id)}" type="button">✕ Delete</button>
           </div>
@@ -511,16 +415,6 @@ loop();
     e.target.value = '';
   };
 
-  // Starter templates
-  document.querySelectorAll('[data-tpl]').forEach(b => {
-    b.onclick = () => {
-      gHtml.value = TEMPLATES[b.dataset.tpl] || '';
-      updateCodeSize();
-      edMsg.className = 'msg ok';
-      edMsg.textContent = 'Template loaded — edit the script however you like!';
-    };
-  });
-
   // Tab indentation in code textarea
   gHtml.addEventListener('keydown', e => {
     if (e.key === 'Tab') {
@@ -570,7 +464,7 @@ loop();
     }
     loadIntoEditor(res.game);
     edMsg.className = 'msg ok';
-    edMsg.innerHTML = `Saved & live on UltimateGames! <a href="./play-user-game.html?id=${encodeURIComponent(res.game.id)}&v=20261227b" style="color:#00e5ff;margin-left:8px">▶ Play Now &rarr;</a>`;
+    edMsg.innerHTML = `Saved & live on UltimateGames! <a href="./play-user-game.html?id=${encodeURIComponent(res.game.id)}&v=20261227c" style="color:#00e5ff;margin-left:8px">▶ Play Now &rarr;</a>`;
   };
 
   // Delete confirmation modal
