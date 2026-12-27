@@ -132,8 +132,8 @@
 </div>
 
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261225f"></script>
-<script src="./ug-account.js?v=20261225f"></script>
+<script src="./orb-wars-net.js?v=20261227a"></script>
+<script src="./ug-account.js?v=20261227a"></script>
 <script>
 (function () {
   'use strict';
@@ -293,7 +293,8 @@
           document.getElementById('ace').textContent = 'Only Admin accounts can unlock.';
           return;
         }
-        if (ic.value.trim() !== '67415589') {
+        const ok = UGAccount.verifyAccountCode ? await UGAccount.verifyAccountCode(ic.value.trim()) : false;
+        if (!ok) {
           document.getElementById('ace').textContent = 'Wrong admin code.';
           return;
         }

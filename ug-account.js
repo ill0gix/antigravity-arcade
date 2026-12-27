@@ -1078,6 +1078,28 @@
     return '';
   }
 
+  async function verifyAccountCode(rawCode) {
+    await init();
+    const code = String(rawCode || '').trim();
+    if (!/^[0-9]{1,8}$/.test(code) || !state.user || !uid) return false;
+    let ch = state.ch || '';
+    let gh = state.gh || '';
+    if ((!ch || !gh) && db) {
+      try {
+        const snap = await db.doc('profiles/' + uid).get();
+        if (snap && snap.exists) {
+          const pd = snap.data() || {};
+          if (!ch && pd.ch) ch = pd.ch;
+          if (!gh && pd.gh) gh = pd.gh;
+        }
+      } catch (_) {}
+    }
+    if (!ch && !gh) return false;
+    const chTry = ch ? await hashCode(uid, code) : '';
+    const ghTry = gh ? await hashCodeG(code) : '';
+    return !!((ch && ch === chTry) || (gh && gh === ghTry));
+  }
+
   async function signOut(opts) {
     opts = opts || {};
     await init();
@@ -2633,6 +2655,7 @@
     AVATAR_PRESETS,
     dedupeProfiles,
     signInOrCreate,
+    verifyAccountCode,
     updateProfileFields,
     signOut,
     onChange,
