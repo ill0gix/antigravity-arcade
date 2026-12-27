@@ -54,19 +54,21 @@
   }
 </style>
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261227f"></script>
-<script src="./ug-account.js?v=20261227f"></script>
+<script src="./orb-wars-net.js?v=20261227g"></script>
+<script src="./ug-account.js?v=20261227g"></script>
 </head>
 <body>
 <header class="bar">
   <div class="bar-l">
-    <a class="btn" href="./index.html?v=20261227f">&larr; UltimateGames</a>
+    <a class="btn" href="./index.html?v=20261227g">&larr; UltimateGames</a>
     <span class="gtitle" id="g-title">Loading User Game...</span>
     <span class="creator" id="g-creator"></span>
     <button class="btn fol" id="btn-follow" type="button" style="display:none">+ Follow</button>
   </div>
   <div class="bar-r">
     <span id="g-plays" style="font-size:12px;font-weight:800;color:#00e5ff">▶ 0</span>
+    <span class="pct-pill" id="save-pill" title="Your progress auto-saves locally and syncs to your account">💾 Auto-Save</span>
+    <button class="btn" id="btn-reset-save" type="button" title="Reset saved progress for this game">↺ Reset</button>
     <button class="btn" id="btn-like" type="button">👍 <span id="like-n">0</span></button>
     <button class="btn" id="btn-dis" type="button">👎 <span id="dis-n">0</span></button>
     <span class="pct-pill" id="pct-pill">No votes</span>
@@ -82,7 +84,7 @@
     <div>
       <h2 style="color:#fff;margin:0 0 8px">Game Not Found</h2>
       <p>This user-made game may still be syncing or was deleted.</p>
-      <a class="btn" href="./index.html?v=20261227f">&larr; Back to UltimateGames</a>
+      <a class="btn" href="./index.html?v=20261227g">&larr; Back to UltimateGames</a>
     </div>
   </div>
 </div>
@@ -94,54 +96,159 @@
   const esc = s => (window.UGAccount && UGAccount.esc) ? UGAccount.esc(s) : String(s || '');
   const frame = document.getElementById('game-frame');
   const emptyBox = document.getElementById('empty-box');
+  const savePill = document.getElementById('save-pill');
   let loadedHtml = null;
+  let loadedSaveT = 0;
+  let hasLocalWrite = false;
   let playCounted = false;
   let curGame = null;
+  let saveFlashTimer = null;
 
   document.getElementById('btn-hide-bar').onclick = () => document.body.classList.add('bar-hidden');
   document.getElementById('show-bar-btn').onclick = () => document.body.classList.remove('bar-hidden');
 
-  function buildSafeShim(gameId, initialData) {
-    const safeJson = JSON.stringify(initialData || {}).replace(/</g, '\\u003c');
+  function showSaveStatus(label, color) {
+    if (!savePill) return;
+    savePill.textContent = label;
+    savePill.style.color = color || '#94a3b8';
+    savePill.style.borderColor = color ? (color + '66') : 'rgba(255,255,255,.15)';
+  }
+
+  function flashSaved(synced) {
+    showSaveStatus(synced ? '💾 Synced' : '💾 Saved', '#4ade80');
+    if (saveFlashTimer) clearTimeout(saveFlashTimer);
+    saveFlashTimer = setTimeout(() => {
+      showSaveStatus(synced ? '💾 Synced' : '💾 Saved', '#94a3b8');
+    }, 1800);
+  }
+
+  function getSavedState(gameId) {
+    if (window.UGAccount && UGAccount.getUserGameSave) {
+      return UGAccount.getUserGameSave(gameId);
+    }
+    let ls = {};
+    try {
+      const s = localStorage.getItem('ug_ugame_ls_v1_' + gameId);
+      if (s) ls = JSON.parse(s) || {};
+    } catch (_) {}
+    return { ls, ss: {}, ck: {}, hash: '', t: Object.keys(ls).length ? 1 : 0, source: 'local' };
+  }
+
+  function buildSafeShim(gameId, initialSave) {
+    const safeSave = JSON.stringify({
+      ls: (initialSave && initialSave.ls) || {},
+      ss: (initialSave && initialSave.ss) || {},
+      ck: (initialSave && initialSave.ck) || {},
+      hash: (initialSave && initialSave.hash) || ''
+    }).replace(/</g, '\\u003c');
     const safeId = JSON.stringify(String(gameId || ''));
     return `<script>(function(){
-      function mkStore(init, persist){
-        const d = Object.assign(Object.create(null), init || {});
-        const sync = () => {
-          if (!persist) return;
-          try { parent.postMessage({ __ugGameLS: true, gid: ${safeId}, data: Object.assign({}, d) }, '*'); } catch(_) {}
+      const INIT = ${safeSave};
+      const lsData = Object.assign(Object.create(null), INIT.ls || {});
+      const ssData = Object.assign(Object.create(null), INIT.ss || {});
+      const ckData = Object.assign(Object.create(null), INIT.ck || {});
+      let curHash = typeof INIT.hash === 'string' ? INIT.hash : '';
+      let syncTimer = null;
+
+      function postSave(immediate){
+        if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
+        const send = () => {
+          try {
+            parent.postMessage({
+              __ugGameSave: true,
+              gid: ${safeId},
+              ls: Object.assign({}, lsData),
+              ss: Object.assign({}, ssData),
+              ck: Object.assign({}, ckData),
+              hash: curHash,
+              immediate: !!immediate
+            }, '*');
+          } catch(_) {}
         };
+        if (immediate) send();
+        else syncTimer = setTimeout(send, 120);
+      }
+
+      function mkStore(d){
         const api = {
           get length(){ return Object.keys(d).length; },
           key(i){ return Object.keys(d)[i] || null; },
           getItem(k){ return Object.prototype.hasOwnProperty.call(d, String(k)) ? d[String(k)] : null; },
-          setItem(k, v){ d[String(k)] = String(v); sync(); },
-          removeItem(k){ delete d[String(k)]; sync(); },
-          clear(){ for (const k of Object.keys(d)) delete d[k]; sync(); }
+          setItem(k, v){ d[String(k)] = String(v); postSave(false); },
+          removeItem(k){ delete d[String(k)]; postSave(false); },
+          clear(){ for (const k of Object.keys(d)) delete d[k]; postSave(false); }
         };
         return new Proxy(api, {
           get(t, p){ if (p in t) return typeof t[p] === 'function' ? t[p].bind(t) : t[p]; return Object.prototype.hasOwnProperty.call(d, String(p)) ? d[String(p)] : undefined; },
-          set(t, p, v){ if (p in t) return false; d[String(p)] = String(v); sync(); return true; },
-          deleteProperty(t, p){ delete d[String(p)]; sync(); return true; },
+          set(t, p, v){ if (p in t) return false; d[String(p)] = String(v); postSave(false); return true; },
+          deleteProperty(t, p){ delete d[String(p)]; postSave(false); return true; },
           ownKeys(){ return Object.keys(d); },
           getOwnPropertyDescriptor(t, p){ if (Object.prototype.hasOwnProperty.call(d, String(p))) return { enumerable: true, configurable: true, value: d[String(p)] }; return Object.getOwnPropertyDescriptor(t, p); }
         });
       }
+
       try { void window.localStorage; } catch(_) {
-        try { Object.defineProperty(window, 'localStorage', { value: mkStore(${safeJson}, true), configurable: true }); } catch(__) {}
+        try { Object.defineProperty(window, 'localStorage', { value: mkStore(lsData), configurable: true }); } catch(__) {}
       }
       try { void window.sessionStorage; } catch(_) {
-        try { Object.defineProperty(window, 'sessionStorage', { value: mkStore({}, false), configurable: true }); } catch(__) {}
+        try { Object.defineProperty(window, 'sessionStorage', { value: mkStore(ssData), configurable: true }); } catch(__) {}
       }
+      try { void document.cookie; } catch(_) {
+        try {
+          Object.defineProperty(document, 'cookie', {
+            configurable: true,
+            get(){ return Object.keys(ckData).map(k => k + '=' + ckData[k]).join('; '); },
+            set(str){
+              const parts = String(str || '').split(';');
+              const kv = (parts[0] || '').trim();
+              const eq = kv.indexOf('=');
+              if (eq <= 0) return;
+              const k = kv.slice(0, eq).trim();
+              const v = kv.slice(eq + 1).trim();
+              let expired = false;
+              for (let i = 1; i < parts.length; i++) {
+                const p = parts[i].trim().toLowerCase();
+                if (p.startsWith('max-age=')) { if (parseFloat(p.slice(8)) <= 0) expired = true; }
+                else if (p.startsWith('expires=')) { const dt = Date.parse(p.slice(8)); if (!isNaN(dt) && dt <= Date.now()) expired = true; }
+              }
+              if (expired) delete ckData[k];
+              else ckData[k] = v;
+              postSave(false);
+            }
+          });
+        } catch(__) {}
+      }
+
+      if (curHash && curHash.startsWith('#')) {
+        try { if (location.hash !== curHash) location.hash = curHash; } catch(_) {}
+      }
+      window.addEventListener('hashchange', () => {
+        try {
+          curHash = location.hash || '';
+          postSave(false);
+        } catch(_) {}
+      });
+      window.addEventListener('pagehide', () => postSave(true));
+      window.addEventListener('beforeunload', () => postSave(true));
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') postSave(true);
+      });
+      window.addEventListener('message', e => {
+        if (e && e.data && e.data.__ugFlushSave) postSave(true);
+      });
     })();<\/script>`;
   }
 
   function wrapUserGameHtml(rawHtml, gameId) {
-    let saved = {};
-    try {
-      const s = localStorage.getItem('ug_ugame_ls_v1_' + gameId);
-      if (s) saved = JSON.parse(s) || {};
-    } catch (_) {}
+    const saved = getSavedState(gameId);
+    loadedSaveT = saved.t || 0;
+    const hasData = (saved.ls && Object.keys(saved.ls).length) || (saved.ss && Object.keys(saved.ss).length) || (saved.ck && Object.keys(saved.ck).length) || !!saved.hash;
+    if (hasData) {
+      const signedIn = !!(window.UGAccount && UGAccount.getState && UGAccount.getState().signedIn);
+      showSaveStatus(signedIn ? '💾 Resumed (Synced)' : '💾 Resumed', '#00e5ff');
+    } else {
+      showSaveStatus('💾 Auto-Save', '#94a3b8');
+    }
     const shim = buildSafeShim(gameId, saved);
     const html = String(rawHtml || '<!DOCTYPE html><body>Empty game</body>');
     if (/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i, m => m + shim);
@@ -151,12 +258,55 @@
 
   window.addEventListener('message', e => {
     const m = e && e.data;
-    if (!m || !m.__ugGameLS || m.gid !== gid || typeof m.data !== 'object') return;
-    try {
-      const txt = JSON.stringify(m.data);
-      if (txt.length <= 200000) localStorage.setItem('ug_ugame_ls_v1_' + gid, txt);
-    } catch (_) {}
+    if (!m || m.gid !== gid) return;
+    if (m.__ugGameSave) {
+      hasLocalWrite = true;
+      const payload = { ls: m.ls || {}, ss: m.ss || {}, ck: m.ck || {}, hash: m.hash || '' };
+      if (window.UGAccount && UGAccount.saveUserGameProgress) {
+        UGAccount.saveUserGameProgress(gid, payload, !!m.immediate);
+        const signedIn = !!(UGAccount.getState && UGAccount.getState().signedIn);
+        flashSaved(signedIn);
+      } else {
+        try {
+          const txt = JSON.stringify(payload.ls || {});
+          if (txt.length <= 180000) localStorage.setItem('ug_ugame_ls_v1_' + gid, txt);
+        } catch (_) {}
+        flashSaved(false);
+      }
+      return;
+    }
+    if (m.__ugGameLS && typeof m.data === 'object') {
+      hasLocalWrite = true;
+      if (window.UGAccount && UGAccount.saveUserGameProgress) {
+        UGAccount.saveUserGameProgress(gid, { ls: m.data, ss: {}, ck: {}, hash: '' }, false);
+      }
+    }
   });
+
+  function requestIframeFlush() {
+    try { if (frame.contentWindow) frame.contentWindow.postMessage({ __ugFlushSave: true }, '*'); } catch (_) {}
+  }
+  window.addEventListener('pagehide', requestIframeFlush);
+  window.addEventListener('beforeunload', requestIframeFlush);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') requestIframeFlush();
+  });
+
+  document.getElementById('btn-reset-save').onclick = async () => {
+    const name = (curGame && curGame.name) ? curGame.name : 'this game';
+    if (!confirm(`Reset your saved progress in "${name}"? This restarts the game from the beginning.`)) return;
+    if (window.UGAccount && UGAccount.clearUserGameSave) {
+      await UGAccount.clearUserGameSave(gid);
+    } else {
+      try { localStorage.removeItem('ug_ugame_ls_v1_' + gid); } catch (_) {}
+    }
+    hasLocalWrite = false;
+    loadedSaveT = 0;
+    if (loadedHtml !== null) {
+      frame.srcdoc = wrapUserGameHtml(loadedHtml, gid);
+    }
+    showSaveStatus('💾 Reset', '#ffd400');
+  };
 
   frame.addEventListener('load', () => {
     try { frame.focus(); } catch (_) {}
@@ -261,6 +411,15 @@
     UGAccount.onPlaysChange(renderMeta);
     UGAccount.onFollowsChange(renderMeta);
     UGAccount.onUserGamesChange(renderMeta);
+    if (UGAccount.onUserGameSaveChange) {
+      UGAccount.onUserGameSaveChange(() => {
+        if (!curGame || loadedHtml === null || hasLocalWrite) return;
+        const latest = getSavedState(gid);
+        if (latest && latest.source === 'cloud' && latest.t > loadedSaveT) {
+          frame.srcdoc = wrapUserGameHtml(loadedHtml, gid);
+        }
+      });
+    }
   }
 })();
 </script>

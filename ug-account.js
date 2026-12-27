@@ -2507,6 +2507,131 @@
     return () => userGameListeners.delete(fn);
   }
 
+  // ---- Per-Account User-Game Save Persistence (ug_game_saves) ----
+  let userGameSaveDocs = {};
+  let userGameSavesWatching = false;
+  const userGameSaveListeners = new Set();
+  const userGameSaveTimers = new Map();
+
+  function saveUidKey() {
+    return (state.signedIn && state.uid) ? state.uid : 'guest';
+  }
+  function saveLocalKey(gid) {
+    return 'ug_ugame_save_v2_' + saveUidKey() + '_' + String(gid || '');
+  }
+  function notifyUserGameSaves(gid) {
+    userGameSaveListeners.forEach(fn => { try { fn(gid); } catch (_) {} });
+  }
+  function watchUserGameSaves() {
+    if (userGameSavesWatching || !db) return;
+    userGameSavesWatching = true;
+    try {
+      db.collection('ug_game_saves').onSnapshot(snap => {
+        const next = {};
+        snap.docs.forEach(d => {
+          const v = d.data();
+          if (v && v.gid && v.uid) next[v.uid + '__' + v.gid] = v;
+        });
+        userGameSaveDocs = next;
+        notifyUserGameSaves('');
+      });
+    } catch (_) {}
+  }
+  function normalizeSaveObj(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const ls = (raw.ls && typeof raw.ls === 'object') ? raw.ls : {};
+    const ss = (raw.ss && typeof raw.ss === 'object') ? raw.ss : {};
+    const ck = (raw.ck && typeof raw.ck === 'object') ? raw.ck : {};
+    const hash = typeof raw.hash === 'string' ? raw.hash : '';
+    const t = +raw.t || 0;
+    return { ls, ss, ck, hash, t };
+  }
+  function getUserGameSave(gid) {
+    const id = String(gid || '');
+    if (!id) return { ls: {}, ss: {}, ck: {}, hash: '', t: 0, source: 'empty' };
+    let localSave = null;
+    try {
+      const raw = localStorage.getItem(saveLocalKey(id));
+      if (raw) localSave = normalizeSaveObj(JSON.parse(raw));
+    } catch (_) {}
+    // Fallback migration from legacy v1 localStorage-only key
+    if (!localSave) {
+      try {
+        const legacy = localStorage.getItem('ug_ugame_ls_v1_' + id);
+        if (legacy) {
+          const parsed = JSON.parse(legacy);
+          if (parsed && typeof parsed === 'object' && Object.keys(parsed).length) {
+            localSave = { ls: parsed, ss: {}, ck: {}, hash: '', t: 1 };
+          }
+        }
+      } catch (_) {}
+    }
+    let cloudSave = null;
+    if (state.signedIn && state.uid) {
+      const doc = userGameSaveDocs[state.uid + '__' + id];
+      if (doc && !doc._deleted) cloudSave = normalizeSaveObj(doc);
+    }
+    if (cloudSave && (!localSave || cloudSave.t > localSave.t)) {
+      return Object.assign({}, cloudSave, { source: 'cloud' });
+    }
+    if (localSave) return Object.assign({}, localSave, { source: 'local' });
+    return { ls: {}, ss: {}, ck: {}, hash: '', t: 0, source: 'empty' };
+  }
+  function saveUserGameProgress(gid, payload, immediate) {
+    const id = String(gid || '');
+    if (!id || !payload || typeof payload !== 'object') return false;
+    const norm = normalizeSaveObj(Object.assign({}, payload, { t: Date.now() }));
+    if (!norm) return false;
+    let txt = '';
+    try {
+      txt = JSON.stringify(norm);
+    } catch (_) { return false; }
+    if (txt.length > 180000) return false;
+    try { localStorage.setItem(saveLocalKey(id), txt); } catch (_) {}
+    // Also mirror ls to legacy key for backwards compatibility
+    try {
+      const lsTxt = JSON.stringify(norm.ls || {});
+      if (lsTxt.length <= 180000) localStorage.setItem('ug_ugame_ls_v1_' + id, lsTxt);
+    } catch (_) {}
+
+    if (state.signedIn && state.uid && db) {
+      const uid = state.uid;
+      const docId = uid + '__' + id;
+      const doc = Object.assign({ id: docId, uid, gid: id }, norm);
+      userGameSaveDocs[docId] = doc;
+      const flush = () => {
+        userGameSaveTimers.delete(docId);
+        try { db.doc('ug_game_saves/' + docId).set(doc).catch(() => {}); } catch (_) {}
+      };
+      if (userGameSaveTimers.has(docId)) clearTimeout(userGameSaveTimers.get(docId));
+      if (immediate) flush();
+      else userGameSaveTimers.set(docId, setTimeout(flush, 900));
+    }
+    return true;
+  }
+  async function clearUserGameSave(gid) {
+    const id = String(gid || '');
+    if (!id) return;
+    try { localStorage.removeItem(saveLocalKey(id)); } catch (_) {}
+    try { localStorage.removeItem('ug_ugame_ls_v1_' + id); } catch (_) {}
+    if (state.signedIn && state.uid) {
+      const docId = state.uid + '__' + id;
+      if (userGameSaveTimers.has(docId)) {
+        clearTimeout(userGameSaveTimers.get(docId));
+        userGameSaveTimers.delete(docId);
+      }
+      delete userGameSaveDocs[docId];
+      if (db) await db.doc('ug_game_saves/' + docId).delete().catch(() => {});
+    }
+    notifyUserGameSaves(id);
+  }
+  function onUserGameSaveChange(fn) {
+    userGameSaveListeners.add(fn);
+    if (db) watchUserGameSaves();
+    else init().then(() => watchUserGameSaves());
+    return () => userGameSaveListeners.delete(fn);
+  }
+
   // Hook global announcements + DM notifications + auto play tracking + GamePoints HUD right after init()
   const _origInit = init;
   init = function () {
@@ -2517,6 +2642,7 @@
       watchGP();
       watchFollows();
       watchUserGames();
+      watchUserGameSaves();
       updateGPHud();
       try {
         const base = (window.location.pathname || '').split('/').pop().toLowerCase();
@@ -2958,6 +3084,10 @@
     adminRateUserGame,
     adminAddUserGameVotes,
     onUserGamesChange,
+    getUserGameSave,
+    saveUserGameProgress,
+    clearUserGameSave,
+    onUserGameSaveChange,
     getGP,
     fmtGP,
     gpIconHtml,
