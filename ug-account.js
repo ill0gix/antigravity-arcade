@@ -237,7 +237,9 @@
     'portal-defenders-td.html': 'Portal Defenders TD',
     'shape-siege.html': 'Shape Siege',
     'chat.html': 'UltimateChat',
-    'admin.html': 'Admin Panel'
+    'admin.html': 'Admin Panel',
+    'studio.html': 'Creator Studio',
+    'play-user-game.html': 'Playing User Game'
   };
 
   function getCurrentActivity() {
@@ -2230,6 +2232,276 @@
     } catch (_) {}
   }
 
+  // ---- Follow System (ug_follows) ----
+  let followDocs = [];
+  let followsWatched = false;
+  const followListeners = new Set();
+
+  function notifyFollows() {
+    followListeners.forEach(fn => { try { fn(); } catch (_) {} });
+  }
+
+  function watchFollows() {
+    if (!db || followsWatched) return;
+    followsWatched = true;
+    try {
+      db.collection('ug_follows').onSnapshot(snap => {
+        followDocs = snap.docs.map(d => d.data()).filter(x => x && !x._deleted && x.followerUid && x.targetUid);
+        notifyFollows();
+      }, () => {});
+    } catch (_) {}
+  }
+
+  function isFollowing(targetUid, targetUser) {
+    if (!state.user || !uid) return false;
+    const tKey = targetUser ? nk(targetUser) : '';
+    return followDocs.some(f => f.followerUid === uid && ((targetUid && f.targetUid === targetUid) || (tKey && f.targetUser && nk(f.targetUser) === tKey)));
+  }
+
+  function getFollowerCount(targetUid, targetUser) {
+    const tKey = targetUser ? nk(targetUser) : '';
+    const seen = new Set();
+    for (const f of followDocs) {
+      if ((targetUid && f.targetUid === targetUid) || (tKey && f.targetUser && nk(f.targetUser) === tKey)) {
+        seen.add(f.followerUid);
+      }
+    }
+    return seen.size;
+  }
+
+  function getFollowingCount(targetUid, targetUser) {
+    const tKey = targetUser ? nk(targetUser) : '';
+    const seen = new Set();
+    for (const f of followDocs) {
+      if ((targetUid && f.followerUid === targetUid) || (tKey && f.followerUser && nk(f.followerUser) === tKey)) {
+        seen.add(f.targetUid);
+      }
+    }
+    return seen.size;
+  }
+
+  async function toggleFollow(targetUid, targetUser) {
+    await init();
+    if (!state.user || !uid) return { err: 'Sign in first to follow creators.' };
+    if (state.banned) return { err: 'Banned accounts cannot follow.' };
+    if (!db) return { err: 'Online connection unavailable.' };
+    const tUid = targetUid || '';
+    const tUser = targetUser || '';
+    const tKey = nk(tUser);
+    if ((tUid && tUid === uid) || (tKey && tKey === nk(state.user))) return { err: 'You cannot follow yourself.' };
+    const existing = followDocs.find(f => f.followerUid === uid && ((tUid && f.targetUid === tUid) || (tKey && f.targetUser && nk(f.targetUser) === tKey)));
+    if (existing) {
+      const id = existing.id || (uid + '__' + existing.targetUid);
+      followDocs = followDocs.filter(f => f !== existing);
+      notifyFollows();
+      await db.doc('ug_follows/' + id).delete().catch(() => {});
+      return { ok: true, following: false };
+    }
+    const useTargetUid = tUid || ('u_' + tKey);
+    const id = uid + '__' + useTargetUid;
+    const doc = { id, followerUid: uid, followerUser: state.user, targetUid: useTargetUid, targetUser: tUser, t: Date.now() };
+    followDocs = [...followDocs.filter(f => f.id !== id), doc];
+    notifyFollows();
+    await db.doc('ug_follows/' + id).set(doc).catch(() => {});
+    return { ok: true, following: true };
+  }
+
+  function onFollowsChange(fn) {
+    followListeners.add(fn);
+    if (db) { watchFollows(); try { fn(); } catch (_) {} }
+    else init().then(() => { watchFollows(); try { fn(); } catch (_) {} });
+    return () => followListeners.delete(fn);
+  }
+
+  // ---- User-Made Games (user_games) & Like/Dislike Votes (ug_votes) ----
+  let userGameDocs = [];
+  let userVoteDocs = [];
+  let userGamesWatched = false;
+  const userGameListeners = new Set();
+
+  function notifyUserGames() {
+    userGameListeners.forEach(fn => { try { fn(getUserGames()); } catch (_) {} });
+  }
+
+  function watchUserGames() {
+    if (!db || userGamesWatched) return;
+    userGamesWatched = true;
+    try {
+      db.collection('user_games').onSnapshot(snap => {
+        userGameDocs = snap.docs
+          .map(d => d.data())
+          .filter(x => x && x.id && !x._deleted && x.status !== 'deleted')
+          .sort((a, b) => (b.createdAt || b.t || 0) - (a.createdAt || a.t || 0));
+        notifyUserGames();
+      }, () => {});
+    } catch (_) {}
+    try {
+      db.collection('ug_votes').onSnapshot(snap => {
+        userVoteDocs = snap.docs
+          .map(d => d.data())
+          .filter(x => x && !x._deleted && x.gid && x.uid && (x.v === 1 || x.v === -1));
+        notifyUserGames();
+      }, () => {});
+    } catch (_) {}
+  }
+
+  function getUserGames() {
+    return userGameDocs.slice();
+  }
+
+  function getUserGameById(id) {
+    return userGameDocs.find(g => g && g.id === id) || null;
+  }
+
+  function getUserGamesByAuthor(targetUid, targetUser) {
+    const tKey = targetUser ? nk(targetUser) : '';
+    return userGameDocs.filter(g => (targetUid && g.authorUid === targetUid) || (tKey && g.authorUser && nk(g.authorUser) === tKey));
+  }
+
+  function getUserGameVoteStats(gid) {
+    const g = getUserGameById(gid);
+    let realLikes = 0, realDislikes = 0, myVote = 0;
+    for (const v of userVoteDocs) {
+      if (v.gid !== gid) continue;
+      if (v.v === 1) realLikes++;
+      else if (v.v === -1) realDislikes++;
+      if (uid && v.uid === uid) myVote = v.v;
+    }
+    const addedLikes = Math.max(0, Math.round(+(g && g.addedLikes) || 0));
+    const addedDislikes = Math.max(0, Math.round(+(g && g.addedDislikes) || 0));
+    const likes = realLikes + addedLikes;
+    const dislikes = realDislikes + addedDislikes;
+    const total = likes + dislikes;
+    const pct = total > 0 ? Math.round((likes / total) * 100) : null;
+    return { likes, dislikes, realLikes, realDislikes, addedLikes, addedDislikes, total, pct, myVote };
+  }
+
+  async function saveUserGame(payload) {
+    await init();
+    if (!state.user || !uid) return { err: 'Sign in first to create or edit games.' };
+    if (state.banned) return { err: 'Banned accounts cannot publish games.' };
+    if (!db) return { err: 'Online connection unavailable.' };
+    const name = String((payload && payload.name) || '').trim().slice(0, 42);
+    const desc = String((payload && payload.desc) || '').trim().slice(0, 220);
+    const html = String((payload && payload.html) || '');
+    const icon = String((payload && payload.icon) || '').slice(0, 120000);
+    const genre = String((payload && payload.genre) || 'User Game').trim().slice(0, 24) || 'User Game';
+    if (name.length < 2) return { err: 'Enter a game name (at least 2 characters).' };
+    if (html.trim().length < 10) return { err: 'Paste or write your game HTML/script first.' };
+    if (html.length > 450000) return { err: 'HTML file is too large (max ~450 KB).' };
+    const now = Date.now();
+    const editId = payload && payload.id ? String(payload.id) : '';
+    const existing = editId ? getUserGameById(editId) : null;
+    if (existing) {
+      const isOwner = existing.authorUid === uid || (existing.authorUser && nk(existing.authorUser) === nk(state.user));
+      if (!isOwner && !isAdminAccount(state)) return { err: 'Only the creator or an Admin can edit this game.' };
+      const updated = Object.assign({}, existing, {
+        name, desc, genre, icon: icon || existing.icon || '', html,
+        updatedAt: now, t: now
+      });
+      userGameDocs = userGameDocs.map(x => x.id === existing.id ? updated : x);
+      notifyUserGames();
+      await db.doc('user_games/' + existing.id).set(updated).catch(() => {});
+      return { ok: true, game: updated };
+    }
+    const id = 'ug_' + now.toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+    const doc = {
+      id, name, desc, genre, icon, html,
+      authorUid: uid,
+      authorUser: state.user,
+      authorDisp: state.disp || state.user,
+      authorAvatar: state.avatar || '',
+      authorVer: !!state.verified,
+      authorVip: !!state.vip,
+      authorAdm: !!isAdminAccount(state),
+      rating: '',
+      ratedBy: '',
+      addedLikes: 0,
+      addedDislikes: 0,
+      createdAt: now,
+      updatedAt: now,
+      t: now
+    };
+    userGameDocs = [doc, ...userGameDocs];
+    notifyUserGames();
+    await db.doc('user_games/' + id).set(doc).catch(() => {});
+    return { ok: true, game: doc };
+  }
+
+  async function deleteUserGame(id) {
+    await init();
+    if (!state.user || !uid || !db) return { err: 'Sign in first.' };
+    const existing = getUserGameById(id);
+    if (!existing) return { err: 'Game not found.' };
+    const isOwner = existing.authorUid === uid || (existing.authorUser && nk(existing.authorUser) === nk(state.user));
+    if (!isOwner && !isAdminAccount(state)) return { err: 'Only the creator or an Admin can delete this game.' };
+    const delT = Math.max(Date.now(), (existing.t || 0) + 1);
+    userGameDocs = userGameDocs.filter(x => x.id !== id);
+    notifyUserGames();
+    await db.doc('user_games/' + id).set({ id, status: 'deleted', _deleted: true, deletedBy: state.user, t: delT }).catch(() => {});
+    return { ok: true };
+  }
+
+  async function voteUserGame(gid, dir) {
+    await init();
+    if (!state.user || !uid) return { err: 'Sign in first to like or dislike games.' };
+    if (state.banned) return { err: 'Banned accounts cannot vote.' };
+    if (!db || !gid) return { err: 'Online connection unavailable.' };
+    const v = dir >= 0 ? 1 : -1;
+    const id = gid + '__' + uid;
+    const existing = userVoteDocs.find(x => x.gid === gid && x.uid === uid);
+    if (existing && existing.v === v) {
+      userVoteDocs = userVoteDocs.filter(x => !(x.gid === gid && x.uid === uid));
+      notifyUserGames();
+      await db.doc('ug_votes/' + id).delete().catch(() => {});
+      return { ok: true, myVote: 0 };
+    }
+    const doc = { id, gid, uid, v, t: Date.now() };
+    userVoteDocs = [...userVoteDocs.filter(x => !(x.gid === gid && x.uid === uid)), doc];
+    notifyUserGames();
+    await db.doc('ug_votes/' + id).set(doc).catch(() => {});
+    return { ok: true, myVote: v };
+  }
+
+  async function adminRateUserGame(gid, rating) {
+    await init();
+    if (!state.user || !isAdminAccount(state) || !db) return { err: 'Admin only.' };
+    const existing = getUserGameById(gid);
+    if (!existing) return { err: 'Game not found.' };
+    const r = ['featured', 'epic', 'legendary', 'mythic'].includes(rating) ? rating : '';
+    const next = Object.assign({}, existing, { rating: r, ratedBy: r ? state.user : '', t: Date.now() });
+    userGameDocs = userGameDocs.map(x => x.id === gid ? next : x);
+    notifyUserGames();
+    await db.doc('user_games/' + gid).set(next).catch(() => {});
+    return { ok: true, game: next };
+  }
+
+  async function adminAddUserGameVotes(gid, addLikes, addDislikes) {
+    await init();
+    if (!state.user || !isAdminAccount(state) || !db) return { err: 'Admin only.' };
+    const existing = getUserGameById(gid);
+    if (!existing) return { err: 'Game not found.' };
+    const dl = Math.max(0, Math.round(+addLikes || 0));
+    const dd = Math.max(0, Math.round(+addDislikes || 0));
+    if (!dl && !dd) return { err: 'Enter a positive number of likes or dislikes to add.' };
+    const next = Object.assign({}, existing, {
+      addedLikes: Math.max(0, (+existing.addedLikes || 0) + dl),
+      addedDislikes: Math.max(0, (+existing.addedDislikes || 0) + dd),
+      t: Date.now()
+    });
+    userGameDocs = userGameDocs.map(x => x.id === gid ? next : x);
+    notifyUserGames();
+    await db.doc('user_games/' + gid).set(next).catch(() => {});
+    return { ok: true, game: next };
+  }
+
+  function onUserGamesChange(fn) {
+    userGameListeners.add(fn);
+    if (db) { watchUserGames(); try { fn(getUserGames()); } catch (_) {} }
+    else init().then(() => { watchUserGames(); try { fn(getUserGames()); } catch (_) {} });
+    return () => userGameListeners.delete(fn);
+  }
+
   // Hook global announcements + DM notifications + auto play tracking + GamePoints HUD right after init()
   const _origInit = init;
   init = function () {
@@ -2238,6 +2510,8 @@
       watchDirectMessages();
       watchPlays();
       watchGP();
+      watchFollows();
+      watchUserGames();
       updateGPHud();
       try {
         const base = (window.location.pathname || '').split('/').pop().toLowerCase();
@@ -2664,6 +2938,21 @@
     getGameSeries,
     getLiveGamePlayers,
     onPlaysChange,
+    isFollowing,
+    toggleFollow,
+    getFollowerCount,
+    getFollowingCount,
+    onFollowsChange,
+    getUserGames,
+    getUserGameById,
+    getUserGamesByAuthor,
+    getUserGameVoteStats,
+    saveUserGame,
+    deleteUserGame,
+    voteUserGame,
+    adminRateUserGame,
+    adminAddUserGameVotes,
+    onUserGamesChange,
     getGP,
     fmtGP,
     gpIconHtml,

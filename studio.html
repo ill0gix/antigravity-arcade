@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>UltimateGames Studio — Create & Edit User Games</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; min-height: 100%;
+    background: radial-gradient(circle at 18% 12%, #131c3a 0%, #070b18 52%, #040710 100%);
+    color: #e2e8f0;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 18px 18px 48px; }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    padding: 12px 16px; border-radius: 16px; margin-bottom: 16px;
+    background: rgba(10, 15, 32, 0.92); border: 1px solid rgba(0, 229, 255, 0.34);
+    box-shadow: 0 8px 26px rgba(0,0,0,0.45);
+  }
+  .top-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .back-btn {
+    text-decoration: none; color: #fff; font-weight: 800; font-size: 13px;
+    padding: 8px 13px; border-radius: 10px;
+    background: rgba(255,255,255,0.07); border: 1px solid rgba(0,229,255,0.4);
+  }
+  .back-btn:hover { background: rgba(0,229,255,0.18); }
+  .title {
+    margin: 0; font-size: 22px; font-weight: 900;
+    background: linear-gradient(90deg, #00e5ff, #a855f7, #39ff14);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .acc-pill {
+    display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 800;
+    padding: 6px 12px; border-radius: 999px;
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14);
+  }
+  .acc-pill .ug-av { width: 22px !important; height: 22px !important; }
+  .acc-pill svg { width: 15px !important; height: 15px !important; }
+  .layout { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 16px; align-items: start; }
+  @media (max-width: 920px) { .layout { grid-template-columns: 1fr; } }
+  .panel {
+    background: rgba(10, 15, 32, 0.92); border: 1px solid rgba(0, 229, 255, 0.28);
+    border-radius: 16px; padding: 15px; box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+  }
+  .panel h2 { margin: 0 0 10px; font-size: 16px; font-weight: 900; color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .btn {
+    cursor: pointer; border: 1px solid rgba(0, 229, 255, 0.45);
+    background: rgba(0, 229, 255, 0.14); color: #fff;
+    padding: 8px 13px; border-radius: 10px; font: 800 12.5px system-ui, sans-serif;
+    display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
+    transition: transform .12s, filter .12s, background .12s;
+  }
+  .btn:hover { filter: brightness(1.14); transform: translateY(-1px); }
+  .btn.go { background: linear-gradient(90deg, #00e5ff, #39ff14); color: #041018; border-color: transparent; }
+  .btn.purp { background: linear-gradient(90deg, #a855f7, #ec4899); color: #fff; border-color: transparent; }
+  .btn.warn { background: rgba(255, 59, 92, 0.16); border-color: rgba(255, 59, 92, 0.55); color: #fda4af; }
+  .btn.dim { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.16); color: #cbd5e1; }
+  .my-list { display: flex; flex-direction: column; gap: 10px; max-height: 74vh; overflow-y: auto; }
+  .my-card {
+    display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 12px;
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);
+  }
+  .my-card.active { border-color: #00e5ff; background: rgba(0,229,255,0.1); }
+  .my-head { display: flex; gap: 10px; align-items: center; }
+  .my-ico {
+    width: 56px; height: 40px; border-radius: 8px; overflow: hidden; flex-shrink: 0;
+    background: #070b18; border: 1px solid rgba(255,255,255,0.14);
+    display: grid; place-items: center; font-size: 22px;
+  }
+  .my-ico img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .my-title { font-weight: 900; font-size: 14px; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .my-meta { font-size: 11.5px; color: #94a3b8; display: flex; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
+  .my-acts { display: flex; gap: 6px; flex-wrap: wrap; }
+  .my-acts .btn { padding: 5px 9px; font-size: 11.5px; }
+  .lbl { display: block; font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: #94a3b8; margin: 10px 0 5px; }
+  .in, .sel, .ta {
+    width: 100%; background: rgba(6, 10, 22, 0.96); color: #fff;
+    border: 1px solid rgba(0, 229, 255, 0.34); border-radius: 10px;
+    padding: 9px 12px; font: 600 13.5px system-ui, sans-serif; outline: none;
+  }
+  .in:focus, .sel:focus, .ta:focus { border-color: #00e5ff; box-shadow: 0 0 12px rgba(0,229,255,0.22); }
+  .ta.code {
+    min-height: 290px; resize: vertical;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12.5px; line-height: 1.45; tab-size: 2; color: #a5f3fc;
+  }
+  .row2 { display: grid; grid-template-columns: 1fr 180px; gap: 10px; }
+  @media (max-width: 600px) { .row2 { grid-template-columns: 1fr; } }
+  .icon-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .icon-prev {
+    width: 96px; height: 60px; border-radius: 10px; overflow: hidden; flex-shrink: 0;
+    background: #060a18; border: 1px solid rgba(0,229,255,0.4);
+    display: grid; place-items: center; font-size: 30px;
+  }
+  .icon-prev img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .preset-ico {
+    cursor: pointer; width: 34px; height: 34px; border-radius: 8px; font-size: 18px;
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14);
+    display: grid; place-items: center;
+  }
+  .preset-ico:hover { border-color: #00e5ff; background: rgba(0,229,255,0.18); }
+  .code-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 12px 0 6px; }
+  .preview-box {
+    margin-top: 14px; border-radius: 12px; overflow: hidden;
+    border: 1px solid rgba(0,229,255,0.38); background: #000; display: none;
+  }
+  .preview-box.open { display: block; }
+  .preview-head {
+    display: flex; align-items: center; justify-content: space-between; padding: 7px 12px;
+    background: rgba(10,15,32,0.95); font-size: 12px; font-weight: 800; color: #00e5ff;
+  }
+  #preview-frame { width: 100%; height: 380px; border: 0; background: #000; display: block; }
+  .msg { margin-top: 10px; font-size: 13px; font-weight: 800; min-height: 18px; }
+  .msg.err { color: #fca5a5; }
+  .msg.ok { color: #4ade80; }
+  .modal-bg {
+    position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center;
+    background: rgba(3, 6, 16, 0.82); backdrop-filter: blur(6px); padding: 16px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal-card {
+    width: min(420px, 95vw); padding: 20px; border-radius: 16px; text-align: center;
+    background: rgba(11, 16, 34, 0.98); border: 1px solid rgba(255, 59, 92, 0.55);
+    box-shadow: 0 18px 46px rgba(0,0,0,0.65);
+  }
+  .modal-card h3 { margin: 0 0 8px; font-size: 19px; color: #ff3b5c; }
+</style>
+<script src="./vendor/peerjs.min.js"></script>
+<script src="./orb-wars-net.js?v=20261227b"></script>
+<script src="./ug-account.js?v=20261227b"></script>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="top-left">
+      <a class="back-btn" href="./index.html?v=20261227b">&larr; UltimateGames</a>
+      <h1 class="title">🛠 UltimateGames Studio</h1>
+    </div>
+    <div id="acc-pill" class="acc-pill">Loading account...</div>
+  </header>
+
+  <div id="signin-warn" class="panel" style="display:none;margin-bottom:14px;border-color:#ffd400">
+    <b style="color:#ffd400">Sign in required:</b> <a href="./index.html?v=20261227b" style="color:#00e5ff">Sign in on UltimateGames</a> to create, publish, and manage your games in the Studio!
+  </div>
+
+  <div class="layout">
+    <aside class="panel">
+      <h2>
+        <span>📁 My Games (<span id="my-cnt">0</span>)</span>
+        <button class="btn go" id="btn-new" type="button">+ New</button>
+      </h2>
+      <div class="my-list" id="my-list">
+        <div style="font-size:12.5px;color:#94a3b8;padding:10px 2px">No games yet. Create your first game on the right!</div>
+      </div>
+    </aside>
+
+    <main class="panel">
+      <h2>
+        <span id="ed-heading">✨ Create New User Game</span>
+        <span id="ed-badge" style="font-size:12px;color:#94a3b8;font-weight:700"></span>
+      </h2>
+
+      <div class="row2">
+        <div>
+          <label class="lbl" for="g-name">Game Name</label>
+          <input class="in" id="g-name" maxlength="42" placeholder="e.g. Neon Space Blaster">
+        </div>
+        <div>
+          <label class="lbl" for="g-genre">Category</label>
+          <select class="sel" id="g-genre">
+            <option value="User Game">User Game</option>
+            <option value="Action">Action</option>
+            <option value="Arcade">Arcade</option>
+            <option value="Puzzle">Puzzle</option>
+            <option value="Strategy">Strategy</option>
+            <option value="Horror">Horror</option>
+            <option value="Sandbox">Sandbox</option>
+            <option value="Clicker">Clicker</option>
+            <option value="Platformer">Platformer</option>
+          </select>
+        </div>
+      </div>
+
+      <label class="lbl" for="g-desc">Description</label>
+      <input class="in" id="g-desc" maxlength="220" placeholder="Tell players what your game is about and how to play!">
+
+      <label class="lbl">Game Icon / Cover</label>
+      <div class="icon-row">
+        <div class="icon-prev" id="ico-prev">🎮</div>
+        <button class="btn" id="btn-ico-file" type="button">🖼 Upload Image</button>
+        <input type="file" id="ico-file" accept="image/*" style="display:none">
+        <div id="ico-presets" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+      </div>
+
+      <div class="code-bar">
+        <label class="lbl" for="g-html" style="margin:0">Game HTML / Script (Paste HTML File or Type Your Own!)</label>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <button class="btn dim" id="btn-import-html" type="button">📂 Import .html File</button>
+          <input type="file" id="html-file" accept=".html,.htm,text/html" style="display:none">
+          <button class="btn dim" data-tpl="canvas" type="button">✨ Canvas Template</button>
+          <button class="btn dim" data-tpl="clicker" type="button">🖱 Clicker Template</button>
+          <button class="btn dim" data-tpl="dodger" type="button">🕹 Dodger Template</button>
+        </div>
+      </div>
+      <textarea class="ta code" id="g-html" spellcheck="false" placeholder="Paste your complete HTML file here, or click a template above and type your own game script!"></textarea>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px">
+        <span id="code-size" style="font-size:12px;color:#94a3b8;font-weight:700">0.0 KB / 450 KB</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn purp" id="btn-preview" type="button">▶ Live Preview</button>
+          <button class="btn go" id="btn-publish" type="button">🚀 Publish Game</button>
+        </div>
+      </div>
+      <div class="msg" id="ed-msg"></div>
+
+      <div class="preview-box" id="preview-box">
+        <div class="preview-head">
+          <span>▶ LIVE SANDBOX PREVIEW</span>
+          <button class="btn dim" id="btn-close-prev" type="button" style="padding:3px 9px;font-size:11px">✕ Close</button>
+        </div>
+        <iframe id="preview-frame" sandbox="allow-scripts allow-pointer-lock allow-modals"></iframe>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="modal-bg" id="del-modal">
+  <div class="modal-card">
+    <h3>DELETE GAME?</h3>
+    <p id="del-msg" style="font-size:13.5px;color:#cbd5e1;margin:8px 0 16px"></p>
+    <div style="display:flex;gap:10px;justify-content:center">
+      <button class="btn warn" id="del-yes" type="button">🗑 YES, DELETE</button>
+      <button class="btn dim" id="del-no" type="button">CANCEL</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const esc = s => (window.UGAccount && UGAccount.esc) ? UGAccount.esc(s) : String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const PRESETS = ['🎮','🚀','⚡','🔥','👾','⚔️','🏎️','🧩','👻','🌟'];
+  const TEMPLATES = {
+    canvas: `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+  html,body{margin:0;height:100%;background:#070b18;overflow:hidden;font-family:system-ui;color:#fff}
+  canvas{display:block;width:100vw;height:100vh}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');
+let W,H,px=200,py=200,score=0,tx=320,ty=220;
+function rs(){W=c.width=innerWidth;H=c.height=innerHeight}
+addEventListener('resize',rs);rs();
+c.addEventListener('pointermove',e=>{px=e.clientX;py=e.clientY});
+function loop(){
+  x.fillStyle='rgba(7,11,24,0.22)';x.fillRect(0,0,W,H);
+  x.fillStyle='#39ff14';x.beginPath();x.arc(tx,ty,16,0,7);x.fill();
+  x.fillStyle='#00e5ff';x.beginPath();x.arc(px,py,14,0,7);x.fill();
+  if(Math.hypot(px-tx,py-ty)<30){score++;tx=40+Math.random()*(W-80);ty=40+Math.random()*(H-80)}
+  x.fillStyle='#fff';x.font='900 22px system-ui';x.fillText('SCORE: '+score,18,36);
+  requestAnimationFrame(loop);
+}
+loop();
+<\/script>
+</body>
+</html>`,
+    clicker: `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+  body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0a0f24;color:#fff;font-family:system-ui;text-align:center}
+  button{cursor:pointer;font-size:26px;font-weight:900;padding:24px 40px;border-radius:999px;border:0;background:linear-gradient(90deg,#00e5ff,#a855f7);color:#041018;box-shadow:0 0 28px rgba(0,229,255,.55)}
+  button:active{transform:scale(.94)}
+</style>
+</head>
+<body>
+  <div>
+    <h1 id="sc" style="font-size:48px;margin:0 0 18px">0</h1>
+    <button id="b">⚡ CLICK ME!</button>
+    <p id="ps" style="color:#94a3b8;margin-top:16px">Power: +1 per click</p>
+    <button id="up" style="font-size:14px;padding:10px 18px;margin-top:8px">Upgrade (+1) — Cost: 10</button>
+  </div>
+<script>
+let s=0,p=1,cost=10;
+const sc=document.getElementById('sc'),up=document.getElementById('up'),ps=document.getElementById('ps');
+function ui(){sc.textContent=s.toLocaleString();ps.textContent='Power: +'+p+' per click';up.textContent='Upgrade (+1) — Cost: '+cost}
+document.getElementById('b').onclick=()=>{s+=p;ui()};
+up.onclick=()=>{if(s>=cost){s-=cost;p++;cost=Math.round(cost*1.7);ui()}};
+ui();
+<\/script>
+</body>
+</html>`,
+    dodger: `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+  html,body{margin:0;height:100%;background:#060916;overflow:hidden;font-family:system-ui;color:#fff}
+  canvas{display:block;width:100vw;height:100vh}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');
+let W,H,px=300,obs=[],t=0,dead=false;
+function rs(){W=c.width=innerWidth;H=c.height=innerHeight;px=W/2}
+addEventListener('resize',rs);rs();
+c.addEventListener('pointermove',e=>{px=e.clientX});
+c.addEventListener('pointerdown',e=>{px=e.clientX;if(dead){obs=[];t=0;dead=false}});
+function loop(){
+  x.fillStyle='#060916';x.fillRect(0,0,W,H);
+  if(!dead){
+    t++;
+    if(t%18===0)obs.push({x:Math.random()*W,y:-20,v:4+Math.min(7,t/300),r:14+Math.random()*12});
+    for(const o of obs){o.y+=o.v;if(Math.hypot(o.x-px,o.y-(H-60))<o.r+14)dead=true}
+    obs=obs.filter(o=>o.y<H+40);
+  }
+  x.fillStyle='#ff3b5c';for(const o of obs){x.beginPath();x.arc(o.x,o.y,o.r,0,7);x.fill()}
+  x.fillStyle='#00e5ff';x.beginPath();x.arc(px,H-60,15,0,7);x.fill();
+  x.fillStyle='#fff';x.font='900 22px system-ui';x.fillText(dead?'GAME OVER — TAP TO RETRY ('+Math.floor(t/10)+')':'SCORE: '+Math.floor(t/10),18,36);
+  requestAnimationFrame(loop);
+}
+loop();
+<\/script>
+</body>
+</html>`
+  };
+
+  let editingId = '';
+  let curIcon = '🎮';
+  let pendingDelId = '';
+  let initialEditApplied = false;
+
+  const gName = document.getElementById('g-name');
+  const gGenre = document.getElementById('g-genre');
+  const gDesc = document.getElementById('g-desc');
+  const gHtml = document.getElementById('g-html');
+  const icoPrev = document.getElementById('ico-prev');
+  const codeSize = document.getElementById('code-size');
+  const edHeading = document.getElementById('ed-heading');
+  const edBadge = document.getElementById('ed-badge');
+  const edMsg = document.getElementById('ed-msg');
+  const btnPublish = document.getElementById('btn-publish');
+  const myList = document.getElementById('my-list');
+  const myCnt = document.getElementById('my-cnt');
+  const accPill = document.getElementById('acc-pill');
+  const signinWarn = document.getElementById('signin-warn');
+  const previewBox = document.getElementById('preview-box');
+  const previewFrame = document.getElementById('preview-frame');
+
+  function renderIconPreview() {
+    if (curIcon && curIcon.startsWith('data:image/')) {
+      icoPrev.innerHTML = `<img src="${curIcon}" alt="icon">`;
+    } else {
+      icoPrev.textContent = curIcon || '🎮';
+    }
+  }
+
+  function updateCodeSize() {
+    const kb = (gHtml.value.length / 1024).toFixed(1);
+    codeSize.textContent = `${kb} KB / 450 KB`;
+    codeSize.style.color = gHtml.value.length > 450000 ? '#f87171' : '#94a3b8';
+  }
+
+  function resetEditor() {
+    editingId = '';
+    curIcon = '🎮';
+    gName.value = '';
+    gGenre.value = 'User Game';
+    gDesc.value = '';
+    gHtml.value = '';
+    edHeading.textContent = '✨ Create New User Game';
+    edBadge.textContent = '';
+    btnPublish.textContent = '🚀 Publish Game';
+    edMsg.textContent = '';
+    renderIconPreview();
+    updateCodeSize();
+    renderMyGames();
+  }
+
+  function loadIntoEditor(g) {
+    if (!g) return;
+    editingId = g.id;
+    curIcon = g.icon || '🎮';
+    gName.value = g.name || '';
+    gGenre.value = g.genre || 'User Game';
+    gDesc.value = g.desc || '';
+    gHtml.value = g.html || '';
+    const st = UGAccount.getState();
+    const isOther = st.user && g.authorUser && UGAccount.nk(g.authorUser) !== UGAccount.nk(st.user);
+    edHeading.textContent = isOther ? `🛡 Admin Editing: ${g.name}` : `✎ Editing: ${g.name}`;
+    edBadge.textContent = `by @${g.authorUser || 'creator'}`;
+    btnPublish.textContent = '💾 Save Changes';
+    edMsg.textContent = '';
+    renderIconPreview();
+    updateCodeSize();
+    renderMyGames();
+  }
+
+  function renderMyGames() {
+    if (!window.UGAccount) return;
+    const st = UGAccount.getState();
+    if (st.signedIn) {
+      signinWarn.style.display = 'none';
+      accPill.innerHTML = `${UGAccount.badgeHtml(st.verified, st.vip, st.admin)}${UGAccount.avatarHtml(st.avatar, st.disp || st.user, 22)}<span>${esc(st.disp || st.user)}</span>`;
+    } else {
+      signinWarn.style.display = 'block';
+      accPill.innerHTML = `<span>Guest</span> · <a href="./index.html?v=20261227b" style="color:#00e5ff">Sign In</a>`;
+    }
+    const mine = st.signedIn ? UGAccount.getUserGamesByAuthor(st.uid, st.user) : [];
+    myCnt.textContent = String(mine.length);
+    if (!mine.length) {
+      myList.innerHTML = `<div style="font-size:12.5px;color:#94a3b8;padding:10px 2px">${st.signedIn ? 'No games published yet. Paste HTML or write a script to publish your first game!' : 'Sign in to see and manage your games.'}</div>`;
+      return;
+    }
+    const stats = UGAccount.getPlayStats ? UGAccount.getPlayStats() : {};
+    myList.innerHTML = mine.map(g => {
+      const ps = (stats && stats['ug_' + g.id]) || { total: 0 };
+      const vs = UGAccount.getUserGameVoteStats(g.id);
+      const ico = g.icon && g.icon.startsWith('data:image/') ? `<img src="${g.icon}" alt="">` : esc(g.icon || '🎮');
+      const pctTxt = vs.pct != null ? `👍 ${vs.pct}%` : 'No votes';
+      return `
+        <div class="my-card${editingId === g.id ? ' active' : ''}">
+          <div class="my-head">
+            <div class="my-ico">${ico}</div>
+            <div style="min-width:0;flex:1">
+              <div class="my-title">${esc(g.name)}</div>
+              <div class="my-meta">
+                <span>▶ ${(ps.total || 0).toLocaleString()}</span>
+                <span>${pctTxt}</span>
+                ${g.rating ? `<b style="color:#ffd400">${g.rating.toUpperCase()}</b>` : ''}
+              </div>
+            </div>
+          </div>
+          <div class="my-acts">
+            <a class="btn go" href="./play-user-game.html?id=${encodeURIComponent(g.id)}&v=20261227b">▶ Play</a>
+            <button class="btn" data-ed="${esc(g.id)}" type="button">✎ Edit</button>
+            <button class="btn warn" data-del="${esc(g.id)}" type="button">✕ Delete</button>
+          </div>
+        </div>`;
+    }).join('');
+    myList.querySelectorAll('[data-ed]').forEach(b => {
+      b.onclick = () => loadIntoEditor(UGAccount.getUserGameById(b.dataset.ed));
+    });
+    myList.querySelectorAll('[data-del]').forEach(b => {
+      b.onclick = () => {
+        const g = UGAccount.getUserGameById(b.dataset.del);
+        if (!g) return;
+        pendingDelId = g.id;
+        document.getElementById('del-msg').innerHTML = `Are you sure you want to permanently delete "<b>${esc(g.name)}</b>"?`;
+        document.getElementById('del-modal').classList.add('open');
+      };
+    });
+  }
+
+  // Icon presets
+  document.getElementById('ico-presets').innerHTML = PRESETS.map(e => `<button class="preset-ico" data-ico="${e}" type="button">${e}</button>`).join('');
+  document.getElementById('ico-presets').addEventListener('click', e => {
+    const b = e.target.closest('[data-ico]');
+    if (!b) return;
+    curIcon = b.dataset.ico;
+    renderIconPreview();
+  });
+
+  // Upload icon image (auto-compressed to crisp 256x144 JPEG)
+  document.getElementById('btn-ico-file').onclick = () => document.getElementById('ico-file').click();
+  document.getElementById('ico-file').onchange = e => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const cv = document.createElement('canvas');
+        cv.width = 256; cv.height = 144;
+        const cx = cv.getContext('2d');
+        const scale = Math.max(256 / img.width, 144 / img.height);
+        const w = img.width * scale, h = img.height * scale;
+        cx.drawImage(img, (256 - w) / 2, (144 - h) / 2, w, h);
+        curIcon = cv.toDataURL('image/jpeg', 0.78);
+        renderIconPreview();
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(f);
+    e.target.value = '';
+  };
+
+  // Import .html file
+  document.getElementById('btn-import-html').onclick = () => document.getElementById('html-file').click();
+  document.getElementById('html-file').onchange = e => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      gHtml.value = String(reader.result || '');
+      if (!gName.value.trim()) gName.value = f.name.replace(/\.(html?|txt)$/i, '').slice(0, 42);
+      updateCodeSize();
+      edMsg.className = 'msg ok';
+      edMsg.textContent = `Loaded "${f.name}"! Click Live Preview or Publish Game.`;
+    };
+    reader.readAsText(f);
+    e.target.value = '';
+  };
+
+  // Starter templates
+  document.querySelectorAll('[data-tpl]').forEach(b => {
+    b.onclick = () => {
+      gHtml.value = TEMPLATES[b.dataset.tpl] || '';
+      updateCodeSize();
+      edMsg.className = 'msg ok';
+      edMsg.textContent = 'Template loaded — edit the script however you like!';
+    };
+  });
+
+  // Tab indentation in code textarea
+  gHtml.addEventListener('keydown', e => {
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      const s = gHtml.selectionStart, end = gHtml.selectionEnd;
+      gHtml.value = gHtml.value.slice(0, s) + '  ' + gHtml.value.slice(end);
+      gHtml.selectionStart = gHtml.selectionEnd = s + 2;
+      updateCodeSize();
+    }
+  });
+  gHtml.addEventListener('input', updateCodeSize);
+
+  document.getElementById('btn-new').onclick = resetEditor;
+
+  // Live Preview
+  document.getElementById('btn-preview').onclick = () => {
+    if (!gHtml.value.trim()) {
+      edMsg.className = 'msg err';
+      edMsg.textContent = 'Paste or write your game HTML first to preview it.';
+      return;
+    }
+    previewFrame.srcdoc = gHtml.value;
+    previewBox.classList.add('open');
+    previewBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  };
+  document.getElementById('btn-close-prev').onclick = () => {
+    previewBox.classList.remove('open');
+    previewFrame.srcdoc = '';
+  };
+
+  // Publish / Save
+  btnPublish.onclick = async () => {
+    edMsg.className = 'msg';
+    edMsg.textContent = 'Saving...';
+    const res = await UGAccount.saveUserGame({
+      id: editingId || '',
+      name: gName.value,
+      desc: gDesc.value,
+      genre: gGenre.value,
+      icon: curIcon,
+      html: gHtml.value
+    });
+    if (res.err) {
+      edMsg.className = 'msg err';
+      edMsg.textContent = res.err;
+      return;
+    }
+    loadIntoEditor(res.game);
+    edMsg.className = 'msg ok';
+    edMsg.innerHTML = `Saved & live on UltimateGames! <a href="./play-user-game.html?id=${encodeURIComponent(res.game.id)}&v=20261227b" style="color:#00e5ff;margin-left:8px">▶ Play Now &rarr;</a>`;
+  };
+
+  // Delete confirmation modal
+  document.getElementById('del-no').onclick = () => {
+    pendingDelId = '';
+    document.getElementById('del-modal').classList.remove('open');
+  };
+  document.getElementById('del-yes').onclick = async () => {
+    const id = pendingDelId;
+    pendingDelId = '';
+    document.getElementById('del-modal').classList.remove('open');
+    if (!id) return;
+    await UGAccount.deleteUserGame(id);
+    if (editingId === id) resetEditor();
+    renderMyGames();
+  };
+
+  renderIconPreview();
+  updateCodeSize();
+
+  if (window.UGAccount) {
+    UGAccount.onChange(renderMyGames);
+    UGAccount.onPlaysChange(renderMyGames);
+    UGAccount.onUserGamesChange(() => {
+      renderMyGames();
+      if (!initialEditApplied) {
+        const params = new URLSearchParams(location.search);
+        const editParam = params.get('edit');
+        if (editParam) {
+          const found = UGAccount.getUserGameById(editParam);
+          if (found) {
+            initialEditApplied = true;
+            loadIntoEditor(found);
+          }
+        } else {
+          initialEditApplied = true;
+        }
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>

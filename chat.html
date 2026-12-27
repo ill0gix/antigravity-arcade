@@ -341,8 +341,8 @@
 </div>
 
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261227a"></script>
-<script src="./ug-account.js?v=20261227a"></script>
+<script src="./orb-wars-net.js?v=20261227b"></script>
+<script src="./ug-account.js?v=20261227b"></script>
 <script>
 (function () {
   'use strict';
@@ -695,6 +695,14 @@
           <b>${stats ? (stats.wins || 0) : 0}</b>
           <span>Orb Wars Wins</span>
         </div>
+        <div class="pm-stat">
+          <b style="color:#00e5ff">${UGAccount.getFollowerCount ? UGAccount.getFollowerCount(p.uid, p.user) : 0}</b>
+          <span>Followers</span>
+        </div>
+        <div class="pm-stat">
+          <b style="color:#c084fc">${UGAccount.getFollowingCount ? UGAccount.getFollowingCount(p.uid, p.user) : 0}</b>
+          <span>Following</span>
+        </div>
         ${stats ? `
         <div class="pm-stat">
           <b>${stats.games || 0}</b>
@@ -705,8 +713,21 @@
           <span>Cells Claimed</span>
         </div>` : ''}
       </div>
+      ${(() => {
+        const uGames = UGAccount.getUserGamesByAuthor ? UGAccount.getUserGamesByAuthor(p.uid, p.user) : [];
+        if (!uGames.length) return '';
+        const psAll = UGAccount.getPlayStats ? UGAccount.getPlayStats() : {};
+        return `<div class="pm-sec"><div class="pm-sec-t">User-Made Games (${uGames.length})</div>`
+          + uGames.map(g => {
+              const ps = (psAll && psAll['ug_' + g.id]) || { total: 0 };
+              const vs = UGAccount.getUserGameVoteStats ? UGAccount.getUserGameVoteStats(g.id) : { pct: null };
+              return `<div class="pm-act-row"><span style="color:#fff;font-weight:800">${esc(g.name)}${g.rating ? ' <small style="color:#ffd400">[' + g.rating.toUpperCase() + ']</small>' : ''}</span><span><small style="color:#94a3b8;margin-right:8px">▶ ${(ps.total || 0).toLocaleString()}${vs.pct != null ? (' · 👍 ' + vs.pct + '%') : ''}</small><a href="./play-user-game.html?id=${encodeURIComponent(g.id)}&v=20261227b" style="color:#39ff14;font-weight:900;text-decoration:none">▶ Play</a></span></div>`;
+            }).join('')
+          + `</div>`;
+      })()}
       <div class="pm-btns">
-        ${isMe ? `<a href="./index.html" class="pm-btn pri" style="text-align:center;text-decoration:none">⚙ Edit Account</a>` : `<button type="button" class="pm-btn pri" id="pm-msg">💬 Message</button>`}
+        ${isMe ? `<a href="./studio.html?v=20261227b" class="pm-btn pri" style="text-align:center;text-decoration:none">🛠 My Studio</a>` : `<button type="button" class="pm-btn pri" id="pm-msg">💬 Message</button>`}
+        ${(!isMe && st.signedIn) ? `<button type="button" class="pm-btn" id="pm-fol" style="${UGAccount.isFollowing && UGAccount.isFollowing(p.uid, p.user) ? 'border-color:#2ee66b;color:#86efac' : 'border-color:#00e5ff;color:#aef7ff'}">${UGAccount.isFollowing && UGAccount.isFollowing(p.uid, p.user) ? '✓ Following' : '+ Follow'}</button>` : ''}
         ${(!isMe && st.signedIn) ? `<button type="button" class="pm-btn${isFr ? ' gold' : ''}" id="pm-fr">${pmFrLbl}</button>` : ''}
         ${(!isMe && st.signedIn && frRel === 'incoming') ? `<button type="button" class="pm-btn" id="pm-dec" style="flex:0 0 auto;padding:10px 12px;border-color:rgba(248,113,113,.5);color:#fca5a5">✕ Decline</button>` : ''}
         <button type="button" class="pm-btn" id="pm-done" style="flex:0 0 auto;padding:10px 16px">Close</button>
@@ -718,6 +739,8 @@
     document.getElementById('pm-done').onclick = closeProfileModal;
     const msgB = document.getElementById('pm-msg');
     if (msgB) msgB.onclick = () => { closeProfileModal(); openDM(p); };
+    const folB = document.getElementById('pm-fol');
+    if (folB) folB.onclick = async () => { await UGAccount.toggleFollow(p.uid, p.user); openProfileModal(p); };
     const frB = document.getElementById('pm-fr');
     if (frB) frB.onclick = async () => { await toggleFriend(p); openProfileModal(p); };
     const decB = document.getElementById('pm-dec');

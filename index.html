@@ -899,10 +899,132 @@
     .tg-kpis { grid-template-columns: 1fr; }
     .tg-chart-wrap { height: 220px; }
   }
+  /* ---- User Made Games Divider, Cards, Votes, GD Ratings & Action Modal ---- */
+  #user-games-sec { margin-top: 26px; }
+  .ug-divider {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    margin: 8px 0 18px; padding: 12px 16px; border-radius: 16px;
+    background: linear-gradient(90deg, rgba(0,229,255,0.12), rgba(168,85,247,0.14), rgba(57,255,20,0.1));
+    border: 1px solid rgba(0,229,255,0.38);
+    box-shadow: 0 8px 26px rgba(0,0,0,0.4);
+  }
+  .ug-div-line { flex: 1; min-width: 24px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, rgba(0,229,255,0.7), rgba(168,85,247,0.7), transparent); }
+  .ug-div-title {
+    font-size: 18px; font-weight: 900; letter-spacing: .04em; color: #fff;
+    text-shadow: 0 0 16px rgba(0,229,255,0.6); white-space: nowrap;
+  }
+  .ug-div-btn {
+    text-decoration: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 14px; border-radius: 999px; font: 900 13px system-ui, sans-serif;
+    background: linear-gradient(90deg, #00e5ff, #39ff14); color: #041018; border: 0;
+    box-shadow: 0 0 16px rgba(0,229,255,0.45); transition: transform .14s, filter .14s; white-space: nowrap;
+  }
+  .ug-div-btn:hover { transform: translateY(-1px); filter: brightness(1.1); }
+  .ug-div-btn.sec {
+    background: rgba(168,85,247,0.22); color: #e9d5ff; border: 1px solid rgba(168,85,247,0.6);
+    box-shadow: none;
+  }
+  .ug-creator-row {
+    display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    margin: 4px 0 6px; padding: 4px 9px; border-radius: 999px; cursor: pointer;
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.11);
+    font-size: 12px; font-weight: 700; color: #cbd5e1; width: fit-content; max-width: 100%;
+    transition: border-color .14s, background .14s;
+  }
+  .ug-creator-row:hover { border-color: #00e5ff; background: rgba(0,229,255,0.12); color: #fff; }
+  .ug-creator-row .ug-av { width: 20px !important; height: 20px !important; }
+  .ug-creator-row svg { width: 14px !important; height: 14px !important; flex-shrink: 0; }
+  .ug-vote-row {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 8px 0 4px;
+  }
+  .ug-vbtn {
+    all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+    padding: 4px 9px; border-radius: 8px; font-size: 12px; font-weight: 800; color: #cbd5e1;
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14);
+  }
+  .ug-vbtn:hover { border-color: #00e5ff; color: #fff; }
+  .ug-vbtn.on-like { background: rgba(46,230,107,0.2); border-color: #2ee66b; color: #86efac; }
+  .ug-vbtn.on-dis { background: rgba(255,59,92,0.2); border-color: #ff3b5c; color: #fda4af; }
+  .ug-pct-wrap { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 900; margin-left: auto; }
+  .ug-pct-bar { width: 52px; height: 6px; border-radius: 999px; background: rgba(255,59,92,0.45); overflow: hidden; }
+  .ug-pct-fill { height: 100%; background: #2ee66b; border-radius: 999px; }
+  .ug-adm-row { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(255,255,255,0.12); }
+  .ug-abtn {
+    all: unset; cursor: pointer; padding: 4px 8px; border-radius: 8px; font-size: 11px; font-weight: 800;
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.18); color: #e2e8f0;
+  }
+  .ug-abtn:hover { filter: brightness(1.18); }
+  .trend-ug-tag {
+    display: inline-block; font-size: 10.5px; font-weight: 900; letter-spacing: .04em;
+    padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle;
+    background: rgba(168,85,247,0.22); border: 1px solid rgba(168,85,247,0.65); color: #e9d5ff;
+  }
+  .ug-cover-emoji {
+    width: 100%; height: 100%; display: grid; place-items: center; font-size: 56px;
+    background: radial-gradient(circle at 30% 30%, rgba(0,229,255,0.22), rgba(168,85,247,0.2), #070b18);
+  }
+  .ug-cover-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  /* Geometry Dash Style Ratings on User Game Cards */
+  .card.gd-rated { position: relative; overflow: visible !important; isolation: isolate; }
+  .card.gd-rated > .card-inner { position: relative; z-index: 2; }
+  .gd-fx { position: absolute; inset: -7px; border-radius: 22px; pointer-events: none; z-index: 0; }
+  .gd-fx::before, .gd-fx::after { content: ''; position: absolute; inset: 0; border-radius: 22px; pointer-events: none; }
+  .gd-pt {
+    position: absolute; bottom: -2px; width: 7px; height: 7px; border-radius: 50%;
+    pointer-events: none; opacity: 0; animation: gdPtRise var(--d, 1.8s) ease-out infinite; animation-delay: var(--dl, 0s);
+  }
+  @keyframes gdPtRise { 0% { transform: translate(0,0) scale(1.1); opacity: 0; } 15% { opacity: .95; } 80% { opacity: .65; } 100% { transform: translate(var(--dx,0px),-58px) scale(.25); opacity: 0; } }
+  @keyframes gdFlicker { 0%,100% { transform: scale(1,1); opacity: .88; filter: blur(8px); } 25% { transform: scale(1.015,1.05); opacity: 1; filter: blur(10px); } 50% { transform: scale(.995,1.03); opacity: .82; filter: blur(7px); } 75% { transform: scale(1.02,1.07); opacity: .96; filter: blur(11px); } }
+  @keyframes gdYellowPulse { 0%,100% { box-shadow: 0 0 20px rgba(255,212,0,.65), 0 0 42px rgba(255,180,0,.32); } 50% { box-shadow: 0 0 30px rgba(255,224,40,.9), 0 0 58px rgba(255,190,0,.48); } }
+  @keyframes gdMythicSweep { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+  @keyframes gdMythicGlow { 0%,100% { box-shadow: 0 0 24px rgba(56,232,255,.88), 0 0 48px rgba(56,232,255,.45); } 50% { box-shadow: 0 0 28px rgba(57,255,20,.9), 0 0 56px rgba(57,255,20,.48); } }
+  .card.gd-featured .card-inner { border: 2px solid #ffd400 !important; animation: gdYellowPulse 2.4s ease-in-out infinite; }
+  .card.gd-epic .card-inner { border: 2px solid #c084fc !important; box-shadow: 0 0 22px rgba(168,85,247,.72); }
+  .card.gd-epic .gd-fx::before { background: linear-gradient(0deg, rgba(168,85,247,.88), rgba(217,70,239,.55), rgba(147,51,234,.35)); animation: gdFlicker 1.15s ease-in-out infinite; }
+  .card.gd-epic .gd-pt { background: #e879f9; box-shadow: 0 0 10px #c026d3, 0 0 16px #a855f7; }
+  .card.gd-legendary .card-inner { border: 2px solid #38e8ff !important; box-shadow: 0 0 24px rgba(56,232,255,.78); }
+  .card.gd-legendary .gd-fx::before { background: linear-gradient(0deg, rgba(0,229,255,.9), rgba(56,189,248,.6), rgba(125,211,252,.4)); animation: gdFlicker 1.05s ease-in-out infinite; }
+  .card.gd-legendary .gd-pt { background: #7dd3fc; box-shadow: 0 0 10px #38e8ff, 0 0 18px #00d4ff; }
+  .card.gd-mythic .card-inner { border: 2.5px solid #38e8ff !important; animation: gdMythicGlow 3.6s ease-in-out infinite; }
+  .card.gd-mythic .gd-fx::before { background: linear-gradient(115deg, #38e8ff, #00ffc8, #39ff14, #00e5ff, #39ff14); background-size: 300% 300%; animation: gdMythicSweep 4.5s linear infinite, gdFlicker 1.2s ease-in-out infinite; }
+  .card.gd-mythic .gd-pt { background: #39ff14; box-shadow: 0 0 10px #39ff14, 0 0 18px #38e8ff; }
+  .card.gd-mythic .gd-pt:nth-child(odd) { background: #38e8ff; box-shadow: 0 0 10px #38e8ff, 0 0 18px #39ff14; }
+  .gd-word {
+    display: inline-block; font-size: 13px; font-weight: 900; letter-spacing: 1.5px;
+    text-transform: uppercase; padding: 2px 8px; border-radius: 7px; line-height: 1.15;
+  }
+  .gd-word.featured { color: #ffe44d; background: rgba(255,212,0,.16); border: 1px solid rgba(255,212,0,.65); text-shadow: 0 0 12px rgba(255,212,0,.9); }
+  .gd-word.epic { color: #f0abfc; background: rgba(168,85,247,.22); border: 1px solid rgba(217,70,239,.75); text-shadow: 0 0 14px rgba(192,38,211,.95); }
+  .gd-word.legendary { color: #7dd3fc; background: rgba(0,229,255,.18); border: 1px solid rgba(56,232,255,.8); text-shadow: 0 0 14px rgba(56,232,255,.95); }
+  .gd-word.mythic { background: linear-gradient(90deg,#38e8ff,#39ff14,#38e8ff); background-size: 220% 220%; -webkit-background-clip: text; background-clip: text; color: transparent; border: 1px solid rgba(57,255,20,.75); filter: drop-shadow(0 0 9px rgba(57,255,20,.8)) drop-shadow(0 0 13px rgba(56,232,255,.75)); animation: gdMythicSweep 3.2s linear infinite; }
+  #ug-action-modal {
+    position: fixed; inset: 0; z-index: 1200; display: none; align-items: center; justify-content: center;
+    background: rgba(3, 6, 16, 0.82); backdrop-filter: blur(8px); padding: 16px;
+  }
+  #ug-action-modal.open { display: flex; }
+  .ug-am-card {
+    width: min(460px, 96vw); max-height: 88vh; overflow-y: auto; padding: 20px; border-radius: 18px;
+    background: rgba(10, 15, 32, 0.98); border: 1px solid rgba(0, 229, 255, 0.45);
+    box-shadow: 0 20px 52px rgba(0,0,0,0.7); color: #e2e8f0;
+  }
+  .ug-am-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .ug-am-head h3 { margin: 0; font-size: 19px; font-weight: 900; color: #fff; }
+  .ug-am-x { all: unset; cursor: pointer; font-size: 22px; color: #94a3b8; padding: 2px 8px; border-radius: 8px; }
+  .ug-am-x:hover { color: #fff; background: rgba(255,255,255,0.1); }
+  .ug-am-btn {
+    cursor: pointer; border: 1px solid rgba(0,229,255,0.45); background: rgba(0,229,255,0.14);
+    color: #fff; padding: 9px 14px; border-radius: 10px; font: 800 13px system-ui, sans-serif;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none;
+  }
+  .ug-am-btn:hover { filter: brightness(1.14); }
+  .ug-am-in {
+    width: 100%; background: rgba(6,10,22,0.95); color: #fff; border: 1px solid rgba(0,229,255,0.38);
+    border-radius: 10px; padding: 8px 11px; font: 700 13px system-ui, sans-serif;
+  }
 </style>
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261227a"></script>
-<script src="./ug-account.js?v=20261227a"></script>
+<script src="./orb-wars-net.js?v=20261227b"></script>
+<script src="./ug-account.js?v=20261227b"></script>
 </head>
 <body>
 <div class="bg-stage" aria-hidden="true">
@@ -947,7 +1069,7 @@
       <div class="header-actions">
         <span class="pill-stat" id="count-pill">8 Playable Games</span>
         <span class="rgb-btn-shell" id="ug-admin-shell" style="display:none">
-          <a class="icon-btn" id="ug-admin-btn" href="./admin.html?v=20261227a" style="text-decoration:none;color:#fca5a5;border-color:rgba(248,113,113,.55)">Admin</a>
+          <a class="icon-btn" id="ug-admin-btn" href="./admin.html?v=20261227b" style="text-decoration:none;color:#fca5a5;border-color:rgba(248,113,113,.55)">Admin</a>
         </span>
         <span class="rgb-btn-shell">
           <button class="ug-acc-btn" id="ug-acc-btn" type="button">Account / Sign In</button>
@@ -1029,6 +1151,19 @@
     </section>
 
     <main class="grid" id="grid"></main>
+
+    <section id="user-games-sec" aria-label="User Made Games">
+      <div class="ug-divider">
+        <span class="ug-div-line" aria-hidden="true"></span>
+        <span class="ug-div-title">✨ User Made Games</span>
+        <a class="ug-div-btn" href="./studio.html?new=1&v=20261227b">+ Create Game</a>
+        <a class="ug-div-btn sec" href="./studio.html?v=20261227b">🛠 My Studio</a>
+        <span class="ug-div-line" aria-hidden="true"></span>
+      </div>
+      <div class="grid" id="user-games-grid"></div>
+    </section>
+
+    <div id="ug-action-modal" aria-hidden="true"><div class="ug-am-card" id="ug-am-body"></div></div>
 
     <aside class="footnote">
       <div class="footnote-inner">
@@ -1378,21 +1513,32 @@ function renderGameGraph() {
     tgPanel.classList.remove('open');
     return;
   }
-  const g = GAMES.find(x => x.id === selectedGraphGameId && !x.isApp);
-  if (!g) {
+  const officialG = GAMES.find(x => x.id === selectedGraphGameId && !x.isApp);
+  const ugObj = (!officialG && selectedGraphGameId.startsWith('ug_') && window.UGAccount && UGAccount.getUserGameById)
+    ? UGAccount.getUserGameById(selectedGraphGameId.slice(3))
+    : null;
+  if (!officialG && !ugObj) {
     tgPanel.classList.remove('open');
     return;
   }
+  const gTitle = officialG ? officialG.title : ugObj.name;
+  const gGenre = officialG ? officialG.genre : ('User Game · by @' + (ugObj.authorUser || 'creator'));
+  const gUrl = officialG ? ('./' + officialG.file + '?v=20261227b') : ('./play-user-game.html?id=' + encodeURIComponent(ugObj.id) + '&v=20261227b');
+  const gCover = officialG
+    ? officialG.cover
+    : (ugObj.icon && ugObj.icon.startsWith('data:image/')
+        ? `<img class="ug-cover-img" src="${ugObj.icon}" alt="">`
+        : `<div class="ug-cover-emoji" style="font-size:28px">${ugEsc(ugObj.icon || '🎮')}</div>`);
   tgPanel.classList.add('open');
-  tgThumb.innerHTML = g.cover;
-  tgTitle.textContent = g.title + ' — Activity Graph';
+  tgThumb.innerHTML = gCover;
+  tgTitle.textContent = gTitle + ' — Activity Graph';
   const periodLabel = graphHours === 168 ? 'Last 7 Days' : (graphHours === 1 ? 'Last 1 Hour' : `Last ${graphHours} Hours`);
-  tgSub.textContent = `${g.genre} · ${periodLabel} · Hover or touch graph to inspect`;
-  tgPlay.href = './' + g.file + '?v=20261227a';
+  tgSub.textContent = `${gGenre} · ${periodLabel} · Hover or touch graph to inspect`;
+  tgPlay.href = gUrl;
 
   const series = (window.UGAccount && UGAccount.getGameSeries)
-    ? UGAccount.getGameSeries(g.id, graphHours)
-    : { gameId: g.id, hours: graphHours, bucketMs: 3600000, buckets: [], totalPlays: 0, peakPlayers: 0, livePlayers: 0, totalPlayTimeMin: 0, allTimePlays: 0 };
+    ? UGAccount.getGameSeries(selectedGraphGameId, graphHours)
+    : { gameId: selectedGraphGameId, hours: graphHours, bucketMs: 3600000, buckets: [], totalPlays: 0, peakPlayers: 0, livePlayers: 0, totalPlayTimeMin: 0, allTimePlays: 0 };
   graphLastSeries = series;
 
   tgKpis.innerHTML = `
@@ -1655,42 +1801,213 @@ window.addEventListener('resize', () => {
   if (selectedGraphGameId && activeCat === 'trending') drawGameGraphCanvas();
 });
 
+const ugEsc = s => (window.UGAccount && UGAccount.esc) ? UGAccount.esc(s) : String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const userGamesSec = document.getElementById('user-games-sec');
+const userGamesGrid = document.getElementById('user-games-grid');
+const ugActionModal = document.getElementById('ug-action-modal');
+const ugAmBody = document.getElementById('ug-am-body');
+
+function closeActionModal() {
+  if (ugActionModal) ugActionModal.classList.remove('open');
+}
+if (ugActionModal) {
+  ugActionModal.addEventListener('click', e => { if (e.target === ugActionModal) closeActionModal(); });
+}
+
+function hubGdParticlesHtml(tier) {
+  if (!tier || tier === 'featured') return '<div class="gd-fx"></div>';
+  const n = tier === 'mythic' ? 12 : (tier === 'legendary' ? 10 : 8);
+  let pts = '';
+  for (let i = 0; i < n; i++) {
+    const left = (4 + (i * (92 / Math.max(1, n - 1)))).toFixed(1);
+    const dur = (1.25 + (i % 4) * 0.32).toFixed(2);
+    const del = ((i * 0.23) % 1.6).toFixed(2);
+    const dx = ((i % 2 === 0 ? 1 : -1) * (4 + (i % 3) * 5));
+    pts += `<span class="gd-pt" style="left:${left}%;--d:${dur}s;--dl:${del}s;--dx:${dx}px"></span>`;
+  }
+  return `<div class="gd-fx">${pts}</div>`;
+}
+function hubGdWordHtml(tier) {
+  const labels = { featured: 'FEATURED', epic: 'EPIC', legendary: 'LEGENDARY', mythic: 'MYTHIC' };
+  return (tier && labels[tier]) ? `<span class="gd-word ${tier}">${labels[tier]}</span>` : '';
+}
+
+function openCreatorProfileModal(authorUid, authorUser, fallbackDisp, fallbackAv, fallbackVer, fallbackVip, fallbackAdm) {
+  if (!ugActionModal || !ugAmBody || !window.UGAccount) return;
+  const renderProf = () => {
+    const st = UGAccount.getState();
+    const isSelf = st.signedIn && ((authorUid && authorUid === st.uid) || (authorUser && UGAccount.nk(authorUser) === UGAccount.nk(st.user)));
+    const avSrc = (UGAccount.getAvatar ? UGAccount.getAvatar(authorUid, authorUser) : '') || fallbackAv || '';
+    const disp = fallbackDisp || authorUser || 'Creator';
+    const on = UGAccount.isOnline ? UGAccount.isOnline(authorUid, authorUser) : false;
+    const fCnt = UGAccount.getFollowerCount ? UGAccount.getFollowerCount(authorUid, authorUser) : 0;
+    const fingCnt = UGAccount.getFollowingCount ? UGAccount.getFollowingCount(authorUid, authorUser) : 0;
+    const isF = UGAccount.isFollowing ? UGAccount.isFollowing(authorUid, authorUser) : false;
+    const games = UGAccount.getUserGamesByAuthor ? UGAccount.getUserGamesByAuthor(authorUid, authorUser) : [];
+    const badges = UGAccount.badgeHtml ? UGAccount.badgeHtml(fallbackVer, fallbackVip, fallbackAdm) : '';
+    const avBig = UGAccount.isSafeAvatar && UGAccount.isSafeAvatar(avSrc)
+      ? `<img class="ug-av-zoomable" src="${avSrc}" alt="${ugEsc(disp)}" style="width:100%;height:100%;object-fit:cover;display:block">`
+      : ugEsc((disp || 'U')[0].toUpperCase());
+    const gamesHtml = games.length
+      ? games.map(g => {
+          const ps = getGamePlays('ug_' + g.id);
+          const vs = UGAccount.getUserGameVoteStats(g.id);
+          const ico = g.icon && g.icon.startsWith('data:image/') ? `<img src="${g.icon}" alt="" style="width:44px;height:32px;object-fit:cover;border-radius:6px">` : `<span style="font-size:22px">${ugEsc(g.icon || '🎮')}</span>`;
+          return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1)">
+            <div style="display:flex;align-items:center;gap:8px;min-width:0">${ico}<div style="min-width:0"><div style="font-weight:900;font-size:13.5px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${ugEsc(g.name)} ${hubGdWordHtml(g.rating)}</div><div style="font-size:11.5px;color:#94a3b8">▶ ${(ps.total || 0).toLocaleString()} plays${vs.pct != null ? (' · 👍 ' + vs.pct + '%') : ''}</div></div></div>
+            <a class="ug-am-btn" style="padding:5px 10px;font-size:12px" href="./play-user-game.html?id=${encodeURIComponent(g.id)}&v=20261227b">▶ Play</a>
+          </div>`;
+        }).join('')
+      : '<div style="font-size:12.5px;color:#94a3b8;text-align:center;padding:8px">No user-made games yet.</div>';
+    ugAmBody.innerHTML = `
+      <div class="ug-am-head"><h3>Creator Profile</h3><button class="ug-am-x" id="am-x" type="button">&times;</button></div>
+      <div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:7px">
+        <div style="width:82px;height:82px;border-radius:50%;overflow:hidden;display:grid;place-items:center;font-size:32px;font-weight:900;color:#041018;background:linear-gradient(135deg,#00e5ff,#a855f7);border:2.5px solid #00e5ff">${avBig}</div>
+        <div style="font-size:22px;font-weight:900;color:#fff;display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:center">${badges}<span>${ugEsc(disp)}</span></div>
+        <div style="font-size:13px;color:#94a3b8">@${ugEsc(authorUser || '')} · <span style="color:${on ? '#4ade80' : '#94a3b8'};font-weight:800">${on ? '● Online' : '○ Offline'}</span></div>
+        <div style="display:flex;gap:14px;font-size:13px;font-weight:800;margin:4px 0">
+          <span><b style="color:#00e5ff">${fCnt.toLocaleString()}</b> Followers</span>
+          <span><b style="color:#c084fc">${fingCnt.toLocaleString()}</b> Following</span>
+          <span><b style="color:#4ade80">${games.length}</b> Games</span>
+        </div>
+        ${!isSelf ? `<button class="ug-am-btn" id="am-fol" type="button" style="${isF ? 'background:rgba(46,230,107,0.2);border-color:#2ee66b;color:#86efac' : 'background:linear-gradient(90deg,#00e5ff,#a855f7);color:#041018;border:0'}">${isF ? '✓ Following' : '+ Follow'}</button>` : ''}
+      </div>
+      <div style="margin-top:14px;font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.06em;color:#7dd3fc;margin-bottom:8px">User-Made Games (${games.length})</div>
+      <div style="display:flex;flex-direction:column;gap:7px">${gamesHtml}</div>
+    `;
+    document.getElementById('am-x').onclick = closeActionModal;
+    const fBtn = document.getElementById('am-fol');
+    if (fBtn) fBtn.onclick = async () => {
+      const r = await UGAccount.toggleFollow(authorUid, authorUser);
+      if (r && r.err) alert(r.err);
+      renderProf();
+    };
+  };
+  renderProf();
+  ugActionModal.classList.add('open');
+}
+
+function openAdminRateUserGameModal(gid) {
+  const g = UGAccount.getUserGameById(gid);
+  if (!g) return;
+  ugAmBody.innerHTML = `
+    <div class="ug-am-head"><h3 style="color:#ffd400">★ Rate User Game</h3><button class="ug-am-x" id="am-x" type="button">&times;</button></div>
+    <p style="margin:0 0 12px;font-size:13px;color:#cbd5e1"><b>${ugEsc(g.name)}</b> · Current: <b>${g.rating ? g.rating.toUpperCase() : 'UNRATED'}</b></p>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <button class="ug-am-btn" data-rt="featured" style="border-color:#ffd400;color:#ffe44d" type="button">⭐ FEATURED (Yellow Glow)</button>
+      <button class="ug-am-btn" data-rt="epic" style="border-color:#c084fc;color:#f0abfc" type="button">🔥 EPIC (Purple Fire + Particles)</button>
+      <button class="ug-am-btn" data-rt="legendary" style="border-color:#38e8ff;color:#7dd3fc" type="button">💠 LEGENDARY (Light Blue Fire + Particles)</button>
+      <button class="ug-am-btn" data-rt="mythic" style="border-color:#39ff14;color:#86efac" type="button">⚡ MYTHIC (Ultimate Blue↔Green Fire)</button>
+      <button class="ug-am-btn" data-rt="" style="border-color:#64748b;color:#cbd5e1" type="button">✕ Remove Rating</button>
+    </div>`;
+  document.getElementById('am-x').onclick = closeActionModal;
+  ugAmBody.querySelectorAll('[data-rt]').forEach(b => {
+    b.onclick = async () => { await UGAccount.adminRateUserGame(gid, b.dataset.rt); closeActionModal(); };
+  });
+  ugActionModal.classList.add('open');
+}
+
+function openAdminVotesModal(gid, showBreakdown) {
+  const g = UGAccount.getUserGameById(gid);
+  if (!g) return;
+  const vs = UGAccount.getUserGameVoteStats(gid);
+  ugAmBody.innerHTML = `
+    <div class="ug-am-head"><h3 style="color:#00e5ff">${showBreakdown ? 'Added Votes (Admin)' : '+ Add Votes (Admin)'}</h3><button class="ug-am-x" id="am-x" type="button">&times;</button></div>
+    <p style="margin:0 0 10px;font-size:13px;color:#cbd5e1"><b>${ugEsc(g.name)}</b> · Rating: <b>${vs.pct != null ? (vs.pct + '% Liked') : 'No votes'}</b></p>
+    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px">
+      <div style="padding:10px;border-radius:10px;background:rgba(46,230,107,0.1);border:1px solid rgba(46,230,107,0.35);text-align:center">
+        <div style="font-size:18px;font-weight:900;color:#4ade80">👍 ${vs.addedLikes.toLocaleString()}</div>
+        <div style="font-size:11px;color:#94a3b8">Added Likes (Real: ${vs.realLikes.toLocaleString()})</div>
+      </div>
+      <div style="padding:10px;border-radius:10px;background:rgba(255,59,92,0.1);border:1px solid rgba(255,59,92,0.35);text-align:center">
+        <div style="font-size:18px;font-weight:900;color:#fda4af">👎 ${vs.addedDislikes.toLocaleString()}</div>
+        <div style="font-size:11px;color:#94a3b8">Added Dislikes (Real: ${vs.realDislikes.toLocaleString()})</div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
+      <div><label style="font-size:11px;font-weight:800;color:#86efac">ADD LIKES</label><input class="ug-am-in" id="am-add-l" type="number" min="0" step="1" placeholder="e.g. 25"></div>
+      <div><label style="font-size:11px;font-weight:800;color:#fda4af">ADD DISLIKES</label><input class="ug-am-in" id="am-add-d" type="number" min="0" step="1" placeholder="e.g. 5"></div>
+    </div>
+    <button class="ug-am-btn" id="am-add-go" style="width:100%;background:linear-gradient(90deg,#00e5ff,#39ff14);color:#041018;border:0" type="button">+ Add Votes</button>
+  `;
+  document.getElementById('am-x').onclick = closeActionModal;
+  document.getElementById('am-add-go').onclick = async () => {
+    const dl = document.getElementById('am-add-l').value;
+    const dd = document.getElementById('am-add-d').value;
+    const r = await UGAccount.adminAddUserGameVotes(gid, dl, dd);
+    if (r && r.err) alert(r.err);
+    else openAdminVotesModal(gid, true);
+  };
+  ugActionModal.classList.add('open');
+}
+
+function openConfirmDeleteUserGameModal(gid) {
+  const g = UGAccount.getUserGameById(gid);
+  if (!g) return;
+  ugAmBody.innerHTML = `
+    <div class="ug-am-head"><h3 style="color:#ff3b5c">Delete User Game?</h3><button class="ug-am-x" id="am-x" type="button">&times;</button></div>
+    <p style="margin:0 0 14px;font-size:13.5px;color:#cbd5e1">Are you sure you want to permanently delete "<b>${ugEsc(g.name)}</b>" by @${ugEsc(g.authorUser || '')}?</p>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="ug-am-btn" id="am-no" style="border-color:#64748b;color:#cbd5e1" type="button">Cancel</button>
+      <button class="ug-am-btn" id="am-yes" style="border-color:#ff3b5c;background:rgba(255,59,92,0.22);color:#fda4af" type="button">🗑 Yes, Delete</button>
+    </div>`;
+  document.getElementById('am-x').onclick = closeActionModal;
+  document.getElementById('am-no').onclick = closeActionModal;
+  document.getElementById('am-yes').onclick = async () => {
+    await UGAccount.deleteUserGame(gid);
+    closeActionModal();
+  };
+  ugActionModal.classList.add('open');
+}
+
 function renderTrending() {
   const q = query.trim().toLowerCase();
   const winLabel = trendWin === 'hour' ? 'last hour' : (trendWin === 'day' ? 'last day' : 'last week');
-  const ranked = GAMES
+  const officialItems = GAMES
     .filter(g => !g.isApp && (!q || (g.title + ' ' + g.desc + ' ' + g.tags.join(' ') + ' ' + g.genre).toLowerCase().includes(q)))
     .map(g => {
       const ps = getGamePlays(g.id);
       const live = (window.UGAccount && UGAccount.getLiveGamePlayers) ? UGAccount.getLiveGamePlayers(g.id) : (ps.live || 0);
-      return { g, winCount: ps[trendWin] || 0, total: ps.total || 0, live };
-    })
-    .sort((a, b) => (b.winCount - a.winCount) || (b.total - a.total) || a.g.title.localeCompare(b.g.title));
+      return { id: g.id, title: g.title, genre: g.genre, cover: g.cover, url: './' + g.file + '?v=20261227b', winCount: ps[trendWin] || 0, total: ps.total || 0, live, isUser: false, rating: '' };
+    });
+  const userGames = (window.UGAccount && UGAccount.getUserGames) ? UGAccount.getUserGames() : [];
+  const userItems = userGames
+    .filter(g => !q || (g.name + ' ' + (g.desc || '') + ' ' + (g.genre || '') + ' ' + (g.authorUser || '') + ' user game').toLowerCase().includes(q))
+    .map(g => {
+      const pid = 'ug_' + g.id;
+      const ps = getGamePlays(pid);
+      const cover = g.icon && g.icon.startsWith('data:image/')
+        ? `<img class="ug-cover-img" src="${g.icon}" alt="">`
+        : `<div class="ug-cover-emoji" style="font-size:28px">${ugEsc(g.icon || '🎮')}</div>`;
+      return { id: pid, title: g.name, genre: g.genre || 'User Game', cover, url: './play-user-game.html?id=' + encodeURIComponent(g.id) + '&v=20261227b', winCount: ps[trendWin] || 0, total: ps.total || 0, live: 0, isUser: true, authorUser: g.authorUser, rating: g.rating || '' };
+    });
+
+  const ranked = officialItems.concat(userItems)
+    .sort((a, b) => (b.winCount - a.winCount) || (b.total - a.total) || a.title.localeCompare(b.title));
 
   countPill.textContent = `${ranked.length} Trending Games`;
   trendListEl.innerHTML = ranked.map((item, idx) => {
-    const g = item.g;
     const rank = idx + 1;
     const rc = rank === 1 ? 'r1' : (rank === 2 ? 'r2' : (rank === 3 ? 'r3' : ''));
-    const url = './' + g.file + '?v=20261227a';
-    const isSel = selectedGraphGameId === g.id;
+    const isSel = selectedGraphGameId === item.id;
     const liveHtml = item.live > 0 ? `<span class="trend-live">${item.live} playing</span>` : '';
+    const ugTag = item.isUser ? `<span class="trend-ug-tag">User Game</span>` : '';
     return `
-      <div class="trend-row${isSel ? ' selected' : ''}" data-gid="${g.id}">
+      <div class="trend-row${isSel ? ' selected' : ''}" data-gid="${ugEsc(item.id)}">
         <div class="trend-rank ${rc}">#${rank}</div>
-        <div class="trend-thumb">${g.cover}</div>
+        <div class="trend-thumb">${item.cover}</div>
         <div class="trend-info">
-          <h3>${g.title}</h3>
+          <h3>${ugEsc(item.title)}${ugTag} ${hubGdWordHtml(item.rating)}</h3>
           <div class="trend-meta">
-            <span>${g.genre}</span>
+            <span>${ugEsc(item.genre)}${item.isUser && item.authorUser ? (' · by @' + ugEsc(item.authorUser)) : ''}</span>
             <span class="trend-plays">▶ ${item.winCount.toLocaleString()} ${item.winCount === 1 ? 'play' : 'plays'} (${winLabel})</span>
             <span>· ${item.total.toLocaleString()} total</span>
             ${liveHtml}
           </div>
         </div>
         <div class="trend-actions">
-          <button class="trend-graph-btn" type="button" data-graph="${g.id}">📊 Graph</button>
-          <a class="trend-go" href="${url}">Play &rarr;</a>
+          <button class="trend-graph-btn" type="button" data-graph="${ugEsc(item.id)}">📊 Graph</button>
+          <a class="trend-go" href="${item.url}">Play &rarr;</a>
         </div>
       </div>
     `;
@@ -1706,10 +2023,113 @@ trendListEl.addEventListener('click', e => {
   if (gid) openGameGraph(gid);
 });
 
+function renderUserGamesGrid() {
+  if (!userGamesSec || !userGamesGrid) return;
+  if (activeCat === 'trending' || activeCat === 'Chat App') {
+    userGamesSec.style.display = 'none';
+    return;
+  }
+  userGamesSec.style.display = '';
+  const q = query.trim().toLowerCase();
+  const st = window.UGAccount ? UGAccount.getState() : { signedIn: false, admin: false };
+  const isAdm = !!st.admin;
+  const list = ((window.UGAccount && UGAccount.getUserGames) ? UGAccount.getUserGames() : []).filter(g => {
+    const catOk = activeCat === 'all' || (g.genre || 'User Game') === activeCat;
+    const qOk = !q || (g.name + ' ' + (g.desc || '') + ' ' + (g.genre || '') + ' ' + (g.authorUser || '') + ' ' + (g.authorDisp || '')).toLowerCase().includes(q);
+    return catOk && qOk;
+  });
+  if (!list.length) {
+    userGamesGrid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:24px 16px;border-radius:16px;background:rgba(10,15,32,0.72);border:1px dashed rgba(0,229,255,0.3);color:#94a3b8;font-size:14px">No user-made games yet${q ? ' matching your search' : ''}. Click <b style="color:#39ff14">+ Create Game</b> above to paste an HTML file or write your own game in the Studio!</div>`;
+    return;
+  }
+  userGamesGrid.innerHTML = '';
+  list.forEach((g, idx) => {
+    const playUrl = './play-user-game.html?id=' + encodeURIComponent(g.id) + '&v=20261227b';
+    const ps = getGamePlays('ug_' + g.id);
+    const vs = UGAccount.getUserGameVoteStats ? UGAccount.getUserGameVoteStats(g.id) : { likes: 0, dislikes: 0, pct: null, myVote: 0 };
+    const rating = (g.rating && ['featured', 'epic', 'legendary', 'mythic'].includes(g.rating)) ? g.rating : '';
+    const avSrc = (UGAccount.getAvatar ? UGAccount.getAvatar(g.authorUid, g.authorUser) : '') || g.authorAvatar || '';
+    const avHtml = UGAccount.avatarHtml ? UGAccount.avatarHtml(avSrc, g.authorDisp || g.authorUser || 'Creator', 20) : '';
+    const bdHtml = UGAccount.badgeHtml ? UGAccount.badgeHtml(g.authorVer, g.authorVip, g.authorAdm) : '';
+    const onHtml = UGAccount.onlineDotHtml ? UGAccount.onlineDotHtml(UGAccount.isOnline(g.authorUid, g.authorUser)) : '';
+    const coverHtml = g.icon && g.icon.startsWith('data:image/')
+      ? `<img class="ug-cover-img" src="${g.icon}" alt="${ugEsc(g.name)}">`
+      : `<div class="ug-cover-emoji">${ugEsc(g.icon || '🎮')}</div>`;
+    const pctHtml = vs.pct != null
+      ? `<span class="ug-pct-wrap"><span class="ug-pct-bar"><span class="ug-pct-fill" style="width:${vs.pct}%"></span></span><span style="color:${vs.pct >= 60 ? '#4ade80' : (vs.pct >= 40 ? '#ffd400' : '#f87171')}">${vs.pct}%</span></span>`
+      : `<span class="ug-pct-wrap" style="color:#64748b">No votes</span>`;
+    const isOwner = st.signedIn && (g.authorUid === st.uid || (g.authorUser && UGAccount.nk(g.authorUser) === UGAccount.nk(st.user)));
+    const admHtml = isAdm
+      ? `<div class="ug-adm-row">
+          <button class="ug-abtn" data-ugrate="${ugEsc(g.id)}" style="border-color:#ffd400;color:#ffe44d" type="button">★ Rate</button>
+          <button class="ug-abtn" data-ugaddv="${ugEsc(g.id)}" style="border-color:#2ee66b;color:#86efac" type="button">+ Votes</button>
+          <button class="ug-abtn" data-ugseev="${ugEsc(g.id)}" style="border-color:#38e8ff;color:#aef7ff" type="button">See added votes</button>
+          <a class="ug-abtn" href="./studio.html?edit=${encodeURIComponent(g.id)}&v=20261227b" style="border-color:#60a5fa;color:#93c5fd;text-decoration:none">✎ Edit</a>
+          <button class="ug-abtn" data-ugdel="${ugEsc(g.id)}" style="border-color:#ff3b5c;color:#fda4af" type="button">✕ Delete</button>
+        </div>`
+      : (isOwner ? `<div class="ug-adm-row"><a class="ug-abtn" href="./studio.html?edit=${encodeURIComponent(g.id)}&v=20261227b" style="border-color:#60a5fa;color:#93c5fd;text-decoration:none">✎ Edit in Studio</a><button class="ug-abtn" data-ugdel="${ugEsc(g.id)}" style="border-color:#ff3b5c;color:#fda4af" type="button">✕ Delete</button></div>` : '');
+
+    const card = document.createElement('article');
+    card.className = 'card' + (rating ? (' gd-rated gd-' + rating) : '');
+    card.style.animationDelay = `${Math.min(idx * 45, 280)}ms`;
+    card.innerHTML = `
+      ${rating ? hubGdParticlesHtml(rating) : ''}
+      <div class="card-inner">
+        <a class="cover" href="${playUrl}" aria-label="Play ${ugEsc(g.name)}">
+          ${coverHtml}
+          <span class="genre-tag">${ugEsc(g.genre || 'User Game')}</span>
+          <span class="play-count-badge" title="${(ps.total || 0).toLocaleString()} total plays">${PLAY_ICON_SVG}<span>${(ps.total || 0).toLocaleString()}</span></span>
+        </a>
+        <div class="card-body">
+          <div class="card-title-row"><h2>${ugEsc(g.name)}</h2>${hubGdWordHtml(rating)}</div>
+          <div class="ug-creator-row" data-cprof="${ugEsc(g.id)}" title="View creator profile & follow">
+            ${bdHtml}${avHtml}<span>${ugEsc(g.authorDisp || g.authorUser || 'Creator')}</span>${onHtml}<span style="opacity:.65">@${ugEsc(g.authorUser || '')}</span>
+          </div>
+          <p class="card-desc">${ugEsc(g.desc || 'User-made HTML5 game on UltimateGames.')}</p>
+          <div class="ug-vote-row">
+            <button class="ug-vbtn${vs.myVote === 1 ? ' on-like' : ''}" data-uglike="${ugEsc(g.id)}" type="button">👍 ${vs.likes.toLocaleString()}</button>
+            <button class="ug-vbtn${vs.myVote === -1 ? ' on-dis' : ''}" data-ugdis="${ugEsc(g.id)}" type="button">👎 ${vs.dislikes.toLocaleString()}</button>
+            ${pctHtml}
+          </div>
+          ${admHtml}
+          <div class="card-footer" style="margin-top:8px">
+            <span class="controls-hint">User Game</span>
+            <div class="btn-row"><a class="play-btn" href="${playUrl}"><span class="play-btn-inner">Play ${ugEsc(g.name)} <span class="play-arrow">&rarr;</span></span></a></div>
+          </div>
+        </div>
+      </div>`;
+    userGamesGrid.appendChild(card);
+  });
+}
+
+if (userGamesGrid) {
+  userGamesGrid.addEventListener('click', async e => {
+    const cProf = e.target.closest('[data-cprof]');
+    if (cProf) {
+      const g = UGAccount.getUserGameById(cProf.dataset.cprof);
+      if (g) openCreatorProfileModal(g.authorUid, g.authorUser, g.authorDisp, g.authorAvatar, g.authorVer, g.authorVip, g.authorAdm);
+      return;
+    }
+    const lk = e.target.closest('[data-uglike]');
+    if (lk) { const r = await UGAccount.voteUserGame(lk.dataset.uglike, 1); if (r && r.err) alert(r.err); return; }
+    const dl = e.target.closest('[data-ugdis]');
+    if (dl) { const r = await UGAccount.voteUserGame(dl.dataset.ugdis, -1); if (r && r.err) alert(r.err); return; }
+    const rt = e.target.closest('[data-ugrate]');
+    if (rt) { openAdminRateUserGameModal(rt.dataset.ugrate); return; }
+    const av = e.target.closest('[data-ugaddv]');
+    if (av) { openAdminVotesModal(av.dataset.ugaddv, false); return; }
+    const sv = e.target.closest('[data-ugseev]');
+    if (sv) { openAdminVotesModal(sv.dataset.ugseev, true); return; }
+    const del = e.target.closest('[data-ugdel]');
+    if (del) { openConfirmDeleteUserGameModal(del.dataset.ugdel); return; }
+  });
+}
+
 function render() {
   if (activeCat === 'trending') {
     trendView.classList.add('open');
     grid.style.display = 'none';
+    if (userGamesSec) userGamesSec.style.display = 'none';
     renderTrending();
     return;
   }
@@ -1721,11 +2141,12 @@ function render() {
     const qOk = !q || (g.title + ' ' + g.desc + ' ' + g.tags.join(' ') + ' ' + g.genre).toLowerCase().includes(q);
     return catOk && qOk;
   });
+  const ugCnt = (window.UGAccount && UGAccount.getUserGames) ? UGAccount.getUserGames().length : 0;
   const gameCount = list.filter(g => !g.isApp).length;
-  countPill.textContent = gameCount ? `${gameCount} Playable ${gameCount === 1 ? 'Game' : 'Games'}` : 'Chat App';
+  countPill.textContent = gameCount ? `${gameCount} Official + ${ugCnt} User Games` : 'Chat App';
   grid.innerHTML = '';
   list.forEach((g, idx) => {
-    const soloUrl = './' + g.file + '?v=20261227a';
+    const soloUrl = './' + g.file + '?v=20261227b';
     const ps = getGamePlays(g.id);
     const card = document.createElement('article');
     card.className = 'card';
@@ -1757,6 +2178,7 @@ function render() {
       </div>`;
     grid.appendChild(card);
   });
+  renderUserGamesGrid();
 }
 
 document.getElementById('filters').addEventListener('click', e => {
@@ -1779,6 +2201,15 @@ document.getElementById('search').addEventListener('input', e => {
 });
 if (window.UGAccount && UGAccount.onPlaysChange) {
   UGAccount.onPlaysChange(s => { playStats = s || Object.create(null); render(); });
+}
+if (window.UGAccount && UGAccount.onUserGamesChange) {
+  UGAccount.onUserGamesChange(() => { render(); });
+}
+if (window.UGAccount && UGAccount.onFollowsChange) {
+  UGAccount.onFollowsChange(() => { render(); });
+}
+if (window.UGAccount && UGAccount.onChange) {
+  UGAccount.onChange(() => { render(); });
 }
 
 const themeBtn = document.getElementById('theme-btn');
@@ -2083,7 +2514,16 @@ render();
         <div class="ug-stats" style="margin-top:12px;grid-template-columns:repeat(2,1fr)">
           <div class="ug-stat"><b style="display:inline-flex;align-items:center;gap:4px">${UGAccount.gpIconHtml ? UGAccount.gpIconHtml(16) : ''}${UGAccount.fmtGP ? UGAccount.fmtGP(gpBal) : gpBal} GP</b><span>GamePoints</span></div>
           <div class="ug-stat"><b>${st.stats ? (st.stats.wins || 0) : 0}</b><span>Orb Wars Wins</span></div>
+          <div class="ug-stat"><b style="color:#00e5ff">${UGAccount.getFollowerCount ? UGAccount.getFollowerCount(st.uid, st.user) : 0}</b><span>Followers</span></div>
+          <div class="ug-stat"><b style="color:#c084fc">${UGAccount.getFollowingCount ? UGAccount.getFollowingCount(st.uid, st.user) : 0}</b><span>Following</span></div>
         </div>
+        ${(() => {
+          const myGames = UGAccount.getUserGamesByAuthor ? UGAccount.getUserGamesByAuthor(st.uid, st.user) : [];
+          if (!myGames.length) return `<div style="margin-top:10px;text-align:center"><a href="./studio.html?new=1&v=20261227b" style="color:#39ff14;font-weight:800;font-size:13px;text-decoration:none">✨ Create your first game in UltimateGames Studio &rarr;</a></div>`;
+          return `<div style="margin-top:12px"><div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#7dd3fc;margin-bottom:6px">Your Games (${myGames.length})</div>`
+            + myGames.map(g => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 9px;margin-bottom:5px;border-radius:9px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09)"><span style="font-weight:800;font-size:13px">${esc(g.name)}</span><span style="display:flex;gap:6px"><a href="./play-user-game.html?id=${encodeURIComponent(g.id)}&v=20261227b" style="color:#39ff14;font-weight:800;font-size:12px;text-decoration:none">▶ Play</a><a href="./studio.html?edit=${encodeURIComponent(g.id)}&v=20261227b" style="color:#00e5ff;font-weight:800;font-size:12px;text-decoration:none">✎ Edit</a></span></div>`).join('')
+            + `</div>`;
+        })()}
         <button class="ug-btn sec" id="ug-pub-back" type="button" style="margin-top:12px">← Back to Edit Profile</button>
       `;
       document.getElementById('ug-close').onclick = () => { window._ugShowPublicProf = false; clearInterval(window._ugPubTimer); closeModal(); };
