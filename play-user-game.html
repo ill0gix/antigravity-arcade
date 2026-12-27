@@ -54,13 +54,13 @@
   }
 </style>
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261227e"></script>
-<script src="./ug-account.js?v=20261227e"></script>
+<script src="./orb-wars-net.js?v=20261227f"></script>
+<script src="./ug-account.js?v=20261227f"></script>
 </head>
 <body>
 <header class="bar">
   <div class="bar-l">
-    <a class="btn" href="./index.html?v=20261227e">&larr; UltimateGames</a>
+    <a class="btn" href="./index.html?v=20261227f">&larr; UltimateGames</a>
     <span class="gtitle" id="g-title">Loading User Game...</span>
     <span class="creator" id="g-creator"></span>
     <button class="btn fol" id="btn-follow" type="button" style="display:none">+ Follow</button>
@@ -82,7 +82,7 @@
     <div>
       <h2 style="color:#fff;margin:0 0 8px">Game Not Found</h2>
       <p>This user-made game may still be syncing or was deleted.</p>
-      <a class="btn" href="./index.html?v=20261227e">&larr; Back to UltimateGames</a>
+      <a class="btn" href="./index.html?v=20261227f">&larr; Back to UltimateGames</a>
     </div>
   </div>
 </div>
@@ -100,6 +100,67 @@
 
   document.getElementById('btn-hide-bar').onclick = () => document.body.classList.add('bar-hidden');
   document.getElementById('show-bar-btn').onclick = () => document.body.classList.remove('bar-hidden');
+
+  function buildSafeShim(gameId, initialData) {
+    const safeJson = JSON.stringify(initialData || {}).replace(/</g, '\\u003c');
+    const safeId = JSON.stringify(String(gameId || ''));
+    return `<script>(function(){
+      function mkStore(init, persist){
+        const d = Object.assign(Object.create(null), init || {});
+        const sync = () => {
+          if (!persist) return;
+          try { parent.postMessage({ __ugGameLS: true, gid: ${safeId}, data: Object.assign({}, d) }, '*'); } catch(_) {}
+        };
+        const api = {
+          get length(){ return Object.keys(d).length; },
+          key(i){ return Object.keys(d)[i] || null; },
+          getItem(k){ return Object.prototype.hasOwnProperty.call(d, String(k)) ? d[String(k)] : null; },
+          setItem(k, v){ d[String(k)] = String(v); sync(); },
+          removeItem(k){ delete d[String(k)]; sync(); },
+          clear(){ for (const k of Object.keys(d)) delete d[k]; sync(); }
+        };
+        return new Proxy(api, {
+          get(t, p){ if (p in t) return typeof t[p] === 'function' ? t[p].bind(t) : t[p]; return Object.prototype.hasOwnProperty.call(d, String(p)) ? d[String(p)] : undefined; },
+          set(t, p, v){ if (p in t) return false; d[String(p)] = String(v); sync(); return true; },
+          deleteProperty(t, p){ delete d[String(p)]; sync(); return true; },
+          ownKeys(){ return Object.keys(d); },
+          getOwnPropertyDescriptor(t, p){ if (Object.prototype.hasOwnProperty.call(d, String(p))) return { enumerable: true, configurable: true, value: d[String(p)] }; return Object.getOwnPropertyDescriptor(t, p); }
+        });
+      }
+      try { void window.localStorage; } catch(_) {
+        try { Object.defineProperty(window, 'localStorage', { value: mkStore(${safeJson}, true), configurable: true }); } catch(__) {}
+      }
+      try { void window.sessionStorage; } catch(_) {
+        try { Object.defineProperty(window, 'sessionStorage', { value: mkStore({}, false), configurable: true }); } catch(__) {}
+      }
+    })();<\/script>`;
+  }
+
+  function wrapUserGameHtml(rawHtml, gameId) {
+    let saved = {};
+    try {
+      const s = localStorage.getItem('ug_ugame_ls_v1_' + gameId);
+      if (s) saved = JSON.parse(s) || {};
+    } catch (_) {}
+    const shim = buildSafeShim(gameId, saved);
+    const html = String(rawHtml || '<!DOCTYPE html><body>Empty game</body>');
+    if (/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i, m => m + shim);
+    if (/<html[^>]*>/i.test(html)) return html.replace(/<html[^>]*>/i, m => m + '<head>' + shim + '</head>');
+    return shim + html;
+  }
+
+  window.addEventListener('message', e => {
+    const m = e && e.data;
+    if (!m || !m.__ugGameLS || m.gid !== gid || typeof m.data !== 'object') return;
+    try {
+      const txt = JSON.stringify(m.data);
+      if (txt.length <= 200000) localStorage.setItem('ug_ugame_ls_v1_' + gid, txt);
+    } catch (_) {}
+  });
+
+  frame.addEventListener('load', () => {
+    try { frame.focus(); } catch (_) {}
+  });
 
   function renderMeta() {
     if (!window.UGAccount) return;
@@ -134,7 +195,7 @@
     const editBtn = document.getElementById('btn-edit');
     if (st.signedIn && (isSelf || st.admin)) {
       editBtn.style.display = 'inline-flex';
-      editBtn.href = './studio.html?edit=' + encodeURIComponent(g.id) + '&v=20261227e';
+      editBtn.href = './studio.html?edit=' + encodeURIComponent(g.id) + '&v=20261227f';
     } else {
       editBtn.style.display = 'none';
     }
@@ -159,7 +220,7 @@
     const nextHtml = g.html || '<!DOCTYPE html><body>Empty game</body>';
     if (loadedHtml !== nextHtml) {
       loadedHtml = nextHtml;
-      frame.srcdoc = nextHtml;
+      frame.srcdoc = wrapUserGameHtml(nextHtml, g.id);
     }
     if (!playCounted) {
       playCounted = true;

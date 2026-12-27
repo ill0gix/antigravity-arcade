@@ -128,21 +128,21 @@
   .modal-card h3 { margin: 0 0 8px; font-size: 19px; color: #ff3b5c; }
 </style>
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261227e"></script>
-<script src="./ug-account.js?v=20261227e"></script>
+<script src="./orb-wars-net.js?v=20261227f"></script>
+<script src="./ug-account.js?v=20261227f"></script>
 </head>
 <body>
 <div class="wrap">
   <header class="topbar">
     <div class="top-left">
-      <a class="back-btn" href="./index.html?v=20261227e">&larr; UltimateGames</a>
+      <a class="back-btn" href="./index.html?v=20261227f">&larr; UltimateGames</a>
       <h1 class="title">🛠 UltimateGames Studio</h1>
     </div>
     <div id="acc-pill" class="acc-pill">Loading account...</div>
   </header>
 
   <div id="signin-warn" class="panel" style="display:none;margin-bottom:14px;border-color:#ffd400">
-    <b style="color:#ffd400">Sign in required:</b> <a href="./index.html?v=20261227e" style="color:#00e5ff">Sign in on UltimateGames</a> to create, publish, and manage your games in the Studio!
+    <b style="color:#ffd400">Sign in required:</b> <a href="./index.html?v=20261227f" style="color:#00e5ff">Sign in on UltimateGames</a> to create, publish, and manage your games in the Studio!
   </div>
 
   <div class="layout">
@@ -317,7 +317,7 @@
       accPill.innerHTML = `${UGAccount.badgeHtml(st.verified, st.vip, st.admin)}${UGAccount.avatarHtml(st.avatar, st.disp || st.user, 22)}<span>${esc(st.disp || st.user)}</span>`;
     } else {
       signinWarn.style.display = 'block';
-      accPill.innerHTML = `<span>Guest</span> · <a href="./index.html?v=20261227e" style="color:#00e5ff">Sign In</a>`;
+      accPill.innerHTML = `<span>Guest</span> · <a href="./index.html?v=20261227f" style="color:#00e5ff">Sign In</a>`;
     }
     const mine = st.signedIn ? UGAccount.getUserGamesByAuthor(st.uid, st.user) : [];
     myCnt.textContent = String(mine.length);
@@ -429,6 +429,18 @@
 
   document.getElementById('btn-new').onclick = resetEditor;
 
+  function wrapPreviewHtml(rawHtml) {
+    const shim = `<script>(function(){
+      function mk(){const d=Object.create(null);const a={get length(){return Object.keys(d).length},key(i){return Object.keys(d)[i]||null},getItem(k){return Object.prototype.hasOwnProperty.call(d,String(k))?d[String(k)]:null},setItem(k,v){d[String(k)]=String(v)},removeItem(k){delete d[String(k)]},clear(){for(const k of Object.keys(d))delete d[k]}};return new Proxy(a,{get(t,p){return p in t?(typeof t[p]==='function'?t[p].bind(t):t[p]):(Object.prototype.hasOwnProperty.call(d,String(p))?d[String(p)]:undefined)},set(t,p,v){if(p in t)return false;d[String(p)]=String(v);return true},deleteProperty(t,p){delete d[String(p)];return true},ownKeys(){return Object.keys(d)},getOwnPropertyDescriptor(t,p){return Object.prototype.hasOwnProperty.call(d,String(p))?{enumerable:true,configurable:true,value:d[String(p)]}:Object.getOwnPropertyDescriptor(t,p)}})}
+      try{void window.localStorage}catch(_){try{Object.defineProperty(window,'localStorage',{value:mk(),configurable:true})}catch(__){}}
+      try{void window.sessionStorage}catch(_){try{Object.defineProperty(window,'sessionStorage',{value:mk(),configurable:true})}catch(__){}}
+    })();<\/script>`;
+    const html = String(rawHtml || '');
+    if (/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i, m => m + shim);
+    if (/<html[^>]*>/i.test(html)) return html.replace(/<html[^>]*>/i, m => m + '<head>' + shim + '</head>');
+    return shim + html;
+  }
+
   // Live Preview
   document.getElementById('btn-preview').onclick = () => {
     if (!gHtml.value.trim()) {
@@ -436,7 +448,7 @@
       edMsg.textContent = 'Paste or write your game HTML first to preview it.';
       return;
     }
-    previewFrame.srcdoc = gHtml.value;
+    previewFrame.srcdoc = wrapPreviewHtml(gHtml.value);
     previewBox.classList.add('open');
     previewBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   };
