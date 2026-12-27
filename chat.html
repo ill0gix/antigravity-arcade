@@ -341,8 +341,8 @@
 </div>
 
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261227g"></script>
-<script src="./ug-account.js?v=20261227g"></script>
+<script src="./orb-wars-net.js?v=20261227h"></script>
+<script src="./ug-account.js?v=20261227h"></script>
 <script>
 (function () {
   'use strict';
@@ -726,7 +726,7 @@
           + `</div>`;
       })()}
       <div class="pm-btns">
-        ${isMe ? `<a href="./studio.html?v=20261227g" class="pm-btn pri" style="text-align:center;text-decoration:none">🛠 My Studio</a>` : `<button type="button" class="pm-btn pri" id="pm-msg">💬 Message</button>`}
+        ${isMe ? `<a href="./studio.html?v=20261227h" class="pm-btn pri" style="text-align:center;text-decoration:none">🛠 My Studio</a>` : `<button type="button" class="pm-btn pri" id="pm-msg">💬 Message</button>`}
         ${(!isMe && st.signedIn) ? `<button type="button" class="pm-btn" id="pm-fol" style="${UGAccount.isFollowing && UGAccount.isFollowing(p.uid, p.user) ? 'border-color:#2ee66b;color:#86efac' : 'border-color:#00e5ff;color:#aef7ff'}">${UGAccount.isFollowing && UGAccount.isFollowing(p.uid, p.user) ? '✓ Following' : '+ Follow'}</button>` : ''}
         ${(!isMe && st.signedIn) ? `<button type="button" class="pm-btn${isFr ? ' gold' : ''}" id="pm-fr">${pmFrLbl}</button>` : ''}
         ${(!isMe && st.signedIn && frRel === 'incoming') ? `<button type="button" class="pm-btn" id="pm-dec" style="flex:0 0 auto;padding:10px 12px;border-color:rgba(248,113,113,.5);color:#fca5a5">✕ Decline</button>` : ''}

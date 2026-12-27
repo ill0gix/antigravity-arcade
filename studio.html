@@ -128,21 +128,21 @@
   .modal-card h3 { margin: 0 0 8px; font-size: 19px; color: #ff3b5c; }
 </style>
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261227g"></script>
-<script src="./ug-account.js?v=20261227g"></script>
+<script src="./orb-wars-net.js?v=20261227h"></script>
+<script src="./ug-account.js?v=20261227h"></script>
 </head>
 <body>
 <div class="wrap">
   <header class="topbar">
     <div class="top-left">
-      <a class="back-btn" href="./index.html?v=20261227g">&larr; UltimateGames</a>
+      <a class="back-btn" href="./index.html?v=20261227h">&larr; UltimateGames</a>
       <h1 class="title">🛠 UltimateGames Studio</h1>
     </div>
     <div id="acc-pill" class="acc-pill">Loading account...</div>
   </header>
 
   <div id="signin-warn" class="panel" style="display:none;margin-bottom:14px;border-color:#ffd400">
-    <b style="color:#ffd400">Sign in required:</b> <a href="./index.html?v=20261227g" style="color:#00e5ff">Sign in on UltimateGames</a> to create, publish, and manage your games in the Studio!
+    <b style="color:#ffd400">Sign in required:</b> <a href="./index.html?v=20261227h" style="color:#00e5ff">Sign in on UltimateGames</a> to create, publish, and manage your games in the Studio!
   </div>
 
   <div class="layout">
@@ -317,7 +317,7 @@
       accPill.innerHTML = `${UGAccount.badgeHtml(st.verified, st.vip, st.admin)}${UGAccount.avatarHtml(st.avatar, st.disp || st.user, 22)}<span>${esc(st.disp || st.user)}</span>`;
     } else {
       signinWarn.style.display = 'block';
-      accPill.innerHTML = `<span>Guest</span> · <a href="./index.html?v=20261227g" style="color:#00e5ff">Sign In</a>`;
+      accPill.innerHTML = `<span>Guest</span> · <a href="./index.html?v=20261227h" style="color:#00e5ff">Sign In</a>`;
     }
     const mine = st.signedIn ? UGAccount.getUserGamesByAuthor(st.uid, st.user) : [];
     myCnt.textContent = String(mine.length);

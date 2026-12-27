@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head>
-<meta name="generator" content="Google Antigravity">
-<script>(function(){try{const k='__ag_t__';window.localStorage.setItem(k,'1');window.localStorage.removeItem(k);}catch(e){const m=Object.create(null);const s={getItem:k=>k in m?m[k]:null,setItem:(k,v)=>{m[k]=String(v)},removeItem:k=>{delete m[k]},clear:()=>{for(const k in m)delete m[k]},key:i=>Object.keys(m)[i]||null,get length(){return Object.keys(m).length}};try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(_){}}})();</script><meta charset="utf-8"><title>Blockforge · Google Antigravity</title>
+<meta name="generator" content="UltimateGames">
+<script>(function(){try{const k='__ag_t__';window.localStorage.setItem(k,'1');window.localStorage.removeItem(k);}catch(e){const m=Object.create(null);const s={getItem:k=>k in m?m[k]:null,setItem:(k,v)=>{m[k]=String(v)},removeItem:k=>{delete m[k]},clear:()=>{for(const k in m)delete m[k]},key:i=>Object.keys(m)[i]||null,get length(){return Object.keys(m).length}};try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(_){}}})();</script><meta charset="utf-8"><title>Blockforge — UltimateGames</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <style>
 :root{color-scheme:dark;--bg:#05070e;--pn:rgba(13,18,34,.82);--pn2:rgba(24,32,58,.86);--ln:rgba(0,229,255,.28);--tx:#f2f6ff;--mu:#9aa7c2;--ac:#ff9f43;--a2:#3ddbd9;--pk:#ff5c8a;--rgb-linear:linear-gradient(90deg,#ff0055,#ff7b00,#ffee00,#00ff88,#00e5ff,#3b82f6,#a855f7,#ff00cc,#ff0055);--rgb-linear-v:linear-gradient(180deg,#ff0055,#ff7b00,#ffee00,#00ff88,#00e5ff,#3b82f6,#a855f7,#ff00cc,#ff0055);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -297,13 +297,13 @@ const savePub=d=>{try{localStorage.setItem(PUBK,JSON.stringify(d))}catch(e){}};
 const D=loadPub();
 const pack=()=>JSON.stringify({s:G.s,w:G.w,cfg:G.cfg},(k,v)=>k[0]=='_'?undefined:v);
 $('#pub').onclick=()=>{const m=$('#pubmsg');if(!PID)return m.textContent='Open a game first.';const d=pack();if(d.length>240000)return m.textContent='Game is too large. Remove some sprites.';
-D.g.push({id:'ag-'+Date.now(),t:G.title||'Untitled',a:me,d,ts:Date.now()});savePub(D);m.textContent='Published to your Antigravity Showcase!';if(tab=='online')ren()};
+D.g.push({id:'ag-'+Date.now(),t:G.title||'Untitled',a:me,d,ts:Date.now()});savePub(D);m.textContent='Published to your UltimateGames Showcase!';if(tab=='online')ren()};
 function ren(){const box=$('#games');
-if(!D.g.length)return box.replaceChildren(h('p',{className:'h'},'No published games yet. Build a world and click Publish in the World tab to save it to your Antigravity Showcase!'));
+if(!D.g.length)return box.replaceChildren(h('p',{className:'h'},'No published games yet. Build a world and click Publish in the World tab to save it to your UltimateGames Showcase!'));
 box.replaceChildren(...D.g.slice().sort((a,b)=>b.ts-a.ts).map(g=>{let pg;try{pg=JSON.parse(g.d)}catch(e){return h('span')}const th=h('canvas',{width:240,height:140,style:'width:100%'});drawWorld(th,pg,10);
 const ls=D.l.filter(l=>l.g==g.id),mine=ls.find(l=>l.u==me),inp=h('input',{type:'text',placeholder:'Add a note',maxLength:140,style:'flex:1'});
 const go=r=>{G={title:g.t,...JSON.parse(JSON.stringify(pg))};PID='p'+Date.now();cs=null;brush=G.s[0].id;$('#title').value=G.title;save();show(r)};
-return h('div',{className:'pn'},th,h('h2',{style:'margin-top:8px'},g.t),h('p',{className:'h'},'Google Antigravity Creator'),
+return h('div',{className:'pn'},th,h('h2',{style:'margin-top:8px'},g.t),h('p',{className:'h'},'UltimateGames Creator'),
 h('div',{className:'row'},h('button',{className:mine?'on':'',onclick:()=>{if(mine)D.l=D.l.filter(x=>x!==mine);else D.l.push({id:g.id+'_'+me,g:g.id,u:me});savePub(D);ren()}},'♥ '+ls.length),h('button',{className:'go',onclick:()=>go('play')},'Play'),h('button',{onclick:()=>go('world')},'Remix'),h('button',{className:'bad',onclick:()=>{D.g=D.g.filter(x=>x.id!==g.id);savePub(D);ren()}},'Delete')),
 ...D.c.filter(c=>c.g==g.id).sort((a,b)=>a.ts-b.ts).slice(-5).map(c=>h('div',{className:'cm'},h('b',{},'Note: '),c.t)),
 h('div',{className:'row'},inp,h('button',{onclick:()=>{const t=inp.value.trim();if(t){D.c.push({g:g.id,u:me,t,ts:Date.now()});savePub(D);ren()}}},'Post')))}))}
@@ -366,6 +366,6 @@ G=fresh();$('#title').oninput=e=>{G.title=e.target.value;save()};show('home');
 </div>
 
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261227g"></script>
-<script src="./ug-account.js?v=20261227g"></script>
+<script src="./orb-wars-net.js?v=20261227h"></script>
+<script src="./ug-account.js?v=20261227h"></script>
 </body></html>

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en"><head>
-<meta name="generator" content="Google Antigravity">
+<meta name="generator" content="UltimateGames">
 <script>(function(){try{const k='__ag_t__';window.localStorage.setItem(k,'1');window.localStorage.removeItem(k);}catch(e){const m=Object.create(null);const s={getItem:k=>k in m?m[k]:null,setItem:(k,v)=>{m[k]=String(v)},removeItem:k=>{delete m[k]},clear:()=>{for(const k in m)delete m[k]},key:i=>Object.keys(m)[i]||null,get length(){return Object.keys(m).length}};try{Object.defineProperty(window,'localStorage',{value:s,configurable:true})}catch(_){}}})();</script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Grid Runner · Google Antigravity</title>
+<title>Grid Runner — UltimateGames</title>
 <style>
 :root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#05070e;--fg:#fff;--g:#2ee66b;--r:#ff2d2d;--rgb-linear:linear-gradient(90deg,#ff0055,#ff7b00,#ffee00,#00ff88,#00e5ff,#3b82f6,#a855f7,#ff00cc,#ff0055);--rgb-linear-v:linear-gradient(180deg,#ff0055,#ff7b00,#ffee00,#00ff88,#00e5ff,#3b82f6,#a855f7,#ff00cc,#ff0055)}
 @keyframes rgbFlowRight{0%{background-position:0% 50%}100%{background-position:300% 50%}}
@@ -152,8 +152,8 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
 .gd-word.mythic{background:linear-gradient(90deg,#38e8ff,#39ff14,#38e8ff);background-size:220% 220%;-webkit-background-clip:text;background-clip:text;color:transparent;border:1px solid rgba(57,255,20,.75);filter:drop-shadow(0 0 9px rgba(57,255,20,.8)) drop-shadow(0 0 13px rgba(56,232,255,.75));animation:gdMythicSweep 3.2s linear infinite}
 </style>
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261227g"></script>
-<script src="./ug-account.js?v=20261227g"></script>
+<script src="./orb-wars-net.js?v=20261227h"></script>
+<script src="./ug-account.js?v=20261227h"></script>
 </head><body>
 <div class="bg-stage" aria-hidden="true">
   <div class="bg-orb a"></div>
@@ -398,8 +398,8 @@ function tick(){const S=G.lv.s||DS,m=mAt(G.por,py),sd=60/(S.bpm*(1+(m-1)*.4))/4;
 function musicStop(){clearInterval(mT);mT=0;if(mS){try{mS.stop()}catch(e){}mS=null}if(mEl){try{mEl.pause();mEl.currentTime=0}catch(e){}}}
 function stopPreviewSong(){if(pvSong){pvSong=null;musicStop()}}
 function realSongUrl(id){
- if(id==='main_5')return './audio/beatbash/lv6_verity.mp3?v=20261227g';
- if(id==='main_8')return './audio/beatbash/gr_echoes.mp3?v=20261227g';
+ if(id==='main_5')return './audio/beatbash/lv6_verity.mp3?v=20261227h';
+ if(id==='main_8')return './audio/beatbash/gr_echoes.mp3?v=20261227h';
  return '';
 }
 function previewSong(s){
@@ -532,7 +532,7 @@ function botD5(s,mm){const P=G.plan,n=cl(Math.floor((py-.5)/P.dy),0,P.N-1),at=(m
 let vl=0,VB=null,vbRawP=null,vbDecP=null;
 async function idbK(k,v){try{const d=await idbo();if(d)d.transaction('f','readwrite').objectStore('f').put(v,k)}catch(e){}}
 async function idbGK(k){try{const d=await idbo();return await new Promise(r=>{const q=d.transaction('f').objectStore('f').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r()})}catch(e){}}
-vbRawP=fetch('./audio/beatbash/lv6_verity.mp3?v=20261227g',{cache:'no-store'}).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
+vbRawP=fetch('./audio/beatbash/lv6_verity.mp3?v=20261227h',{cache:'no-store'}).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
 function loadVerityBuf(){
  if(VB)return Promise.resolve(VB);
  if(vbDecP)return vbDecP;
@@ -711,7 +711,7 @@ function buildVerity(){
  {const r=beatR(250);blk(r,0,2);blk(r,7,9);blk(r+2,0,3);spk(r+2,3);blk(r+2,6,9);spk(r+2,6);dec('ring',r+2,5,4.4,'#00e5ff');dec('chev',r+3,5,1.6,'#ff2bd6')}
 
  const ph=[{row:0,label:'VERITY',m:1.25,t:0}];
- return{rows,mv,deco,special:'verity',v:V,ph,por,ye,T:120.8,txt:[],lv:LV[5],buf:VB,songSrc:'./audio/beatbash/lv6_verity.mp3?v=20261227g'};
+ return{rows,mv,deco,special:'verity',v:V,ph,por,ye,T:120.8,txt:[],lv:LV[5],buf:VB,songSrc:'./audio/beatbash/lv6_verity.mp3?v=20261227h'};
 }
 function buildFinalChallenge(){const V=4.2,rows=[],mv=[],por=[{y:0,m:5}],ph=[],txt=[];let T=0,pm=5;const add=n=>{for(let i=0;i<n;i++)rows.push(E())};add(16);
  const SC=[
@@ -877,7 +877,7 @@ function buildKinetic(){const V=4.2,rows=[],mv=[],por=[{y:0,m:1.25}],ph=[],txt=[
  }
  const ye=rows.length;add(18);return{rows,mv,v:V,ph,por,ye,T,txt,lv:LV[7]}}
 let EB=null,ebRawP=null,ebDecP=null;
-ebRawP=fetch('./audio/beatbash/gr_echoes.mp3?v=20261227g',{cache:'no-store'}).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
+ebRawP=fetch('./audio/beatbash/gr_echoes.mp3?v=20261227h',{cache:'no-store'}).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
 function loadEchoesBuf(){
  if(EB)return Promise.resolve(EB);
  if(ebDecP)return ebDecP;
@@ -1035,7 +1035,7 @@ function buildEchoes(){
  {const r=rowAt(142.2);blk(r,0,2);blk(r,7,9)}
 
  const ph=[{row:0,label:'ECHOES',m:1,t:0}];
- return{rows,mv,noParts:true,v:V,ph,por,ye,T:144.3,txt:[],lv:LV[8],buf:EB,songSrc:'./audio/beatbash/gr_echoes.mp3?v=20261227g'};
+ return{rows,mv,noParts:true,v:V,ph,por,ye,T:144.3,txt:[],lv:LV[8],buf:EB,songSrc:'./audio/beatbash/gr_echoes.mp3?v=20261227h'};
 }
 let menuTab='levels',onlineLevels=[],curOnlineDoc=null,adminEditDoc=null,grNetReady=false;
 const grEsc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1759,7 +1759,7 @@ async function uploadCurrentLevel(confirmed){
  await UGAccount.init();
  const stA=UGAccount.getState(),db=UGAccount.getDb();
  if(!stA.signedIn){
-  showOver('<h2 style="color:#00e5ff">SIGN IN REQUIRED</h2><p>Sign in or create an UltimateGames account on the main Arcade page to upload levels!</p><button data-a="close" style="--c:#00e5ff">OK</button>');
+  showOver('<h2 style="color:#00e5ff">SIGN IN REQUIRED</h2><p>Sign in or create an UltimateGames account on the main UltimateGames page to upload levels!</p><button data-a="close" style="--c:#00e5ff">OK</button>');
   return;
  }
  if(stA.banned){

@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>UltimateGames — Arcade</title>
-<meta name="description" content="UltimateGames — Play all 8 arcade games including Orb Wars (Online & Solo), Hotel 50, Portal Defenders TD, Shape Siege, Grid Runner, Cubeworld, Chance Lab & Blockforge.">
+<title>UltimateGames</title>
+<meta name="description" content="UltimateGames — Play UltimateGames — Orb Wars (Online & Solo), BeatBash, Grid Runner, Hotel 50, Portal Defenders TD, Shape Siege, Cubeworld, Chance Lab, Blockforge & User-Made Games.">
 <style>
   :root {
     --bg: #05070e;
@@ -1023,8 +1023,8 @@
   }
 </style>
 <script src="./vendor/peerjs.min.js"></script>
-<script src="./orb-wars-net.js?v=20261227g"></script>
-<script src="./ug-account.js?v=20261227g"></script>
+<script src="./orb-wars-net.js?v=20261227h"></script>
+<script src="./ug-account.js?v=20261227h"></script>
 </head>
 <body>
 <div class="bg-stage" aria-hidden="true">
@@ -1063,13 +1063,13 @@
         </div>
         <div>
           <h1 class="hero-title">UltimateGames</h1>
-          <p class="subtitle">8 neon arcade games plus UltimateChat — Orb Wars (Online &amp; Solo), Trending leaderboards &amp; 7 single-player games.</p>
+          <p class="subtitle">Online multiplayer games, User-Made Games &amp; UltimateChat — all in UltimateGames.</p>
         </div>
       </div>
       <div class="header-actions">
         <span class="pill-stat" id="count-pill">8 Playable Games</span>
         <span class="rgb-btn-shell" id="ug-admin-shell" style="display:none">
-          <a class="icon-btn" id="ug-admin-btn" href="./admin.html?v=20261227g" style="text-decoration:none;color:#fca5a5;border-color:rgba(248,113,113,.55)">Admin</a>
+          <a class="icon-btn" id="ug-admin-btn" href="./admin.html?v=20261227h" style="text-decoration:none;color:#fca5a5;border-color:rgba(248,113,113,.55)">Admin</a>
         </span>
         <span class="rgb-btn-shell">
           <button class="ug-acc-btn" id="ug-acc-btn" type="button">Account / Sign In</button>
@@ -1157,7 +1157,7 @@
         <span class="ug-div-line" aria-hidden="true"></span>
         <span class="ug-div-title">✨ User Made Games</span>
         <a class="ug-div-btn" href="./studio.html?new=1&v=20261227e">+ Create Game</a>
-        <a class="ug-div-btn sec" href="./studio.html?v=20261227g">🛠 My Studio</a>
+        <a class="ug-div-btn sec" href="./studio.html?v=20261227h">🛠 My Studio</a>
         <span class="ug-div-line" aria-hidden="true"></span>
       </div>
       <div class="grid" id="user-games-grid"></div>
@@ -1167,7 +1167,7 @@
 
     <aside class="footnote">
       <div class="footnote-inner">
-        <strong>UltimateGames Arcade:</strong> <strong>Orb Wars</strong> includes live Online multiplayer (Public &amp; Private rooms, 5s Grace Period, Accounts, Badges &amp; Admin) alongside Offline AI play, while all other 7 games are pure single-player. Every file uses relative paths for instant play on <strong>GitHub Pages</strong> or <strong>itch.io</strong>.
+        <strong>UltimateGames:</strong> <strong>Orb Wars</strong> includes live Online multiplayer (Public &amp; Private rooms, 5s Grace Period, Accounts, Badges &amp; Admin) alongside Offline AI play, while all other 7 games are pure single-player. Every file uses relative paths for instant play on <strong>GitHub Pages</strong> or <strong>itch.io</strong>.
       </div>
     </aside>
   </div>
@@ -1523,7 +1523,7 @@ function renderGameGraph() {
   }
   const gTitle = officialG ? officialG.title : ugObj.name;
   const gGenre = officialG ? officialG.genre : ('User Game · by @' + (ugObj.authorUser || 'creator'));
-  const gUrl = officialG ? ('./' + officialG.file + '?v=20261227g') : ('./play-user-game.html?id=' + encodeURIComponent(ugObj.id) + '&v=20261227e');
+  const gUrl = officialG ? ('./' + officialG.file + '?v=20261227h') : ('./play-user-game.html?id=' + encodeURIComponent(ugObj.id) + '&v=20261227e');
   const gCover = officialG
     ? officialG.cover
     : (ugObj.icon && ugObj.icon.startsWith('data:image/')
@@ -1984,7 +1984,7 @@ function renderTrending() {
     .map(g => {
       const ps = getGamePlays(g.id);
       const live = (window.UGAccount && UGAccount.getLiveGamePlayers) ? UGAccount.getLiveGamePlayers(g.id) : (ps.live || 0);
-      return { id: g.id, title: g.title, genre: g.genre, cover: g.cover, url: './' + g.file + '?v=20261227g', winCount: ps[trendWin] || 0, total: ps.total || 0, live, isUser: false, rating: '' };
+      return { id: g.id, title: g.title, genre: g.genre, cover: g.cover, url: './' + g.file + '?v=20261227h', winCount: ps[trendWin] || 0, total: ps.total || 0, live, isUser: false, rating: '' };
     });
   const userGames = (window.UGAccount && UGAccount.getUserGames) ? UGAccount.getUserGames() : [];
   const userItems = userGames
@@ -2162,7 +2162,7 @@ function render() {
   countPill.textContent = gameCount ? `${gameCount} Official + ${ugCnt} User Games` : 'Chat App';
   grid.innerHTML = '';
   list.forEach((g, idx) => {
-    const soloUrl = './' + g.file + '?v=20261227g';
+    const soloUrl = './' + g.file + '?v=20261227h';
     const ps = getGamePlays(g.id);
     const card = document.createElement('article');
     card.className = 'card';
